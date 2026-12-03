@@ -25,6 +25,19 @@
 
 		var listAttachs = [],
 			init = function (opt) {},
+			isImageAttachment = function ($before)
+			{
+				var name = $before.closest('.statusbar').find('.info').text() || '',
+					match = /\.([a-z0-9]+)(?:\s*\([^)]*\))?\s*$/i.exec(name.trim());
+
+				// Without a usable name, assume an image as before
+				if (match === null)
+				{
+					return true;
+				}
+
+				return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif', 'tif', 'tiff', 'psd'].indexOf(match[1].toLowerCase()) !== -1;
+			},
 			selectCustomSize = function ($over)
 			{
 				$over.find("input[data-size='cust']").prop('checked', true);
@@ -34,6 +47,7 @@
 			{
 				var $trigger,
 					$container = $('<div class="ila_container" />'),
+					isImage = isImageAttachment($before),
 					$over;
 
 				if (typeof opt.trigger !== 'undefined')
@@ -147,7 +161,18 @@
 					$over.find('.button').on('click', function ()
 					{
 						var ila_text = '[attach';
-						if ($over.find("input[data-size='thumb']").is(':checked'))
+						if (!isImage && $over.find("input[data-size='link']").is(':checked'))
+						{
+							$editor_data[editor].insertText('[attachurl]' + attachId + '[/attachurl]', false, true);
+							$(document).trigger('click.ila_insert');
+							return;
+						}
+
+						if (!isImage)
+						{
+							// Mime thumbnail, no sizing options apply
+						}
+						else if ($over.find("input[data-size='thumb']").is(':checked'))
 						{
 							ila_text = ila_text + ' type=thumb';
 						}
@@ -199,6 +224,16 @@
 					$over.find(".visualizesize").val($over.find(".range").val());
 					$over.find(".customsize").hide();
 					$over.find("input[data-size='thumb']").prop('checked', true);
+					
+					// Full / custom sizes make no sense for non images, they get the thumbnail or a link
+					if (isImage)
+					{
+						$over.find('.ila_fileonly').remove();
+					}
+					else
+					{
+						$over.find('.ila_imageonly').remove();
+					}
 					$over.find("input[data-align='none']").prop('checked', true);
 
 					$container.append($over);

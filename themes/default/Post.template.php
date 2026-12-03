@@ -555,9 +555,10 @@ function template_add_new_attachments()
 						</ul>
 						<div class="container" data-visual="size">
 							<label><input data-size="thumb" type="radio" name="imgmode">' . $txt['ila_opt_size_thumb'] . '</label>
-							<label><input data-size="full" type="radio" name="imgmode">' . $txt['ila_opt_size_full'] . '</label>
-							<label><input data-size="cust" type="radio" name="imgmode">' . $txt['ila_opt_size_cust'] . '</label>
-							<div class="customsize">
+							<label class="ila_imageonly"><input data-size="full" type="radio" name="imgmode">' . $txt['ila_opt_size_full'] . '</label>
+							<label class="ila_imageonly"><input data-size="cust" type="radio" name="imgmode">' . $txt['ila_opt_size_cust'] . '</label>
+							<label class="ila_fileonly"><input data-size="link" type="radio" name="imgmode">' . ($txt['ila_url'] ?? 'Link') . '</label>
+							<div class="customsize ila_imageonly">
 								<input type="range" class="range" min="100" max="800">
 								<input type="number" class="visualizesize" min="100" max="800">
 							</div>
