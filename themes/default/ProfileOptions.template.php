@@ -366,13 +366,26 @@ function template_edit_options()
 
 	if (!empty($context['load_google_authenticator']))
 	{
+		$otp_issuer = json_encode((string) $context['forum_name'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		$otp_account = json_encode((string) ($context['member']['username'] ?? $context['member']['name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
 		echo '
+			/**
+			* Build a standards compliant otpauth URI with issuer and account name
+			*/
+			function otpAuthUri(secret) {
+				var issuer = ', $otp_issuer, ',
+					account = ', $otp_account, ';
+
+				return "otpauth://totp/" + encodeURIComponent(issuer) + (account ? ":" + encodeURIComponent(account) : "") + "?secret=" + encodeURIComponent(secret) + "&issuer=" + encodeURIComponent(issuer);
+			}
+
 			var secret = document.getElementById("otp_secret").value;
 
 			if (secret)
 			{
 				var qrcode = new QRCode("qrcode", {
-					text: "otpauth://totp/' . $context['forum_name'] . '?secret=" + secret,
+					text: otpAuthUri(secret),
 					width: 100,
 					height: 100,
 					colorDark : "#000000",
@@ -386,10 +399,13 @@ function template_edit_options()
 			function generateSecret() {
 				var text = "",
 					possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
-					qr = document.getElementById("qrcode");
+					qr = document.getElementById("qrcode"),
+					random = new Uint8Array(16);
 
+				// 32 symbols, so the low 5 bits of a random byte map to the alphabet without bias
+				window.crypto.getRandomValues(random);
 				for (var i = 0; i < 16; i++)
-					text += possible.charAt(Math.floor(Math.random() * possible.length));
+					text += possible.charAt(random[i] & 31);
 
 				document.getElementById("otp_secret").value = text;
 
@@ -398,7 +414,7 @@ function template_edit_options()
 				}
 
 				var qrcode = new QRCode("qrcode", {
-					text: "otpauth://totp/' . $context['forum_name'] . '?secret=" + text,
+					text: otpAuthUri(text),
 					width: 100,
 					height: 100,
 					colorDark: "#000000",

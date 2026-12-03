@@ -601,6 +601,7 @@ class ProfileFields
 				'subtext' => $txt['otp_token_help'],
 				'enabled' => true,
 				'size' => 20,
+				'input_attr' => ['maxlength="16"', 'autocomplete="off"', 'autocapitalize="characters"', 'spellcheck="false"', 'data-lpignore="true"', 'data-1p-ignore="true"', 'data-bwignore="true"', 'data-form-type="other"'],
 				'value' => empty($cur_profile['otp_secret']) ? '' : $cur_profile['otp_secret'],
 				'postinput' => '<div style="display: inline-block;"><input type="button" value="' . $txt['otp_generate'] . '" onclick="generateSecret();"></div><div id="qrcode"></div>',
 				'permission' => 'profile_identity',
