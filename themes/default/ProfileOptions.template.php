@@ -848,13 +848,15 @@ function template_action_notification()
 	if (!empty($modSettings['allow_disableAnnounce']))
 	{
 		echo '
+				<dl>
 					<dt>
 						<label for="notify_announcements">', $txt['notify_important_email'], '</label>
 					</dt>
 					<dd>
 						<input type="hidden" name="notify_announcements" value="0" />
 						<input type="checkbox" id="notify_announcements" name="notify_announcements"', empty($context['member']['notify_announcements']) ? '' : ' checked="checked"', ' />
-					</dd>';
+					</dd>
+				</dl>';
 	}
 
 	echo'
