@@ -558,8 +558,8 @@ function template_add_new_attachments()
 							<label><input data-size="full" type="radio" name="imgmode">' . $txt['ila_opt_size_full'] . '</label>
 							<label><input data-size="cust" type="radio" name="imgmode">' . $txt['ila_opt_size_cust'] . '</label>
 							<div class="customsize">
-								<input type="range" class="range" min="100" max="500">
-								<input type="text" class="visualizesize" disabled="disabled">
+								<input type="range" class="range" min="100" max="800">
+								<input type="number" class="visualizesize" min="100" max="800">
 							</div>
 						</div>
 						<div class="container" data-visual="align">

@@ -25,6 +25,11 @@
 
 		var listAttachs = [],
 			init = function (opt) {},
+			selectCustomSize = function ($over)
+			{
+				$over.find("input[data-size='cust']").prop('checked', true);
+				$over.find('.customsize').slideDown();
+			},
 			addInterface = function ($before, attachId)
 			{
 				var $trigger,
@@ -105,11 +110,39 @@
 					{
 						$over.find('.customsize').slideDown();
 					});
-					$over.find(".range").on('input', function ()
+					// Moving the slider selects the custom size option and mirrors the value in the input box
+					$over.find(".range").on('input change', function ()
 					{
-						var val = $(this).val();
-						$over.find(".visualizesize").val(val + 'px');
-					}).trigger('input');
+						$over.find(".visualizesize").val($(this).val());
+						selectCustomSize($over);
+					});
+					// Typing a value selects the custom size option and moves the slider
+					$over.find(".visualizesize").on('input', function ()
+					{
+						var val = parseInt($(this).val(), 10),
+							$range = $over.find(".range");
+
+						if (!isNaN(val))
+						{
+							$range.val(Math.min(Math.max(val, parseInt($range.attr('min'), 10)), parseInt($range.attr('max'), 10)));
+						}
+						selectCustomSize($over);
+					}).on('change', function ()
+					{
+						// Normalize to the allowed range when leaving the field
+						var $range = $over.find(".range"),
+							min = parseInt($range.attr('min'), 10),
+							max = parseInt($range.attr('max'), 10),
+							val = parseInt($(this).val(), 10);
+
+						if (isNaN(val))
+						{
+							val = parseInt($range.val(), 10);
+						}
+						val = Math.min(Math.max(val, min), max);
+						$(this).val(val);
+						$range.val(val);
+					});
 
 					$over.find('.button').on('click', function ()
 					{
@@ -120,7 +153,11 @@
 						}
 						else if ($over.find("input[data-size='cust']").is(':checked'))
 						{
-							var w = $over.find('.range').val();
+							var w = parseInt($over.find('.visualizesize').val(), 10);
+							if (isNaN(w))
+							{
+								w = parseInt($over.find('.range').val(), 10);
+							}
 							// Doesn't really matter that much, but just to ensure it's not 1
 							if (w > 10)
 							{
@@ -158,10 +195,11 @@
 					/*
 					 * Initialization
 					 */
-					$over.find('.ila_container label:first-child input').each(function (k, v)
-					{
-						$(this).change().prop('checked', true);
-					});
+					// Default to thumbnail size, no alignment, and a hidden custom size control
+					$over.find(".visualizesize").val($over.find(".range").val());
+					$over.find(".customsize").hide();
+					$over.find("input[data-size='thumb']").prop('checked', true);
+					$over.find("input[data-align='none']").prop('checked', true);
 
 					$container.append($over);
 					$over.fadeIn(function ()
