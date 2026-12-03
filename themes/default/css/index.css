@@ -1491,11 +1491,11 @@ a.bbc_link {
    E.g. in principle we could do the same with buddy icons, for example. */
 .i-menu-profile::before {
 	position: absolute;
-	top: -2px;
+	top: -1px;
 	left: -8px;
 	/* roughly the height of the parent element from line-height to px */
-	width: 2.7rem;
-	height: 2.7rem;
+	width: 2.6rem;
+	height: 2.6rem;
 	border-radius: .4rem 0 0 .4rem;
 	background: no-repeat;
 	background-size: contain;
