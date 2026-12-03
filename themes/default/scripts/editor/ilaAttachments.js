@@ -12,7 +12,7 @@
  * Done as Immediately-Invoked Function Expression, IIFE
  */
 (function (){
-	var ElkInlineAttachments = (function (selector, editor, opt)
+	let ElkInlineAttachments = (function (selector, editor, opt)
 	{
 		'use strict';
 
@@ -23,11 +23,11 @@
 			template: ''
 		}, opt);
 
-		var listAttachs = [],
+		let listAttachs = [],
 			init = function (opt) {},
 			isImageAttachment = function ($before)
 			{
-				var name = $before.closest('.statusbar').find('.info').text() || '',
+				let name = $before.closest('.statusbar').find('.info').text() || '',
 					match = /\.([a-z0-9]+)(?:\s*\([^)]*\))?\s*$/i.exec(name.trim());
 
 				// Without a usable name, assume an image as before
@@ -45,7 +45,7 @@
 			},
 			addInterface = function ($before, attachId)
 			{
-				var $trigger,
+				let $trigger,
 					$container = $('<div class="ila_container" />'),
 					isImage = isImageAttachment($before),
 					$over;
@@ -76,7 +76,7 @@
 					}
 
 					$over = $(opt.template).hide();
-					var firstLi = false,
+					let firstLi = false,
 						$tabs = $over.find("ul[data-group='tabs'] li");
 					/*
 					 * Behaviours (onSomething)
@@ -92,7 +92,7 @@
 							{
 								$(this).removeClass('active');
 							});
-							var toShow = $(this).data('tab');
+							let toShow = $(this).data('tab');
 							$(this).addClass('active');
 							$over.find('.container').each(function (k, v)
 							{
@@ -133,7 +133,7 @@
 					// Typing a value selects the custom size option and moves the slider
 					$over.find(".visualizesize").on('input', function ()
 					{
-						var val = parseInt($(this).val(), 10),
+						let val = parseInt($(this).val(), 10),
 							$range = $over.find(".range");
 
 						if (!isNaN(val))
@@ -144,7 +144,7 @@
 					}).on('change', function ()
 					{
 						// Normalize to the allowed range when leaving the field
-						var $range = $over.find(".range"),
+						let $range = $over.find(".range"),
 							min = parseInt($range.attr('min'), 10),
 							max = parseInt($range.attr('max'), 10),
 							val = parseInt($(this).val(), 10);
@@ -160,7 +160,7 @@
 
 					$over.find('.button').on('click', function ()
 					{
-						var ila_text = '[attach';
+						let ila_text = '[attach';
 						if (!isImage && $over.find("input[data-size='link']").is(':checked'))
 						{
 							$editor_data[editor].insertText('[attachurl]' + attachId + '[/attachurl]', false, true);
@@ -178,7 +178,7 @@
 						}
 						else if ($over.find("input[data-size='cust']").is(':checked'))
 						{
-							var w = parseInt($over.find('.visualizesize').val(), 10);
+							let w = parseInt($over.find('.visualizesize').val(), 10);
 							if (isNaN(w))
 							{
 								w = parseInt($over.find('.range').val(), 10);
@@ -257,7 +257,7 @@
 			},
 			removeAttach = function (attachId)
 			{
-				var tmpList = [],
+				let tmpList = [],
 					i;
 
 				for (i = 0; i < listAttachs.length; i++)

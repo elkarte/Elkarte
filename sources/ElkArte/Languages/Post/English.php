@@ -192,7 +192,7 @@ $txt['ila_opt_align_left'] = 'Left';
 $txt['ila_opt_align_right'] = 'Right';
 $txt['ila_opt_align_center'] = 'Center';
 $txt['ila_confirm_removal'] = 'Are you sure you want to remove permanently this attachment?';
-$txt['ila_url'] = 'as a link';
+$txt['ila_url'] = 'as a Link';
 /*
 $txt['ila_thereare'] = 'There are only';
 $txt['ila_attachment'] = 'attachment(s)';
