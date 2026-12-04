@@ -195,7 +195,7 @@ class Post extends AbstractController
 
 			// Hold the job back for a short grace period, the text is read when the job runs so quick edits are included
 			$grace_seconds = (int) ($modSettings['edit_wait_time'] ?? 0) ?: PostNotificationQueue::GRACE_SECONDS;
-			$delay = (int) ($modSettings['deferred_post_notifications_delay'] ?? $grace_seconds);
+			$delay = (int) ($modSettings['deferred_post_notifications_delay'] ?? 0) ?: $grace_seconds;
 
 			if ((new PostNotificationQueue())->enqueue($type, $topic, $msg, $this->user->id, $payload, max(0, $delay)) > 0)
 			{
