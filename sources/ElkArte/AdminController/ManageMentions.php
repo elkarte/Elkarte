@@ -129,12 +129,18 @@ class ManageMentions extends AbstractController
 			require_once(SUBSDIR . '/Mentions.subs.php');
 			$enabled_mentions = [];
 			$current_settings = Util::unserialize($modSettings['notification_methods']);
+			$current_settings = is_array($current_settings) ? $current_settings : [];
+
+			// Only types with the enable flag set are really enabled
+			$posted = array_filter((array) ($this->_req->post->notifications ?? []), static function ($notification) {
+				return !empty($notification['enable']);
+			});
 
 			// Fist hide what was visible
 			$modules_toggle = ['enable' => [], 'disable' => []];
 			foreach ($current_settings as $type => $val)
 			{
-				if (!isset($this->_req->post->notifications[$type]))
+				if (!isset($posted[$type]))
 				{
 					toggleMentionsVisibility($type, false);
 					$modules_toggle['disable'][] = $type;
@@ -142,9 +148,9 @@ class ManageMentions extends AbstractController
 			}
 
 			// Then make visible what was hidden, but only if there is anything
-			if (!empty($this->_req->post->notifications))
+			if (!empty($posted))
 			{
-				foreach ($this->_req->post->notifications as $type => $val)
+				foreach ($posted as $type => $val)
 				{
 					if (!isset($current_settings[$type]))
 					{
@@ -153,8 +159,11 @@ class ManageMentions extends AbstractController
 					}
 				}
 
-				$enabled_mentions = array_keys($this->_req->post->notifications);
+				$enabled_mentions = array_keys($posted);
 			}
+
+			// Cached unread counts are stale now
+			resetMentionCounts();
 
 			// Let's just keep it active, there are too many reasons it should be.
 			require_once(SUBSDIR . '/ScheduledTasks.subs.php');

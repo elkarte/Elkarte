@@ -245,6 +245,35 @@ function toggleMentionsVisibility($type, $enable)
 }
 
 /**
+ * Recalculates the stored unread mention count for every member with mentions,
+ * used after mention types are enabled or disabled.
+ *
+ * @package Mentions
+ */
+function resetMentionCounts()
+{
+	$db = database();
+
+	$db->query('', '
+		UPDATE {db_prefix}members
+		SET mentions = 0
+		WHERE mentions != 0');
+
+	$db->query('', '
+		UPDATE {db_prefix}members AS mem
+		SET mentions = (
+			SELECT COUNT(*)
+			FROM {db_prefix}log_mentions AS mtn
+			WHERE mtn.id_member = mem.id_member
+				AND mtn.status = 0
+				AND mtn.is_accessible = 1
+		)
+		WHERE mem.id_member IN (
+			SELECT DISTINCT id_member FROM {db_prefix}log_mentions WHERE status = 0 AND is_accessible = 1
+		)');
+}
+
+/**
  * Toggles a bunch of mentions accessibility on/off
  *
  * @param int[] $mentions an array of mention id
