@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Handles mentions of likes
+ * Handles mentions of Watched Boards
  *
  * @package   ElkArte Forum
  * @copyright ElkArte Forum contributors
