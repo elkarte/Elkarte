@@ -230,6 +230,7 @@ function saveProfileChanges(&$profile_vars, $memID)
 		'notify_regularity',
 		'notify_types',
 		'notify_from',
+		'pm_email_notify',
 	];
 
 	$profile_floats = [];

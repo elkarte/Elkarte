@@ -859,6 +859,22 @@ function template_action_notification()
 				</dl>';
 	}
 
+	// Same as PM email notification, but here to allow for a single notification area
+	echo '
+	<dl>
+					<dt>
+						<label for="pm_email_notify">', $txt['email_notify'], '</label>
+					</dt>
+					<dd>
+						<select name="pm_email_notify" id="pm_email_notify">
+							<option value="0"', empty($context['member']['pm_email_notify']) ? ' selected="selected"' : '', '>', $txt['email_notify_never'], '</option>
+							<option value="1"', !empty($context['member']['pm_email_notify']) && ($context['member']['pm_email_notify'] == 1 || (empty($modSettings['enable_buddylist']) && $context['member']['pm_email_notify'] > 1)) ? ' selected="selected"' : '', '>', $txt['email_notify_always'], '</option>', !empty($modSettings['enable_buddylist']) ? '
+							<option value="2"' . ($context['member']['pm_email_notify'] > 1 ? ' selected="selected"' : '') . '>' . $txt['email_notify_buddies'] . '</option>' : '', '
+						</select>
+					</dd>
+				</dl>';
+
+	// Who do you want to hear from?
 	echo'
 				<dl>
 					<dt>
@@ -873,9 +889,9 @@ function template_action_notification()
 						</select>
 					</dd>
 				</dl>
-
 				<dl>';
 
+	// What and how do you want to be notified about?
 	foreach ($context['mention_types'] as $type => $mention_methods)
 	{
 		if ($type === 'watchedtopic' || $type === 'watchedboard')
@@ -885,7 +901,7 @@ function template_action_notification()
 
 		echo '
 					<dt>
-						<label for="notify_', $type, '">', $txt['notify_type_' . $type], '</label>
+						<label for="notify_', $type, '">&nbsp;&nbsp;&nbsp;•&nbsp;', $txt['notify_type_' . $type], '</label>
 					</dt>
 					<dd>
 						<label for="notify_', $type, '_default">', $txt['notify_method_use_default'], '</label>

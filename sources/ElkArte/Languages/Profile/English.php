@@ -137,12 +137,12 @@ $txt['notify_emailweekly'] = 'Weekly email';
 $txt['notify_email_daily'] = 'Daily email';
 $txt['notify_email_weekly'] = 'Weekly email';
 
-$txt['notify_type_likemsg'] = 'Notify when one of your messages is liked';
-$txt['notify_type_mentionmem'] = 'Notify when you are @mentioned';
-$txt['notify_type_rlikemsg'] = 'Notify when a like is removed from one of your messages';
-$txt['notify_type_buddy'] = 'Notify when someone adds you as buddy';
-$txt['notify_type_quotedmem'] = 'Notify when someone quotes one of your messages';
-$txt['notify_type_mailfail'] = 'Notify when email notifications have failed and have been disabled';
+$txt['notify_type_likemsg'] = 'When one of your messages is liked';
+$txt['notify_type_mentionmem'] = 'When you are @mentioned';
+$txt['notify_type_rlikemsg'] = 'When a like is removed from one of your messages';
+$txt['notify_type_buddy'] = 'When someone adds you as buddy';
+$txt['notify_type_quotedmem'] = 'When someone quotes one of your messages';
+$txt['notify_type_mailfail'] = 'When email notifications have failed and have been disabled';
 
 $txt['notifications_topics'] = 'Current Topic Notifications';
 $txt['notifications_topics_none'] = 'You are not currently receiving any notifications from topics.';
@@ -504,7 +504,7 @@ $txt['receive_from_admins'] = 'Administrators only';
 $txt['receive_from_buddies'] = 'Buddies and Administrators only';
 $txt['receive_from_description'] = 'This setting applies to both Personal Messages and emails (if the option to email members is enabled)';
 
-$txt['popup_messages'] = 'Show a popup when I receive new messages.';
+$txt['popup_messages'] = 'Show a popup when I receive new personal messages.';
 $txt['pm_remove_inbox_label'] = 'Remove the inbox label when applying another label.';
 $txt['pm_display_mode'] = 'Display personal messages';
 $txt['pm_display_mode_all'] = 'All at once';
