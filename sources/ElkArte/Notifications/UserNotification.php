@@ -108,7 +108,8 @@ class UserNotification extends AbstractModel
 					number: ' . $total . ',
 					mentions: ' . $mentions . ',
 					pm_unread: ' . $pm_unread . ',
-					fontStyle: "bolder",
+					fontStyle: "bold",
+					fontFamily: "Arial, Helvetica, sans-serif",
 					animation: "none"' . (empty($notif_opt) ? '' : ',' . implode(',', $notif_opt)) . '
 				}));
 			});', true);
