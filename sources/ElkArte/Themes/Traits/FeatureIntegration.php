@@ -138,7 +138,7 @@ trait FeatureIntegration
 			$controller = new ScheduledTasks(new EventManager());
 
 			// What to do, what to do?!
-			if (empty($modSettings['next_task_time']) || $modSettings['next_task_time'] < time())
+			if (empty($modSettings['next_task_time']) || $modSettings['next_task_time'] <= time())
 			{
 				$controller->action_autotask();
 			}
@@ -149,7 +149,7 @@ trait FeatureIntegration
 		}
 		else
 		{
-			$type = empty($modSettings['next_task_time']) || $modSettings['next_task_time'] < time() ? 'task' : 'mailq';
+			$type = empty($modSettings['next_task_time']) || $modSettings['next_task_time'] <= time() ? 'task' : 'mailq';
 			$ts = $type === 'mailq' ? $modSettings['mail_next_send'] : $modSettings['next_task_time'];
 
 			$this->addInlineJavascript('

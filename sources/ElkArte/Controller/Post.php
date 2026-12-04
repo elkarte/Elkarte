@@ -197,9 +197,10 @@ class Post extends AbstractController
 			$grace_seconds = (int) ($modSettings['edit_wait_time'] ?? 0) ?: PostNotificationQueue::GRACE_SECONDS;
 			$delay = (int) ($modSettings['deferred_post_notifications_delay'] ?? 0) ?: $grace_seconds;
 
-			if ((new PostNotificationQueue())->enqueue($type, $topic, $msg, $this->user->id, $payload, max(0, $delay)) > 0)
+			$queue = new PostNotificationQueue();
+			if ($queue->enqueue($type, $topic, $msg, $this->user->id, $payload, max(0, $delay)) > 0)
 			{
-				scheduleTaskImmediate('post_notifications');
+				$queue->scheduleNextRun(true);
 
 				return;
 			}
