@@ -864,11 +864,6 @@ InTopicModeration.prototype.handleSubmit = function(sSubmitType) {
 			break;
 
 		case 'split':
-			if (!confirm(this.opt.sSplitButtonConfirm))
-			{
-				return false;
-			}
-
 			oForm.action = oForm.action.replace(/;restore_selected=1/, '');
 			oForm.action += ';split_selection=1';
 			break;
