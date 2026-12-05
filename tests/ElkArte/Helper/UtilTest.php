@@ -98,6 +98,18 @@ class UtilTest extends TestCase
 		$this->assertEquals('elkarte', Util::substr($this->string, 30, 7));
 	}
 
+	public function test_numeric_entities_are_single_characters()
+	{
+		$string = 'you&#039;re &amp; &#x1F600; welcome';
+
+		$this->assertSame('you&#39;re &amp; &#128512; welcome', Util::substr($string, 0));
+		$this->assertSame('you&#39;re', Util::substr($string, 0, 6));
+		$this->assertSame(11, Util::strpos($string, 'welcome'));
+		$this->assertSame(11, Util::strpos($string, 'welcome', 0, true));
+		$this->assertSame(3, Util::strpos($string, '&#039;re'));
+		$this->assertFalse(Util::strpos($string, 'missing'));
+	}
+
 	/**
 	 * upper case it
 	 */
@@ -139,6 +151,33 @@ class UtilTest extends TestCase
 		$actual = '<div><b><i><u>ElkArte...</u></i></b></div>';
 
 		$this->assertEquals(Util::shorten_html($string, 12), $actual);
+	}
+
+	public function test_shortened_html_preserves_numeric_entities_in_preview()
+	{
+		$string = '<strong>you&#039;re welcome everyone</strong>';
+		$preview = Util::shorten_html($string, 15);
+
+		$this->assertSame($string, Util::shorten_html($string, 128));
+		$this->assertSame('<strong>you&#39;re...</strong>', $preview);
+		$this->assertSame('&lt;strong&gt;you&amp;#39;re...&lt;/strong&gt;', Util::htmlspecialchars($preview));
+	}
+
+	public function test_shortened_preview_keeps_escaped_markup_as_text()
+	{
+		$string = '<strong>you&#039;re &lt;script&gt; welcome everyone</strong>';
+		$preview = Util::shorten_html($string, 29);
+		$attribute = Util::htmlspecialchars($preview);
+
+		$document = new \DOMDocument();
+		$document->loadHTML('<span title="' . $attribute . '"></span>');
+		$title = $document->getElementsByTagName('span')->item(0)->getAttribute('title');
+
+		$tooltip = new \DOMDocument();
+		$tooltip->loadHTML('<div>' . $title . '</div>');
+		$this->assertSame("you're <script> welcome...", $tooltip->getElementsByTagName('div')->item(0)->textContent);
+		$this->assertCount(0, $tooltip->getElementsByTagName('script'));
+		$this->assertCount(1, $tooltip->getElementsByTagName('strong'));
 	}
 
 	/**
