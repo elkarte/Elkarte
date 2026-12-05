@@ -27,6 +27,9 @@ use ElkArte\Maillist\EmailParse;
 use ElkArte\MembersList;
 use ElkArte\Notifications\Notifications;
 use ElkArte\Notifications\NotificationsTask;
+use ElkArte\Notifications\PostNotificationQueue;
+use ElkArte\User;
+use ElkArte\UserInfo;
 use Michelf\MarkdownExtra;
 
 /**
@@ -2319,7 +2322,7 @@ function pbe_create_pm($pbe, $email_message, $pm_info)
  */
 function pbe_create_topic($pbe, $email_message, $board_info)
 {
-	global $txt, $modSettings;
+	global $txt, $modSettings, $language;
 
 	// It does not work like that
 	if (empty($pbe) || empty($email_message))
@@ -2425,8 +2428,10 @@ function pbe_create_topic($pbe, $email_message, $board_info)
 		'ip' => $email_message->ip ?? $pbe['profile']['member_ip']
 	];
 
-	// Attempt to make the new topic.
-	createPost($msgOptions, $topicOptions, $posterOptions);
+	if (!createPost($msgOptions, $topicOptions, $posterOptions))
+	{
+		return false;
+	}
 
 	// Bind any attachments that may be included to this new topic
 	if (!empty($attachIDs) && !empty($msgOptions['id']))
@@ -2445,7 +2450,42 @@ function pbe_create_topic($pbe, $email_message, $board_info)
 	if ($becomesApproved)
 	{
 		require_once(SUBSDIR . '/Notification.subs.php');
-		sendNotifications($topicOptions['id'], 'reply', [], [], $pbe);
+		$poster = new UserInfo([
+			'id' => (int) $posterOptions['id'],
+			'name' => $posterOptions['name'],
+			'language' => $pbe['user_info']['language'] ?? $language,
+			'is_guest' => false,
+		]);
+		$notify_data = [
+			'body' => $msgOptions['body'],
+			'subject' => $msgOptions['subject'],
+			'name' => $poster->name,
+			'poster' => $poster->id,
+			'msg' => (int) $msgOptions['id'],
+			'board' => (int) $topicOptions['board'],
+			'topic' => (int) $topicOptions['id'],
+			'signature' => $pbe['profile']['signature'] ?? '',
+		];
+
+		if (!queuePostNotification(PostNotificationQueue::TYPE_TOPIC, $notify_data['topic'], $notify_data['msg'], $poster, ['topic_data' => $notify_data]))
+		{
+			// The email pipe can run as a guest and exits without the web notification flush.
+			$previous_user = User::$info;
+			User::$info = $poster;
+			try
+			{
+				sendBoardNotifications($notify_data);
+				Notifications::instance()->send();
+				if (!empty($modSettings['mail_queue']))
+				{
+					AddMailQueue(true);
+				}
+			}
+			finally
+			{
+				User::$info = $previous_user;
+			}
+		}
 	}
 
 	// Update this users info so the log shows them as active

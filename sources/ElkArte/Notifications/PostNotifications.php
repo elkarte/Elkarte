@@ -20,14 +20,15 @@ use ElkArte\Mail\BaseMail;
 use ElkArte\Mail\BuildMail;
 use ElkArte\Mail\PreparseMail;
 use ElkArte\User;
+use ElkArte\UserInfo;
 
 class PostNotifications extends AbstractModel
 {
 	/** Notification levels, what the user has selected in profile, **for reference** */
 	private const NOTIFY_TYPE_ALL_MESSAGES = 1;
-	private const NOTIFY_TYPE_MODERATION_ONLY_IF_STARTED = 2;
-	private const NOTIFY_TYPE_ONLY_REPLIES = 3;
-	private const NOTIFY_TYPE_NOTHING_AT_ALL = 4;
+	public const NOTIFY_TYPE_MODERATION_ONLY_IF_STARTED = 2;
+	public const NOTIFY_TYPE_ONLY_REPLIES = 3;
+	public const NOTIFY_TYPE_NOTHING_AT_ALL = 4;
 
 	/** Notification, **for reference** */
 	private const NOTIFY_REPLY = 'reply';
@@ -42,7 +43,7 @@ class PostNotifications extends AbstractModel
 	/** Notification Regularity, **for reference** */
 	private const REGULARITY_NOTHING = 99;
 	private const REGULARITY_EMAIL_INSTANTLY = 0;
-	private const REGULARITY_EMAIL_FIRST_UNREAD_MSG = 1;
+	public const REGULARITY_EMAIL_FIRST_UNREAD_MSG = 1;
 	private const REGULARITY_DAILY_DIGEST = 2;
 	private const REGULARITY_WEEKLY_DIGEST = 3;
 	private const REGULARITY_ONSITE_FIRST_UNREAD_MSG = 4;
@@ -50,7 +51,7 @@ class PostNotifications extends AbstractModel
 	/** @var int how many emails were sent? */
 	protected $sent = 0;
 
-	/** @var array If the topic was sent via a board notification to prevent double sending */
+	/** @var array Topic notices handled by a board watch, including suppressed first-unread replies */
 	protected $boards = [];
 
 	/** @var string Humm, could it be the current language? */
@@ -138,11 +139,14 @@ class PostNotifications extends AbstractModel
 		// Find the members with onsite watch notifications for this topic.
 		$this->sendSiteNotifications($user_id, $topicData, $type, $members_only);
 
-		// Using the posting email function then process posts to subscribed boards
-		if ($this->isUsingMailList())
+		// And the members with onsite watch notifications for the board these replies are on
+		if ($type === self::NOTIFY_REPLY)
 		{
-			$this->sendBoardTopicNotifications($topicData, $user_id, $boards_index, $type, $members_only);
+			$this->sendSiteBoardReplyNotifications($user_id, $topicData, $boards_index, $type, $members_only);
 		}
+
+		// Process posts to subscribed boards for those who want them by email, topic watches skip any sent here
+		$this->sendBoardTopicNotifications($topicData, $user_id, $boards_index, $type, $members_only);
 
 		// Find the members with watch notifications set for this topic; it will skip any sent via board notifications
 		$this->sendTopicNotifications($user_id, $topicData, $type, $members_only);
@@ -214,6 +218,8 @@ class PostNotifications extends AbstractModel
 	{
 		global $language;
 
+		$maillist = $this->isUsingMailList();
+
 		// Fetch the members with *board* notifications on.
 		$boardNotifyData = fetchBoardNotifications($user_id, $boards_index, $type, $members_only);
 
@@ -244,9 +250,27 @@ class PostNotifications extends AbstractModel
 
 				// Don't if they don't have notification or board permissions
 				$email_perm = true;
-				if (!validateNotificationAccess($notifyDatum, true, $email_perm))
+				if (!validateNotificationAccess($notifyDatum, $maillist, $email_perm))
 				{
 					continue;
+				}
+
+				$first_unread = $type === self::NOTIFY_REPLY
+					&& $notifyDatum['notify_regularity'] === self::REGULARITY_EMAIL_FIRST_UNREAD_MSG;
+				if ($first_unread)
+				{
+					// A topic watch must respect the same unread window as its board watch.
+					$this->boards[$notifyDatum['id_member']][$id_topic] = 1;
+					if (!empty($notifyDatum['sent']))
+					{
+						continue;
+					}
+
+					$notifyDatum['sent'] = 1;
+					if (!$this->claimFirstUnreadBoardNotification($notifyDatum['id_member'], $notifyDatum['id_board']))
+					{
+						continue;
+					}
 				}
 
 				$needed_language = empty($notifyDatum['lngfile']) || empty($this->_modSettings['userLanguage']) ? $language : $notifyDatum['lngfile'];
@@ -261,11 +285,11 @@ class PostNotifications extends AbstractModel
 				// Give them a way to add in their own replacements
 				call_integration_hook('integrate_notification_replacements', [&$replacements, $notifyDatum, $type, $this->current_language]);
 
-				// Send moderation notices, "instantly" notifications, and any that have not been sent.
-				if ($type !== self::NOTIFY_REPLY || empty($notifyDatum['notify_regularity']) || empty($notifyDatum['sent']))
+				// Send moderation notices, immediate emails, and claimed first-unread emails.
+				if ($type !== self::NOTIFY_REPLY || empty($notifyDatum['notify_regularity']) || $first_unread || empty($notifyDatum['sent']))
 				{
 					// If they have PBE access, and it is on ... use those templates.
-					$template = ($email_perm && $type === self::NOTIFY_REPLY && $this->canSendPostBody($notifyDatum) ? 'pbe_' : '') . $message_type;
+					$template = ($maillist && $email_perm && $type === self::NOTIFY_REPLY && $this->canSendPostBody($notifyDatum) ? 'pbe_' : '') . $message_type;
 					$emaildata = loadEmailTemplate($template, $replacements, $needed_language, true);
 
 					$sendMail = new BuildMail();
@@ -273,7 +297,7 @@ class PostNotifications extends AbstractModel
 					$sendMail->setEmailReplacements($replacements);
 
 					// If using the maillist functions, we adjust who this is coming from
-					if ($email_perm && $type === self::NOTIFY_REPLY && $this->canSendPostBody($notifyDatum))
+					if ($maillist && $email_perm && $type === self::NOTIFY_REPLY && $this->canSendPostBody($notifyDatum))
 					{
 						$email_from = $this->_getEmailFrom($topicDatum);
 						$from_wrapper = $this->_getFromWrapper();
@@ -291,6 +315,23 @@ class PostNotifications extends AbstractModel
 				}
 			}
 		}
+	}
+
+	/**
+	 * Claim the board's first-unread notification before another reply can send it.
+	 */
+	private function claimFirstUnreadBoardNotification(int $member, int $board): bool
+	{
+		$result = database()->query('', '
+			UPDATE {db_prefix}log_notify
+			SET sent = 1
+			WHERE id_member = {int:member}
+				AND id_board = {int:board}
+				AND sent = 0',
+			['member' => $member, 'board' => $board]
+		);
+
+		return $result->affected_rows() > 0;
 	}
 
 	/**
@@ -506,6 +547,14 @@ class PostNotifications extends AbstractModel
 			// Notify just once
 			if (empty($notifyDatum['sent']))
 			{
+				// The topic notice also consumes the first unread reply for a watched board.
+				if ($type === self::NOTIFY_REPLY && $notifyDatum['board_watch']
+					&& ($this->_isTopicUnwatched($notifyDatum['id_member'], $notifyDatum['id_topic'])
+						|| !$this->claimFirstUnreadBoardNotification($notifyDatum['id_member'], $notifyDatum['id_board'])))
+				{
+					continue;
+				}
+
 				$status = 'new';
 				$topicDetails = $topicData[$notifyDatum['id_topic']];
 
@@ -517,6 +566,57 @@ class PostNotifications extends AbstractModel
 				));
 
 				$this->sent++;
+			}
+		}
+	}
+
+	/**
+	 * Sends onsite notifications to members watching a board when a reply is made to one of its topics
+	 *
+	 * @param int $user_id the poster
+	 * @param array $topicData new replies topic data
+	 * @param int[] $boards_index the boards the topics are on
+	 * @param string $type see Notify Types
+	 * @param int[] $members_only if only sending to a select list of members
+	 */
+	public function sendSiteBoardReplyNotifications($user_id, $topicData, $boards_index, $type, $members_only): void
+	{
+		$boardNotifyData = fetchBoardNotifications($user_id, $boards_index, $type, $members_only, 'onsite');
+		$notifier = Notifications::instance();
+
+		foreach ($boardNotifyData as $notifyDatum)
+		{
+			// First unread only, they have not read the board since the last notice
+			if (!empty($notifyDatum['sent']))
+			{
+				continue;
+			}
+
+			foreach ($topicData as $id_topic => $topicDetails)
+			{
+				if ($topicDetails['board'] !== $notifyDatum['id_board'])
+				{
+					continue;
+				}
+
+				if ($this->_isTopicUnwatched($notifyDatum['id_member'], $id_topic))
+				{
+					continue;
+				}
+
+				if (!$this->claimFirstUnreadBoardNotification($notifyDatum['id_member'], $notifyDatum['id_board']))
+				{
+					break;
+				}
+
+				$notifier->add(new NotificationsTask(
+					'watchedboard',
+					$topicDetails['last_id'],
+					$user_id,
+					['id_members' => $notifyDatum['id_member'], 'notifier_data' => $notifyDatum, 'status' => 'new', 'subject' => $topicDetails['subject']]
+				));
+
+				break;
 			}
 		}
 	}
@@ -540,7 +640,7 @@ class PostNotifications extends AbstractModel
 		$topicNotifications = fetchTopicNotifications($user_id, $topics, $type, $members_only);
 		foreach ($topicNotifications as $notifyDatum)
 		{
-			// Don't do the ones that were already sent via board notification, you only get one notice
+			// Skip topics already handled by a board watch.
 			if (isset($this->boards[$notifyDatum['id_member']][$notifyDatum['id_topic']]))
 			{
 				continue;
@@ -564,7 +664,8 @@ class PostNotifications extends AbstractModel
 			$this->_checkLanguage($needed_language);
 
 			$message_type = $this->setMessageTemplate($type, $notifyDatum);
-			$replacements = $this->setTemplateReplacements($topicData[$notifyDatum['id_topic']], $notifyDatum, $notifyDatum['id_topic'], $type);
+			$topicDatum = $topicData[$notifyDatum['id_topic']];
+			$replacements = $this->setTemplateReplacements($topicDatum, $notifyDatum, $notifyDatum['id_topic'], $type);
 
 			// Send it if a moderation notice, or they want everything, or it has not been sent (first new message)
 			if ($type !== self::NOTIFY_REPLY || empty($notifyDatum['notify_regularity']) || empty($notifyDatum['sent']))
@@ -581,14 +682,14 @@ class PostNotifications extends AbstractModel
 				if ($maillist && $email_perm && $type === self::NOTIFY_REPLY && !empty($notifyDatum['notify_send_body']))
 				{
 					// Set from name based on group or maillist mode
-					$email_from = $this->_getEmailFrom($topicData[$notifyDatum['id_topic']]);
+					$email_from = $this->_getEmailFrom($topicDatum);
 					$from_wrapper = $this->_getFromWrapper();
 
-					$sendMail->buildEmail($notifyDatum['email_address'], $emaildata['subject'], $emaildata['body'], $email_from, 'm' . $notifyDatum['last_id'], true, 3, false, $from_wrapper, $notifyDatum['id_topic']);
+					$sendMail->buildEmail($notifyDatum['email_address'], $emaildata['subject'], $emaildata['body'], $email_from, 'm' . $topicDatum['last_id'], true, 3, false, $from_wrapper, $notifyDatum['id_topic']);
 				}
 				else
 				{
-					$sendMail->buildEmail($notifyDatum['email_address'], $emaildata['subject'], $emaildata['body'], null, 'm' . $notifyDatum['last_id'], true);
+					$sendMail->buildEmail($notifyDatum['email_address'], $emaildata['subject'], $emaildata['body'], null, 'm' . $topicDatum['last_id'], true);
 				}
 
 				$this->sent++;
@@ -775,16 +876,15 @@ class PostNotifications extends AbstractModel
 				$email_type = $this->setBoardTemplate($notifyDatum, $sentOnceAlready);
 				if (!empty($email_type))
 				{
-					// Perhaps PBE as well?
-					$template = ($email_perm && $this->canSendPostBody($notifyDatum) ? 'pbe_' : '') . $email_type;
+					$use_pbe = $maillist && $email_perm && $this->canSendPostBody($notifyDatum);
+					$template = ($use_pbe ? 'pbe_' : '') . $email_type;
 					$emaildata = loadEmailTemplate($template, $replacements, $langloaded, true);
 
 					$sendMail = new BuildMail();
 					$sendMail->setLanguage($langloaded);
 					$sendMail->setEmailReplacements($replacements);
 
-					// Maillist style?
-					if ($email_perm && $this->canSendPostBody($notifyDatum))
+					if ($use_pbe)
 					{
 						// Add in the from wrapper and trigger sendmail to add in a security key
 						$email_from = $this->_getEmailFrom($topicData[$key]);
@@ -835,100 +935,73 @@ class PostNotifications extends AbstractModel
 	}
 
 	/**
-	 * A special function for handling the hell which is sending approval notifications. Called
-	 * when a post is approved in a topic.
+	 * Dispatch notifications for newly approved replies using the original poster.
 	 *
-	 * @param array $topicData
+	 * @param array $topicData Replies grouped by topic, each containing its message ID.
 	 */
 	public function sendApprovalNotifications($topicData): void
 	{
-		global $language;
+		global $language, $txt;
 
-		// Clean up the data...
 		if (!is_array($topicData) || empty($topicData))
 		{
 			return;
 		}
 
-		$topics = array_keys($topicData);
-		if (empty($topics))
+		$messages = [];
+		foreach ($topicData as $replies)
+		{
+			foreach ($replies as $reply)
+			{
+				$messages[] = (int) $reply['id'];
+			}
+		}
+
+		if (empty($messages))
 		{
 			return;
 		}
 
-		// These need to go into the digest too...
-		$digest_insert = [];
-		foreach ($topicData as $topic_data)
+		$request = database()->fetchQuery('
+			SELECT m.id_msg, m.id_topic, m.id_member, COALESCE(mem.real_name, m.poster_name) AS poster_name, mem.lngfile
+			FROM {db_prefix}messages AS m
+				INNER JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic AND t.approved = 1)
+				LEFT JOIN {db_prefix}members AS mem ON (mem.id_member = m.id_member)
+			WHERE m.id_msg IN ({array_int:messages})
+				AND m.approved = 1
+				AND m.id_msg != t.id_first_msg
+			ORDER BY m.id_msg',
+			['messages' => $messages]
+		);
+		$replies = $request->fetch_all();
+		$request->free_result();
+
+		$previous_user = User::$info;
+		$previous_txt = $txt;
+		try
 		{
-			foreach ($topic_data as $data)
+			foreach ($replies as $reply)
 			{
-				$digest_insert[] = [$data['topic'], $data['id'], 'reply', User::$info->id];
-			}
-		}
+				$topic = (int) $reply['id_topic'];
+				$message = (int) $reply['id_msg'];
+				$poster = new UserInfo([
+					'id' => (int) $reply['id_member'],
+					'name' => $reply['poster_name'],
+					'language' => empty($this->_modSettings['userLanguage']) || empty($reply['lngfile']) ? $language : $reply['lngfile'],
+					'is_guest' => empty($reply['id_member']),
+				]);
 
-		insertLogDigestQueue($digest_insert);
-
-		// Find everyone who needs to know about this.
-		$topicNotifications = fetchApprovalNotifications($topics);
-
-		$sent = 0;
-		$this->current_language = User::$info->language;
-		foreach ($topicNotifications as $notifyDatum)
-		{
-			// Don't if they don't have notification permissions, they could be pure evil.
-			$email_perm = true;
-			if (!validateNotificationAccess($notifyDatum, $this->isUsingMailList(), $email_perm))
-			{
-				continue;
-			}
-
-			$needed_language = empty($notifyDatum['lngfile']) || empty($this->_modSettings['userLanguage']) ? $language : $notifyDatum['lngfile'];
-			$this->_checkLanguage($needed_language);
-
-			$sent_this_time = false;
-
-			// Now loop through all the messages to send to this member ($notifyDatum)
-			foreach ($topicData[$notifyDatum['id_topic']] as $msg)
-			{
-				$message_type = $this->setMessageTemplate('reply', $notifyDatum);
-				$replacements = $this->setTemplateReplacements($msg, $notifyDatum, $notifyDatum['id_topic']);
-
-				// Send it only if once
-				if (empty($notifyDatum['notify_regularity']) || (empty($notifyDatum['sent']) && !$sent_this_time))
+				if (!queuePostNotification(PostNotificationQueue::TYPE_REPLY, $topic, $message, $poster))
 				{
-					$template = ($email_perm && $this->canSendPostBody($notifyDatum) ? 'pbe_' : '') . $message_type;
-					$emaildata = loadEmailTemplate($template, $replacements, $needed_language, true);
-
-					$sendMail = new BuildMail();
-					$sendMail->setLanguage($needed_language);
-					$sendMail->setEmailReplacements($replacements);
-
-					// If using the maillist functions, we adjust who this is coming from
-					if ($email_perm && $this->canSendPostBody($notifyDatum))
-					{
-						$email_from = $this->_getEmailFrom($msg);
-						$from_wrapper = $this->_getFromWrapper();
-
-						$sendMail->buildEmail($notifyDatum['email_address'], $emaildata['subject'], $emaildata['body'], $email_from, 'm' . $msg['id'], true, 3, false, $from_wrapper, $msg['topic']);
-					}
-					else
-					{
-						$sendMail->buildEmail($notifyDatum['email_address'], $emaildata['subject'], $emaildata['body'], null, 'm' . $msg['id'], true);
-					}
-
-					$sent++;
+					User::$info = $poster;
+					(new self())->sendNotifications($topic, self::NOTIFY_REPLY, [], [], $message);
 				}
-
-				$sent_this_time = true;
 			}
 		}
-
-		$this->_checkLanguage(User::$info->language);
-
-		// Sent!
-		if (!empty($sent))
+		finally
 		{
-			updateLogNotify(User::$info->id, $topics);
+			User::$info = $previous_user;
+			$txt = $previous_txt;
 		}
 	}
 

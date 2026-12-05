@@ -18,6 +18,7 @@
 use ElkArte\BoardsTree;
 use ElkArte\Cache\Cache;
 use ElkArte\Helper\Util;
+use ElkArte\Notifications\PostNotifications;
 use ElkArte\User;
 
 /**
@@ -81,6 +82,23 @@ function markBoardsRead($boards, $unread = false, $resetTopics = false)
 			['id_msg' => 'int', 'id_member' => 'int', 'id_board' => 'int'],
 			$markRead,
 			['id_board', 'id_member']
+		);
+	}
+
+	// Explicitly marking the boards read also re-enables first-unread board emails.
+	if (!$unread && $resetTopics
+		&& (int) (User::$settings?->notify_regularity ?? 0) === PostNotifications::REGULARITY_EMAIL_FIRST_UNREAD_MSG)
+	{
+		$db->query('', '
+			UPDATE {db_prefix}log_notify
+			SET sent = 0
+			WHERE id_member = {int:current_member}
+				AND id_board IN ({array_int:board_list})
+				AND sent = 1',
+			[
+				'current_member' => User::$info->id,
+				'board_list' => $boards,
+			]
 		);
 	}
 

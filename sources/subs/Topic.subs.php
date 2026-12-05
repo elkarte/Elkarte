@@ -21,6 +21,7 @@ use ElkArte\Cache\Cache;
 use ElkArte\Helper\Util;
 use ElkArte\Languages\Loader as LangLoader;
 use ElkArte\MessagesDelete;
+use ElkArte\Notifications\PostNotifications;
 use ElkArte\Search\SearchApiWrapper;
 use ElkArte\User;
 
@@ -1045,12 +1046,18 @@ function updateReadNotificationsFor($id_topic, $id_board)
 
 	$db = database();
 
-	// Check for notifications on this topic OR board.
+	// First-unread board email resets when reading the board, not a single topic.
+	$scope = 'id_topic = {int:current_topic}';
+	if ((int) (User::$settings?->notify_regularity ?? 0) !== PostNotifications::REGULARITY_EMAIL_FIRST_UNREAD_MSG)
+	{
+		$scope .= ' OR id_board = {int:current_board}';
+	}
+
 	$request = $db->query('', '
 		SELECT 
 			sent, id_topic
 		FROM {db_prefix}log_notify
-		WHERE (id_topic = {int:current_topic} OR id_board = {int:current_board})
+		WHERE (' . $scope . ')
 			AND id_member = {int:current_member}
 		LIMIT 2',
 		[
@@ -1074,7 +1081,7 @@ function updateReadNotificationsFor($id_topic, $id_board)
 				UPDATE {db_prefix}log_notify
 				SET 
 					sent = {int:is_not_sent}
-				WHERE (id_topic = {int:current_topic} OR id_board = {int:current_board})
+				WHERE (' . $scope . ')
 					AND id_member = {int:current_member}',
 				[
 					'current_board' => $id_board,

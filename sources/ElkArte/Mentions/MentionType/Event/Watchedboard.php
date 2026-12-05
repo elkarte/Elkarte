@@ -24,4 +24,16 @@ class Watchedboard extends AbstractEventBoardAccess
 {
 	/** {@inheritDoc} */
 	protected static $_type = 'watchedboard';
+
+	/** {@inheritDoc} */
+	protected function _replaceMsg($row): string
+	{
+		// Select the reply text while retaining the stored watched-board mention type.
+		if (!empty($row['id_first_msg']) && (int) $row['id_target'] !== (int) $row['id_first_msg'])
+		{
+			$row['mention_type'] = 'watchedboard_reply';
+		}
+
+		return parent::_replaceMsg($row);
+	}
 }

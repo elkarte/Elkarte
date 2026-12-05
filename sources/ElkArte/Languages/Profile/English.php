@@ -97,7 +97,7 @@ $txt['custom_title'] = 'Custom Title';
 $txt['lastLoggedIn'] = 'Last Active';
 
 $txt['notification_info_desc'] = 'This area allows you to manage your notification settings, subscribed boards and topics, and muted topics.';
-$txt['notification_info'] = 'This allows you to be notified of replies to posts, newly posted topics, and forum announcements. You can change the delivery method, and the frequency of these notifications. You can also oversee the topics and boards for which you are currently receiving notifications.';
+$txt['notification_info'] = 'This allows you to be notified of replies to posts and newly posted topics. You can change the delivery method, and the frequency of these notifications. You can also oversee the topics and boards for which you are currently receiving notifications.';
 $txt['notification_settings_info'] = 'This area allows you to define how you want to be notified when someone likes, quotes, mentions, etc. your posts.';
 $txt['notify_from'] = 'Receive notifications from:';
 $txt['notify_from_description'] = 'This setting applies to the below notifications.';

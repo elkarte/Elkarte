@@ -96,11 +96,12 @@ function getUserMentions($start, $limit, $sort, $all = false, $type = '')
 	return $db->fetchQuery('
 		SELECT
 			mtn.id_mention, mtn.id_target, mtn.id_member_from, mtn.log_time, mtn.mention_type, mtn.status,
-			m.subject, m.id_topic, m.id_board,
+			m.subject, m.id_topic, m.id_board, t.id_first_msg,
 			COALESCE(mem.real_name, {string:guest_text}) as mentioner, mem.avatar, mem.email_address,
 			COALESCE(a.id_attach, 0) AS id_attach, a.filename, a.attachment_type
 		FROM {db_prefix}log_mentions AS mtn
 			LEFT JOIN {db_prefix}messages AS m ON (mtn.id_target = m.id_msg)
+			LEFT JOIN {db_prefix}topics AS t ON (t.id_topic = m.id_topic AND mtn.mention_type = {string:watched_board})
 			LEFT JOIN {db_prefix}members AS mem ON (mtn.id_member_from = mem.id_member)
 			LEFT JOIN {db_prefix}attachments AS a ON (a.id_member = mem.id_member)
 		WHERE mtn.id_member = {int:current_user}
@@ -112,6 +113,7 @@ function getUserMentions($start, $limit, $sort, $all = false, $type = '')
 		LIMIT {int:limit} OFFSET {int:start} ',
 		[
 			'current_user' => User::$info->id,
+			'watched_board' => 'watchedboard',
 			'current_type' => $type,
 			'status' => $all ? [0, 1] : [0],
 			'guest_text' => $txt['guest'],
