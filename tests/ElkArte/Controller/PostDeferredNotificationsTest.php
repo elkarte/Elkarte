@@ -15,6 +15,8 @@ use tests\ElkArteCommonSetupTest;
 
 class PostDeferredNotificationsTest extends ElkArteCommonSetupTest
 {
+	private const GRACE_DELAY = 600;
+
 	protected $backupGlobalsExcludeList = ['user_info'];
 
 	/** @var PostNotificationQueue */
@@ -34,7 +36,7 @@ class PostDeferredNotificationsTest extends ElkArteCommonSetupTest
 
 		parent::setUp();
 
-		$modSettings['deferred_post_notifications_delay'] = 0;
+		$modSettings['deferred_post_notifications_delay'] = self::GRACE_DELAY;
 
 		require_once(SUBSDIR . '/Post.subs.php');
 		require_once(SUBSDIR . '/Notification.subs.php');
@@ -72,14 +74,15 @@ class PostDeferredNotificationsTest extends ElkArteCommonSetupTest
 
 		$this->notify(PostNotificationQueue::TYPE_REPLY, $topic, $msg);
 
-		$jobs = $this->queue->claimBatch();
+		$jobs = $this->queue->getQueueItems(0, 2);
 		$this->assertCount(1, $jobs);
 		$this->assertSame(PostNotificationQueue::TYPE_REPLY, $jobs[0]['task_type']);
-		$this->assertSame($topic, $jobs[0]['id_topic']);
-		$this->assertSame($msg, $jobs[0]['id_msg']);
-		$this->assertSame((int) User::$info->id, $jobs[0]['id_member']);
+		$this->assertSame($topic, (int) $jobs[0]['id_topic']);
+		$this->assertSame($msg, (int) $jobs[0]['id_msg']);
+		$this->assertSame((int) User::$info->id, (int) $jobs[0]['id_member']);
 		$this->assertSame(User::$info->name, $jobs[0]['payload']['name']);
 		$this->assertSame(User::$info->language, $jobs[0]['payload']['language']);
+		$this->assertSame((int) $jobs[0]['created'] + self::GRACE_DELAY, (int) $jobs[0]['locked_until']);
 	}
 
 	public function testNewTopicIsQueuedWithItsDataWhenSettingIsOn()
@@ -92,10 +95,16 @@ class PostDeferredNotificationsTest extends ElkArteCommonSetupTest
 
 		$this->notify(PostNotificationQueue::TYPE_TOPIC, $topic, $msg, ['topic_data' => $topicData]);
 
-		$jobs = $this->queue->claimBatch();
+		$jobs = $this->queue->getQueueItems(0, 2);
 		$this->assertCount(1, $jobs);
 		$this->assertSame(PostNotificationQueue::TYPE_TOPIC, $jobs[0]['task_type']);
+		$this->assertSame($topic, (int) $jobs[0]['id_topic']);
+		$this->assertSame($msg, (int) $jobs[0]['id_msg']);
+		$this->assertSame((int) User::$info->id, (int) $jobs[0]['id_member']);
+		$this->assertSame(User::$info->name, $jobs[0]['payload']['name']);
+		$this->assertSame(User::$info->language, $jobs[0]['payload']['language']);
 		$this->assertSame($topicData, $jobs[0]['payload']['topic_data']);
+		$this->assertSame((int) $jobs[0]['created'] + self::GRACE_DELAY, (int) $jobs[0]['locked_until']);
 	}
 
 	public function testNothingIsQueuedWhenSettingIsOff()
