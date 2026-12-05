@@ -32,13 +32,16 @@ function template_ask()
 					</p>
 					<ul class="split_topics">
 						<li>
-							<input type="radio" id="onlythis" name="step2" value="onlythis" checked="checked" /> <label for="onlythis">', $txt['split_this_post'], '</label>
+							<input type="radio" id="onlythis" name="step2" value="onlythis" checked="checked" />
+							<label for="onlythis">', $txt['split_this_post'], '</label>
 						</li>
 						<li>
-							<input type="radio" id="afterthis" name="step2" value="afterthis" /> <label for="afterthis">', $txt['split_after_and_this_post'], '</label>
+							<input type="radio" id="afterthis" name="step2" value="afterthis" />
+							<label for="afterthis">', $txt['split_after_and_this_post'], '</label>
 						</li>
 						<li>
-							<input type="radio" id="selective" name="step2" value="selective" /> <label for="selective">', $txt['select_split_posts'], '</label>
+							<input type="radio" id="selective" name="step2" value="selective" />
+							<label for="selective">', $txt['select_split_posts'], '</label>
 						</li>
 					</ul>
 					<hr />
@@ -62,7 +65,8 @@ function template_ask()
 					<p>
 						<label for="move_new_topic">
 							<input type="checkbox" name="move_new_topic" id="move_new_topic" onclick="document.getElementById(\'board_list\').style.display = this.checked ? \'\' : \'none\';" /> ', $txt['splittopic_move'], '
-						</label>', template_select_boards('move_to_board'), '
+						</label>
+						<span id="board_list">', template_select_boards('move_to_board'), '</span>
 						<script>
 							document.getElementById(\'board_list\').style.display = \'none\';
 						</script>
@@ -114,9 +118,46 @@ function template_select()
 {
 	global $context, $settings, $txt, $scripturl;
 
+	echo '			
+	<h2 class="category_header">', $txt['splittopic_options'], '</h2>
+	<form action="', $scripturl, '?action=SplitTopics;sa=splitSelection;board=', $context['current_board'], '.0" method="post" accept-charset="UTF-8" id="split_form">
+		<div class="split_topics content">
+			<p>
+				<label for="subname">', $txt['subject_new_topic'], ':</label>
+				<input type="text" name="subname" id="subname" value="', $context['new_subject'], '" size="55" class="input_text" />
+			</p>
+			<label for="messageRedirect">
+				<input type="checkbox" name="messageRedirect" id="messageRedirect"', $context['messageRedirect'] ? ' checked="checked"' : '', ' onclick="document.getElementById(\'reasonArea\').style.display = this.checked ? \'block\' : \'none\';" /> ', $txt['splittopic_notification'], '.
+			</label>
+			<fieldset id="reasonArea" class="', $context['messageRedirect'] ? '' : 'hide', '">
+				<dl class="settings">
+					<dt>
+						', $txt['moved_why'], '
+					</dt>
+					<dd>
+						<textarea name="reason" rows="4" cols="40">', $context['reason'], '</textarea>
+					</dd>
+				</dl>
+			</fieldset>';
+
+	if (!empty($context['can_move']))
+	{
+		echo '
+			<p>
+				<label for="move_new_topic">
+					<input type="checkbox" name="move_new_topic" id="move_new_topic"', !empty($context['destination_board']) ? ' checked="checked"' : '', ' onclick="document.getElementById(\'board_list\').style.display = this.checked ? \'\' : \'none\';" /> ', $txt['splittopic_move'], '
+				</label>
+				<span id="board_list">', template_select_boards('move_to_board'), '</span>
+				<script>
+					document.getElementById(\'board_list\').style.display = \'', !empty($context['destination_board']) ? '' : 'none', '\';
+				</script>
+			</p>';
+	}
+
 	echo '
-	<div id="split_topics">
-		<form action="', $scripturl, '?action=SplitTopics;sa=splitSelection;board=', $context['current_board'], '.0" method="post" accept-charset="UTF-8">
+		</div>
+		<br />
+		<div id="split_topics">
 			<div id="not_selected" class="floatleft">
 				<h2 class="category_header">', $txt['split_topic'], ' - ', $txt['select_split_posts'], '</h2>
 				<div class="information">
@@ -145,7 +186,10 @@ function template_select()
 			</div>
 			<div id="selected" class="floatright">
 				<h2 class="category_header">
-					', $txt['split_selected_posts'], '<a class="linkbutton floatright" href="', $scripturl, '?action=SplitTopics;sa=selectTopics;subname=', $context['topic']['subject'], ';topic=', $context['topic']['id'], '.', $context['not_selected']['start'], ';start2=', $context['selected']['start'], ';move=reset;msg=0" onclick="return topicSplitselect(\'reset\', 0);">', $txt['split_reset_selection'], '</a>
+					<span class="split_selected_header">
+						<span>', $txt['split_selected_posts'], '</span>
+						<a class="linkbutton" href="', $scripturl, '?action=SplitTopics;sa=selectTopics;subname=', $context['topic']['subject'], ';topic=', $context['topic']['id'], '.', $context['not_selected']['start'], ';start2=', $context['selected']['start'], ';move=reset;msg=0" onclick="return topicSplitselect(\'reset\', 0);">', $txt['split_reset_selection'], '</a>
+					</span>
 				</h2>
 				<div class="information">
 					', $txt['split_selected_posts_desc'], '
@@ -179,8 +223,8 @@ function template_select()
 				<input type="submit" style="flex: 0 0 100%;" value="', $txt['split_topic'], '" />
 				<input type="hidden" name="', $context['session_var'], '" value="', $context['session_id'], '" />
 			</div>
-		</form>
-	</div>
+		</div>
+	</form>
 
 	<script>
 		var start = [],

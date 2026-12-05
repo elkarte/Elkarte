@@ -2282,6 +2282,10 @@ button[type="submit"].quick_quote_button.hide {
 	display: none;
 }
 
+.table_grid .standard_row {
+	font-size: var(--font15);
+}
+
 /* Some grid helpers for tables col widths and divs */
 .grid4 {
 	width: 4%;
@@ -4419,6 +4423,18 @@ ul.post_options li {
 #selected, #not_selected {
 	width: 50%;
 	padding: 1px;
+}
+
+#selected .split_selected_header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	column-gap: .6rem;
+}
+
+#selected .split_selected_header > .linkbutton {
+	flex: 0 0 auto;
+	margin: 0;
 }
 
 .split_messages .content {

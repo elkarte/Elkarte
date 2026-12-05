@@ -60,7 +60,6 @@ class SplitTopics extends AbstractController
 		}
 
 		$topic_board = (int) $topic_info['id_board'];
-
 		isAllowedTo('split_any', $topic_board);
 
 		// Load up the "dependencies" - the template, getMsgMemberID().
@@ -98,13 +97,16 @@ class SplitTopics extends AbstractController
 	 */
 	public function action_splitIndex(): void
 	{
-		global $txt, $context, $modSettings;
+		global $txt, $context, $modSettings, $topic;
 
-		// Split at a specific topic
+		// This starts a new split, so clear anything left over from an earlier attempt.
+		unset($_SESSION['move_to_board'], $_SESSION['reason'], $_SESSION['messageRedirect'], $_SESSION['new_topic_subject'], $_SESSION['split_selection'][$topic]);
+
+		// Split at a specific message
 		$splitAt = $this->_req->getQuery('at', 'intval', 0);
 
 		// Validate "at".
-		if (!$this->_req->hasQuery('at'))
+		if ($splitAt === 0)
 		{
 			throw new Exception('numbers_one_to_nine', false);
 		}
@@ -165,30 +167,78 @@ class SplitTopics extends AbstractController
 
 	/**
 	 * Set the values for this split session
+	 *
+	 * The options can arrive either with the form (POST) or as query parameters
+	 * carried by the page/message links, so anything typed on the selection
+	 * screen survives paging and (de)selecting messages.
 	 */
 	private function _set_session_values(): void
 	{
 		global $txt;
 
-		// Clean up the subject.
-		$subname = $this->_req->getPost('subname', 'trim', $this->_req->getQuery('subname', 'trim'));
-		if (isset($subname) && empty($this->_new_topic_subject))
+		$from_form = $this->_req->hasPost('subname');
+		$from_query = $this->_req->hasQuery('opt_subname');
+		$has_options = $from_form || $from_query;
+
+		// Clean up the subject. The submitted value wins, then the one carried
+		// by the navigation links, then the one already stored in the session.
+		if ($from_form)
+		{
+			$subname = $this->_req->getPost('subname', 'trim', '');
+		}
+		elseif ($from_query)
+		{
+			$subname = $this->_req->getQuery('opt_subname', 'trim', '');
+		}
+		else
+		{
+			$subname = '';
+		}
+
+		if ($subname !== '')
 		{
 			$this->_new_topic_subject = Util::htmlspecialchars($subname);
 		}
-
-		if (empty($this->_new_topic_subject))
+		elseif (!empty($_SESSION['new_topic_subject']))
+		{
+			$this->_new_topic_subject = $_SESSION['new_topic_subject'];
+		}
+		else
 		{
 			$this->_new_topic_subject = $txt['new_topic'];
 		}
 
-		// Save in session so it's available across all the form pages
-		if (empty($_SESSION['move_to_board']))
+		$_SESSION['new_topic_subject'] = $this->_new_topic_subject;
+
+		// The remaining options only change when they were actually submitted
+		// or carried along, otherwise the session values are left untouched.
+		if ($has_options)
 		{
-			$_SESSION['move_to_board'] = ($this->_req->hasPost('move_new_topic') && $this->_req->hasPost('move_to_board')) ? $this->_req->getPost('move_to_board', 'intval') : 0;
-			$_SESSION['reason'] = $this->_req->getPost('reason', 'trim|Util::htmlspecialchars[ENT_QUOTES]', '');
-			$_SESSION['messageRedirect'] = $this->_req->getPost('messageRedirect') !== null;
-			$_SESSION['new_topic_subject'] = $this->_new_topic_subject;
+			if ($from_form)
+			{
+				$move_requested = $this->_req->hasPost('move_new_topic');
+				$move_to_board = $this->_req->getPost('move_to_board', 'intval', 0);
+				$reason = $this->_req->getPost('reason', 'trim|Util::htmlspecialchars[ENT_QUOTES]', '');
+				$message_redirect = $this->_req->hasPost('messageRedirect');
+			}
+			else
+			{
+				$move_requested = $this->_req->getQuery('opt_move_new_topic', 'trim', '') === '1';
+				$move_to_board = $this->_req->getQuery('opt_move_to_board', 'intval', 0);
+				$reason = $this->_req->getQuery('opt_reason', 'trim|Util::htmlspecialchars[ENT_QUOTES]', '');
+				$message_redirect = $this->_req->getQuery('opt_messageRedirect', 'trim', '') === '1';
+			}
+
+			$_SESSION['move_to_board'] = ($move_requested && $move_to_board > 0) ? $move_to_board : 0;
+			$_SESSION['reason'] = $reason;
+			$_SESSION['messageRedirect'] = $message_redirect;
+		}
+		else
+		{
+			// Make sure the session always holds sane defaults.
+			$_SESSION['move_to_board'] = $_SESSION['move_to_board'] ?? 0;
+			$_SESSION['reason'] = $_SESSION['reason'] ?? '';
+			$_SESSION['messageRedirect'] = $_SESSION['messageRedirect'] ?? false;
 		}
 	}
 
@@ -213,23 +263,30 @@ class SplitTopics extends AbstractController
 		global $txt, $topic, $context, $modSettings, $options;
 
 		$context['page_title'] = $txt['split_topic'] . ' - ' . $txt['select_split_posts'];
-		$context['destination_board'] = empty($this->_req->post->move_to_board) ? 0 : (int) $this->_req->post->move_to_board;
 
 		// Haven't selected anything, have we?
 		$_SESSION['split_selection'][$topic] = empty($_SESSION['split_selection'][$topic]) ? [] : $_SESSION['split_selection'][$topic];
 
-		// This is a special case for split topics from quick-moderation checkboxes
-		if (isset($this->_req->query->subname_enc))
-		{
-			$this->_new_topic_subject = trim(Util::htmlspecialchars(urldecode($this->_req->query->subname_enc)));
-			$this->_set_session_values();
-		}
+		// Make sure the split options are available and kept up to date.
+		$this->_set_session_values();
 
 		require_once(SUBSDIR . '/Topic.subs.php');
 		require_once(SUBSDIR . '/Messages.subs.php');
+		require_once(SUBSDIR . '/Boards.subs.php');
 
 		$topic_info = topicAttribute($topic, ['id_board']);
 		$topic_board = !empty($topic_info['id_board']) ? (int) $topic_info['id_board'] : 0;
+
+		// If they can move it, allow them to pick a destination board.
+		$context['can_move'] = allowedTo('move_any', $topic_board) || allowedTo('move_own', $topic_board);
+		$context['destination_board'] = (int) $_SESSION['move_to_board'];
+		$context['messageRedirect'] = !empty($_SESSION['messageRedirect']);
+		$context['reason'] = $_SESSION['reason'] !== '' ? $_SESSION['reason'] : $txt['splittopic_default'];
+
+		if ($context['can_move'])
+		{
+			$context += getBoardList(['not_redirection' => true, 'selected_board' => $context['destination_board']]);
+		}
 
 		$context['not_selected'] = [
 			'num_messages' => 0,
@@ -520,6 +577,16 @@ class SplitTopics extends AbstractController
 
 		// Make sure the session id was passed with post.
 		checkSession();
+
+		// Set the form options in to session
+		$this->_set_session_values();
+
+		// Can't post an empty redirect topic
+		if (!empty($_SESSION['messageRedirect']) && empty($_SESSION['reason']))
+		{
+			$this->_unset_session_values();
+			throw new Exception('splittopic_no_reason', false);
+		}
 
 		require_once(SUBSDIR . '/Topic.subs.php');
 

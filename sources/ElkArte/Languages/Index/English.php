@@ -632,6 +632,7 @@ $txt['select_split_posts'] = 'Select posts to split.';
 $txt['splittopic_notification'] = 'Post a message when the topic is split';
 $txt['splittopic_default'] = 'One or more of the messages of this topic have been moved to [BOARD] - [TOPIC LINK]';
 $txt['splittopic_move'] = 'Move the new topic to another board';
+$txt['splittopic_options'] = 'Split Options';
 
 $txt['new_topic'] = 'New Topic';
 $txt['split_successful'] = 'Topic successfully split into two topics.';
