@@ -119,6 +119,26 @@ class MarkdownParserTest extends ElkArteCommonSetupTest
 				'[size=7]Heading 1[/size]',
 			),
 			array(
+				'ATX heading requires whitespace after marker',
+				'#1 bla',
+				'#1 bla',
+			),
+			array(
+				'ATX heading requires whitespace after all markers',
+				'##Heading',
+				'##Heading',
+			),
+			array(
+				'ATX heading allows tabs after marker',
+				"#\tTabbed heading",
+				'[size=7]Tabbed heading[/size]',
+			),
+			array(
+				'ATX heading allows spaces after markers',
+				'##  Spaced heading',
+				'[size=6]Spaced heading[/size]',
+			),
+			array(
 				'ATX heading level 2',
 				'## Heading 2',
 				'[size=6]Heading 2[/size]',
@@ -172,6 +192,11 @@ class MarkdownParserTest extends ElkArteCommonSetupTest
 				'ATX heading is single line only',
 				'## Heading<br />continuation',
 				'[size=6]Heading[/size]<br />continuation',
+			),
+			array(
+				'ATX heading after line break',
+				'first line<br /># Next heading',
+				'first line<br />[size=7]Next heading[/size]',
 			),
 		);
 
