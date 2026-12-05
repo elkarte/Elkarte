@@ -332,20 +332,20 @@ function template_search_form()
 						<option value="members"', ($selected === 'members' ? ' selected="selected"' : ''), '>', $txt['search_members'], ' </option>
 					</select>
 				</label>';
-	}
 
-	// Search within current topic?
-	if (!empty($context['current_topic']))
-	{
-		echo '
-				<input type="hidden" name="', (empty($modSettings['search_dropdown']) ? 'topic' : 'sd_topic'), '" value="', $context['current_topic'], '" />';
-	}
+		// Search within current topic?
+		if (!empty($context['current_topic']))
+		{
+			echo '
+				<input type="hidden" name="sd_topic" value="', $context['current_topic'], '" />';
+		}
 
-	// If we're on a certain board, limit it to this board ;).
-	if (!empty($context['current_board']))
-	{
-		echo '
-				<input type="hidden" name="', (empty($modSettings['search_dropdown']) ? 'brd[' : 'sd_brd['), $context['current_board'], ']"', ' value="', $context['current_board'], '" />';
+		// If we're on a certain board, limit it to this board ;).
+		if (!empty($context['current_board']))
+		{
+			echo '
+				<input type="hidden" name="sd_brd[', $context['current_board'], ']"', ' value="', $context['current_board'], '" />';
+		}
 	}
 
 	echo '					
