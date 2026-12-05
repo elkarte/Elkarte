@@ -133,9 +133,11 @@ class ModerationCenter extends AbstractController
 						'custom_url' => getUrl('action', ['action' => 'moderate', 'area' => 'modlogoff', '{session_data}'])
 					],
 					'notice' => [
+						'label' => $txt['show_notice'],
 						'controller' => ModerationCenter::class,
 						'function' => 'action_showNotice',
 						'select' => 'index',
+						'hidden' => true,
 						'class' => 'i-post-text i-admin',
 					],
 				],
@@ -1407,7 +1409,7 @@ class ModerationCenter extends AbstractController
 							if (!empty($warning['id_notice']))
 							{
 								$output .= '
-									<a href="' . getUrl('action', ['action' => 'moderate', 'area' => 'notice', 'nid' => $warning['id_notice']]) . '" onclick="window.open(this.href, \'\', \'scrollbars=yes,resizable=yes,width=480,height=320\');return false;" target="_blank" class="new_win" title="' . $txt['profile_warning_previous_notice'] . '"><i class="icon icon-small i-search" title"' . $txt['profile_warning_previous_notice'] . '"></i></a>';
+									<a href="' . getUrl('action', ['action' => 'moderate', 'area' => 'notice', 'nid' => $warning['id_notice']]) . '" onclick="window.open(this.href, \'\', \'scrollbars=yes,resizable=yes,width=640,height=480\');return false;" target="_blank" class="new_win" title="' . $txt['profile_warning_previous_notice'] . '"><i class="icon icon-small i-search" title"' . $txt['profile_warning_previous_notice'] . '"></i></a>';
 							}
 
 							return $output;

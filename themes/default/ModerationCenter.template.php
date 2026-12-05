@@ -592,16 +592,18 @@ function template_show_notice()
 	<body>
 		<h2 class="category_header">', $txt['show_notice'], '</h2>
 		<h2 class="category_header">', $txt['show_notice_subject'], ': ', $context['notice_subject'], '</h2>
-		<div class="well">
+		<div id="wrapper" class="wrapper">
 			<div class="content">
-				<dl>
-					<dt>
-						<strong>', $txt['show_notice_text'], ':</strong>
-					</dt>
-					<dd>
-						', $context['notice_body'], '
-					</dd>
-				</dl>
+				<div class="well">
+					<dl>
+						<dt>
+							<strong>', $txt['show_notice_text'], ':</strong>
+						</dt>
+						<dd>
+							', $context['notice_body'], '
+						</dd>
+					</dl>
+				</div>
 			</div>
 		</div>
 	</body>
