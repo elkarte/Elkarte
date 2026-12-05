@@ -443,6 +443,7 @@ $txt['profile_warning_effect_own_muted'] = 'You will not be able to post.';
 $txt['profile_warning_is_muted'] = 'cannot post';
 $txt['profile_warning_effect_text'] = 'Level >= %1$d: %2$s';
 $txt['profile_warning_notify'] = 'Send a Notification';
+$txt['profile_warning_notify_desc'] = 'Notification will come from the site.';
 $txt['profile_warning_notify_template'] = 'Select template:';
 $txt['profile_warning_notify_subject'] = 'Notification Subject';
 $txt['profile_warning_notify_body'] = 'Notification Message';
@@ -450,22 +451,30 @@ $txt['profile_warning_notify_template_subject'] = 'You have received a warning';
 // Use numeric entities in below string.
 $txt['profile_warning_notify_template_outline'] = '{MEMBER},
 
-You have received a warning for %1$s. Please cease these activities and abide by the forum rules otherwise we will take further action.
+You have received a warning.
+ 
+%1$s
+
+If you believe this warning was issued in error, you can contact the moderation team.
 
 {REGARDS}';
 $txt['profile_warning_notify_template_outline_post'] = '{MEMBER},
 
-You have received a warning for %1$s in regards to the message:
-{MESSAGE}.
+You have received a warning.
 
-Please cease these activities and abide by the forum rules otherwise we will take further action.
+%1$s
+
+The post in question:
+{MESSAGE}
+
+If you believe this warning was issued in error, you can contact the moderation team.
 
 {REGARDS}';
-$txt['profile_warning_notify_for_spamming'] = 'spamming';
+$txt['profile_warning_notify_for_spamming'] = 'Your recent posting has been identified as spam. This includes unsolicited advertising, repetitive posts, or off-topic promotion. Please review the forum rules and keep your contributions relevant to the community. Continued spamming may lead to account restrictions or removal.';
 $txt['profile_warning_notify_title_spamming'] = 'Spamming';
-$txt['profile_warning_notify_for_offence'] = 'posting offensive material';
+$txt['profile_warning_notify_for_offence'] = 'Your recent post was flagged for containing offensive material. Our community rules don\'t allow content that is hateful, graphic, or intended to demean others. Please review the forum rules before posting again. Further violations may result in restrictions on your account.';
 $txt['profile_warning_notify_title_offence'] = 'Posting Offensive Material';
-$txt['profile_warning_notify_for_insulting'] = 'insulting other users and/or staff members';
+$txt['profile_warning_notify_for_insulting'] = 'Your recent activity contained a personal attack against another member or a staff member. Disagreement is welcome here, but insults are not. Please keep discussions respectful and review the forum rules. Further incidents may result in suspension or a ban.';
 $txt['profile_warning_notify_title_insulting'] = 'Insulting Users/Staff';
 $txt['profile_warning_issue'] = 'Issue Warning';
 $txt['profile_warning_max'] = '(Max 100)';
