@@ -32,6 +32,7 @@ $txt['mention_quotedmem'] = 'Quoted a message of yours in {msg_link}';
 $txt['mention_mailfail'] = 'Disabled all email notifications due to delivery failure';
 $txt['mention_watchedtopic'] = 'Posted a new message in {msg_link}';
 $txt['mention_watchedboard'] = 'Started a new topic "{topic_link}" on the "{board}" board.';
+$txt['mention_watchedboard_reply'] = 'Replied to {msg_link} on the "{board}" board.';
 
 $txt['mentions_type_all'] = 'All Mentions';
 $txt['mentions_type_mentionmem'] = 'Mentioned';

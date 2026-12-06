@@ -103,14 +103,37 @@ class PmRenderer extends Renderer
 	 */
 	protected function _buildOutputArray()
 	{
-		global $context, $modSettings, $scripturl;
+		global $context, $modSettings, $scripturl, $txt;
 
 		$id_pm = $this->_this_message['id_pm'];
 
 		$output = parent::_buildOutputArray();
 
+		// A sender without a member row (the forum itself sending a warning, a deleted
+		// member, etc.) has to be built from the name stored with the PM.  Otherwise the
+		// generic "guest" member loaded by _adjustGuestContext() is used and the stored
+		// name is lost, so warnings appear to come from "Guest".
+		if ((int) $this->_this_message[$this->_idx_mapper->id_member] === 0)
+		{
+			$from_name = isset($this->_this_message['from_name']) && $this->_this_message['from_name'] !== ''
+				? $this->_this_message['from_name']
+				: $txt['guest_title'];
+
+			$output['member'] = [
+				'id' => 0,
+				'name' => $from_name,
+				'link' => $from_name,
+				// Sometimes the forum sends messages itself (warnings are an example),
+				// in this case don't label it as coming from a guest.
+				'group' => $from_name === $context['forum_name'] ? '' : $txt['guest_title'],
+				'email' => '',
+				'show_email' => false,
+				'is_guest' => true,
+				'show_profile_buttons' => false,
+			];
+		}
 		// Not a Member ValuesContainer.  Check if this was a subject listing and the data in that request
-		if (!$output['member'] instanceof Member && isset($this->_this_message['not_guest']))
+		elseif (!$output['member'] instanceof Member && isset($this->_this_message['not_guest']))
 		{
 			$output['member'] = [
 				'id' => $this->_this_message['id_member_from'],

@@ -1110,12 +1110,18 @@ class Display extends AbstractController
 			redirectexit('action=removetopic;sa=restoretopic;msgs=' . implode(',', $messages) . ';' . $context['session_var'] . '=' . $context['session_id']);
 		}
 
+		// We are splitting messages.  Load some details and move to where we handle this.
 		if ($this->_req->hasQuery('split_selection'))
 		{
 			$mgsOptions = basicMessageInfo(min($messages), true);
 
+			// Start a fresh split, without options left over from an earlier attempt.
+			unset($_SESSION['move_to_board'], $_SESSION['reason'], $_SESSION['messageRedirect'], $_SESSION['new_topic_subject']);
+
 			$_SESSION['split_selection'][$topic] = $messages;
-			redirectexit('action=SplitTopics;sa=selectTopics;topic=' . $topic . '.0;subname_enc=' . urlencode($mgsOptions['subject']) . ';' . $context['session_var'] . '=' . $context['session_id']);
+			$_SESSION['new_topic_subject'] = $mgsOptions['subject'];
+
+			redirectexit('action=SplitTopics;sa=selectTopics;topic=' . $topic . '.0;' . $context['session_var'] . '=' . $context['session_id']);
 		}
 
 		require_once(SUBSDIR . '/Topic.subs.php');

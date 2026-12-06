@@ -872,6 +872,10 @@ dl.themes_list dd {
 	max-width: 100%;
 }
 
+#view_group .settings img {
+	margin: 0;
+}
+
 #css_preview_box {
 	display: none;
 	width: 99%;

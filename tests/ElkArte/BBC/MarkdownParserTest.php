@@ -34,6 +34,36 @@ class MarkdownParserTest extends ElkArteCommonSetupTest
 				'[b]bold[/b]',
 			),
 			array(
+				'Bold followed by punctuation',
+				'**bold**,',
+				'[b]bold[/b],',
+			),
+			array(
+				'Multiple bold spans followed by punctuation',
+				'**bold**,<br />another **bold** with **more**,',
+				'[b]bold[/b],<br />another [b]bold[/b] with [b]more[/b],',
+			),
+			array(
+				'Bold double underscore followed by punctuation',
+				'__bold__,',
+				'[b]bold[/b],',
+			),
+			array(
+				'Bold surrounded by punctuation',
+				'(**bold**)',
+				'([b]bold[/b])',
+			),
+			array(
+				'Bold is not matched inside a word',
+				'foo**bold**bar',
+				'foo**bold**bar',
+			),
+			array(
+				'Bold requires exactly two markers',
+				'***bold***',
+				'***bold***',
+			),
+			array(
 				'Italic single asterisk',
 				'*italic*',
 				'[i]italic[/i]',
@@ -44,9 +74,19 @@ class MarkdownParserTest extends ElkArteCommonSetupTest
 				'[i]italic[/i]',
 			),
 			array(
+				'Italic followed by punctuation',
+				'*italic*,',
+				'[i]italic[/i],',
+			),
+			array(
 				'Strikethrough double tilde',
 				'~~strike~~',
 				'[s]strike[/s]',
+			),
+			array(
+				'Strikethrough followed by punctuation',
+				'~~strike~~,',
+				'[s]strike[/s],',
 			),
 			array(
 				'Horizontal rule dashes',
@@ -77,6 +117,26 @@ class MarkdownParserTest extends ElkArteCommonSetupTest
 				'ATX heading level 1',
 				'# Heading 1',
 				'[size=7]Heading 1[/size]',
+			),
+			array(
+				'ATX heading requires whitespace after marker',
+				'#1 bla',
+				'#1 bla',
+			),
+			array(
+				'ATX heading requires whitespace after all markers',
+				'##Heading',
+				'##Heading',
+			),
+			array(
+				'ATX heading allows tabs after marker',
+				"#\tTabbed heading",
+				'[size=7]Tabbed heading[/size]',
+			),
+			array(
+				'ATX heading allows spaces after markers',
+				'##  Spaced heading',
+				'[size=6]Spaced heading[/size]',
 			),
 			array(
 				'ATX heading level 2',
@@ -132,6 +192,11 @@ class MarkdownParserTest extends ElkArteCommonSetupTest
 				'ATX heading is single line only',
 				'## Heading<br />continuation',
 				'[size=6]Heading[/size]<br />continuation',
+			),
+			array(
+				'ATX heading after line break',
+				'first line<br /># Next heading',
+				'first line<br />[size=7]Next heading[/size]',
 			),
 		);
 

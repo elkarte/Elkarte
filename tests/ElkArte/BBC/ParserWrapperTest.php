@@ -349,7 +349,7 @@ Should be an empty line in between.',
 			array(
 				'Sizes 2',
 				'[size=7]ElkArte[/size]',
-				'<span style="font-size: 1.6em;" class="bbc_size">ElkArte</span>',
+				'<span style="font-size: 1.5em;" class="bbc_size">ElkArte</span>',
 			),
 			array(
 				'Sizes 3',

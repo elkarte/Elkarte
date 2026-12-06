@@ -43,13 +43,16 @@ class PostNotifications implements ScheduledTaskInterface
 		// Mailing a lot of subscribers can take a while
 		detectServer()->setTimeLimit(300);
 
-		$runner = new PostNotificationRunner(null, null, new PostNotificationQueue());
+		$queue = new PostNotificationQueue();
+		$runner = new PostNotificationRunner(null, null, $queue);
 		$stop = time() + self::TIME_BUDGET;
 
 		do
 		{
 			$claimed = $runner->runBatch(self::BATCH_SIZE);
 		} while ($claimed > 0 && time() < $stop);
+
+		$queue->scheduleNextRun();
 
 		return true;
 	}

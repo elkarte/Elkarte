@@ -95,56 +95,6 @@ function ml_CustomProfile()
 }
 
 /**
- * Sets scope pointers based on the current active memberlist
- *   - Sets pointers on a $cache_step_size pitch, always including the last record
- *   - Pointers are later used to limit the member data retrieval
- *
- * @param int $cache_step_size
- *
- * @return array
- */
-function ml_memberCache($cache_step_size)
-{
-	// Get hold of our database
-	$db = database();
-
-	// Get all the activated members
-	$request = $db->query('', '
-		SELECT 
-			real_name
-		FROM {db_prefix}members
-		WHERE is_activated = {int:is_activated}
-		ORDER BY real_name',
-		[
-			'is_activated' => 1,
-		]
-	);
-
-	$memberlist_cache = [
-		'last_update' => time(),
-		'num_members' => $request->num_rows(),
-		'index' => [],
-	];
-
-	// Get/Set our pointers in this list, used to later help limit our query
-	for ($i = 0, $n = $request->num_rows(); $i < $n; $i += $cache_step_size)
-	{
-		$request->data_seek($i);
-		list ($memberlist_cache['index'][$i]) = $request->fetch_row();
-	}
-
-	// Set the last one
-	$request->data_seek($memberlist_cache['num_members'] - 1);
-	list ($memberlist_cache['index'][$i]) = $request->fetch_row();
-	$request->free_result();
-
-	// Now we've got the cache...store it.
-	updateSettings(['memberlist_cache' => serialize($memberlist_cache)]);
-
-	return $memberlist_cache;
-}
-
-/**
  * Counts the number of active members in the system
  */
 function ml_memberCount()
@@ -167,26 +117,42 @@ function ml_memberCount()
 }
 
 /**
- * Get all the members whose name starts below a given letter
- *
- * @param string $start single letter to start with
+ * Returns a sort key which groups ASCII alphabetic member names first.
  *
  * @return string
+ */
+function ml_alphaSortKey()
+{
+	return 'CASE WHEN ASCII(SUBSTRING(real_name, 1, 1)) BETWEEN 65 AND 90 OR ASCII(SUBSTRING(real_name, 1, 1)) BETWEEN 97 AND 122 THEN 0 ELSE 1 END';
+}
+
+/**
+ * Get all the members whose name starts below a given letter, or the start of the # group
+ *
+ * @param string $start single letter or # to start with
+ *
+ * @return int
  */
 function ml_alphaStart($start)
 {
 	$db = database();
+	$alpha_sort_key = ml_alphaSortKey();
+	$parameters = ['is_activated' => 1];
+	$where = $alpha_sort_key . ' = 1';
+
+	if ($start !== '#')
+	{
+		$where = $alpha_sort_key . ' = 0 AND LOWER(SUBSTRING(real_name, 1, 1)) < {string:first_letter}';
+		$parameters['first_letter'] = $start;
+	}
 
 	$request = $db->fetchQuery('
 		SELECT 
 			COUNT(*)
 		FROM {db_prefix}members
-		WHERE LOWER(SUBSTRING(real_name, 1, 1)) < {string:first_letter}
+		WHERE ' . $where . '
 			AND is_activated = {int:is_activated}',
-		[
-			'is_activated' => 1,
-			'first_letter' => $start,
-		]
+		$parameters
 	);
 	list ($start) = $request->fetch_row();
 	$request->free_result();

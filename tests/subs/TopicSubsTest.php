@@ -784,6 +784,9 @@ class TopicSubsTest extends ElkArteCommonSetupTest
 	 */
 	public function testApproveTopicsAndMessages(): void
 	{
+		global $modSettings;
+
+		$modSettings['deferred_post_notifications'] = 0;
 		$this->assertFalse(approveTopics([]));
 
 		$fixture = $this->createTestTopic('Unapproved Topic Test', 1, 1, 1, false);

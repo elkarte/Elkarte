@@ -2491,9 +2491,7 @@ function updateMemberStats($id_member = null, $real_name = null)
 
 	$db = database();
 
-	$changes = [
-		'memberlist_updated' => time(),
-	];
+	$changes = [];
 
 	// #1 latest member ID, #2 the real name for a new registration.
 	if (is_int($id_member))

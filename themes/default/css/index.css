@@ -89,7 +89,7 @@
 	--font30: 3.0rem;
 
 	--quote_height: 19rem;
-	--max_width: 132rem;
+	--max_width: 145rem;
 	--button_height: 1.8;
 
 	/* Font stacks.
@@ -1491,11 +1491,11 @@ a.bbc_link {
    E.g. in principle we could do the same with buddy icons, for example. */
 .i-menu-profile::before {
 	position: absolute;
-	top: -2px;
+	top: -1px;
 	left: -8px;
 	/* roughly the height of the parent element from line-height to px */
-	width: 2.7rem;
-	height: 2.7rem;
+	width: 2.6rem;
+	height: 2.6rem;
 	border-radius: .4rem 0 0 .4rem;
 	background: no-repeat;
 	background-size: contain;
@@ -2280,6 +2280,10 @@ button[type="submit"].quick_quote_button.hide {
 
 .table_grid .statsbar div {
 	display: none;
+}
+
+.table_grid .standard_row {
+	font-size: var(--font15);
 }
 
 /* Some grid helpers for tables col widths and divs */
@@ -3587,29 +3591,6 @@ figure.attachment_block figcaption {
 	border: 1px solid;
 }
 
-/* Instructs the browser to skip painting for offscreen articles until the user scrolls near them */
-#forumposts article.post_wrapper {
-	content-visibility: auto;
-	contain-intrinsic-size: 0 400px;
-}
-
-/* Fallback for browsers that understand content-visibility but not :has(),
-   i.e. Chrome / Edge 85-104. Everything newer supports both. */
-@supports not selector(:has(*)) {
-	#forumposts article.post_wrapper {
-		content-visibility: visible;
-	}
-}
-
-/* Only lift containment when a submenu is actually open */
-#forumposts article.forumposts:has(.menulevel2.selected),
-#forumposts article.forumposts:has(.listlevel1:focus-within > .menulevel2),
-#forumposts article.forumposts:has(.no_js .listlevel1:hover > .menulevel2) {
-	position: relative;
-	z-index: 1;
-	content-visibility: visible;
-}
-
 /* Other Topic information */
 #whoisviewing, #redirectfrom {
 	font-size: var(--font13);
@@ -4442,6 +4423,18 @@ ul.post_options li {
 #selected, #not_selected {
 	width: 50%;
 	padding: 1px;
+}
+
+#selected .split_selected_header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	column-gap: .6rem;
+}
+
+#selected .split_selected_header > .linkbutton {
+	flex: 0 0 auto;
+	margin: 0;
 }
 
 .split_messages .content {

@@ -14,6 +14,41 @@
 use ElkArte\Helper\Util;
 
 /**
+ * Bring a scheduled task forward without moving an earlier run.
+ *
+ * @param string $task Scheduled task name
+ * @param int $timestamp Desired run time
+ * @param bool $enable Enable the task if it is disabled
+ */
+function scheduleTaskAt(string $task, int $timestamp, bool $enable = false): void
+{
+	global $modSettings;
+
+	$db = database();
+	$db->query('', '
+		UPDATE {db_prefix}scheduled_tasks
+		SET next_time = CASE WHEN next_time > {int:timestamp} THEN {int:timestamp} ELSE next_time END,
+			disabled = 0
+		WHERE task = {string:task}
+			AND ((disabled = 0 AND next_time > {int:timestamp}) OR (disabled = 1 AND {int:enable} = 1))',
+		[
+			'task' => $task,
+			'timestamp' => $timestamp,
+			'enable' => (int) $enable,
+		]
+	);
+
+	if (empty($modSettings['next_task_time']) || $timestamp < $modSettings['next_task_time'])
+	{
+		$next_time = nextTime();
+		if ($next_time !== false)
+		{
+			updateSettings(['next_task_time' => $next_time]);
+		}
+	}
+}
+
+/**
  * Calculate the next time the passed tasks should be triggered.
  *
  * @param string[]|string $tasks = array() the tasks
@@ -556,8 +591,13 @@ function processNextTasks($ts = 0)
 	);
 	if ($request->num_rows() !== 0)
 	{
-		// The two important things really...
 		$row = $request->fetch_assoc();
+
+		// A request for a stale timestamp must not advance a different task.
+		if (!empty($ts) && $ts != $row['next_time'])
+		{
+			return;
+		}
 
 		// When should this next be run?
 		$next_time = next_time($row['time_regularity'], $row['time_unit'], $row['time_offset']);
@@ -600,9 +640,7 @@ function processNextTasks($ts = 0)
 			]
 		)->affected_rows();
 
-		// Do also some timestamp checking,
-		// and do this only if we updated it before.
-		if ((empty($ts) || $ts == $row['next_time']) && $affected_rows)
+		if ($affected_rows)
 		{
 			ignore_user_abort(true);
 			run_this_task($row['id_task'], $row['task']);

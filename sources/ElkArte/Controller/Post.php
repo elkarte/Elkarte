@@ -184,25 +184,9 @@ class Post extends AbstractController
 	 */
 	private function _notifySubscribers($type, $topic, $msg, $payload = []): void
 	{
-		global $modSettings;
-
-		// If the setting is on, queue a job for the scheduled task to handle later
-		if (!empty($modSettings['deferred_post_notifications']))
+		if (queuePostNotification($type, $topic, $msg, $this->user, $payload))
 		{
-			// The scheduled runner has no poster, so what it needs to know about them is saved with the job
-			$payload['name'] = $this->user->name;
-			$payload['language'] = $this->user->language;
-
-			// Hold the job back for a short grace period, the text is read when the job runs so quick edits are included
-			$grace_seconds = (int) ($modSettings['edit_wait_time'] ?? 0) ?: PostNotificationQueue::GRACE_SECONDS;
-			$delay = (int) ($modSettings['deferred_post_notifications_delay'] ?? $grace_seconds);
-
-			if ((new PostNotificationQueue())->enqueue($type, $topic, $msg, $this->user->id, $payload, max(0, $delay)) > 0)
-			{
-				scheduleTaskImmediate('post_notifications');
-
-				return;
-			}
+			return;
 		}
 
 		// Otherwise, do it right now

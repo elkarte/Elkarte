@@ -445,11 +445,13 @@ class Movetopic extends AbstractController
 	 */
 	private function _post_redirect(): void
 	{
-		global $board, $language;
+		global $board, $language, $txt;
 
 		if (isset($this->_req->post->postRedirect))
 		{
-			// Should be in the boardwide language.
+			$mtxt = $txt;
+
+			// Should be in the board-wide language.
 			if ($this->user->language !== $language)
 			{
 				$mtxt = [];

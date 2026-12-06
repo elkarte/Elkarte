@@ -60,6 +60,7 @@ class PostNotificationQueue extends AbstractModel
 	 */
 	public function enqueue($type, $id_topic, $id_msg, $id_member, $payload = [], $delay = 0): int
 	{
+		$now = time();
 		$this->_db->insert('',
 			'{db_prefix}post_notification_queue',
 			[
@@ -68,12 +69,33 @@ class PostNotificationQueue extends AbstractModel
 			],
 			[
 				$type, (int) $id_topic, (int) $id_msg, (int) $id_member, json_encode($payload),
-				0, time(), $delay > 0 ? time() + (int) $delay : 0,
+				0, $now, $delay > 0 ? $now + (int) $delay : 0,
 			],
 			['id_job']
 		);
 
 		return (int) $this->_db->insert_id('{db_prefix}post_notification_queue');
+	}
+
+	/**
+	 * Bring the scheduled task forward to the earliest grace period, retry, or lock expiry.
+	 *
+	 * @param bool $enable Enable the scheduled task when a new job is posted
+	 */
+	public function scheduleNextRun(bool $enable = false): void
+	{
+		$request = $this->_db->fetchQuery('
+			SELECT 
+			    MIN(locked_until)
+			FROM {db_prefix}post_notification_queue');
+		[$next_run] = $request->fetch_row();
+		$request->free_result();
+
+		if ($next_run !== null)
+		{
+			require_once(SUBSDIR . '/ScheduledTasks.subs.php');
+			scheduleTaskAt('post_notifications', max(time(), (int) $next_run), $enable);
+		}
 	}
 
 	/**
@@ -97,7 +119,7 @@ class PostNotificationQueue extends AbstractModel
 		$this->_db->query('', '
 			DELETE FROM {db_prefix}post_notification_queue
 			WHERE attempts >= {int:max_attempts}
-				AND locked_until < {int:now}',
+				AND locked_until <= {int:now}',
 			[
 				'max_attempts' => self::MAX_ATTEMPTS,
 				'now' => $now,
@@ -109,7 +131,7 @@ class PostNotificationQueue extends AbstractModel
 			SELECT 
 				id_job
 			FROM {db_prefix}post_notification_queue
-			' . ($force ? '' : 'WHERE locked_until < {int:now}') . '
+			' . ($force ? '' : 'WHERE locked_until <= {int:now}') . '
 			ORDER BY id_job
 			LIMIT {int:limit}',
 			[
@@ -128,7 +150,7 @@ class PostNotificationQueue extends AbstractModel
 			$result = $this->_db->query('', '
 				UPDATE {db_prefix}post_notification_queue
 				SET locked_until = {int:locked_until}, attempts = attempts + 1
-				WHERE id_job = {int:id_job}' . ($force ? '' : ' AND locked_until < {int:now}'),
+				WHERE id_job = {int:id_job}' . ($force ? '' : ' AND locked_until <= {int:now}'),
 				[
 					'locked_until' => $now + (int) $lock_seconds,
 					'id_job' => $id_job,

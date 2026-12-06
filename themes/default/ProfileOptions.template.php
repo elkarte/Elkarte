@@ -366,13 +366,26 @@ function template_edit_options()
 
 	if (!empty($context['load_google_authenticator']))
 	{
+		$otp_issuer = json_encode((string) $context['forum_name'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		$otp_account = json_encode((string) ($context['member']['username'] ?? $context['member']['name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
 		echo '
+			/**
+			* Build a standards compliant otpauth URI with issuer and account name
+			*/
+			function otpAuthUri(secret) {
+				var issuer = ', $otp_issuer, ',
+					account = ', $otp_account, ';
+
+				return "otpauth://totp/" + encodeURIComponent(issuer) + (account ? ":" + encodeURIComponent(account) : "") + "?secret=" + encodeURIComponent(secret) + "&issuer=" + encodeURIComponent(issuer);
+			}
+
 			var secret = document.getElementById("otp_secret").value;
 
 			if (secret)
 			{
 				var qrcode = new QRCode("qrcode", {
-					text: "otpauth://totp/' . $context['forum_name'] . '?secret=" + secret,
+					text: otpAuthUri(secret),
 					width: 100,
 					height: 100,
 					colorDark : "#000000",
@@ -386,10 +399,13 @@ function template_edit_options()
 			function generateSecret() {
 				var text = "",
 					possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
-					qr = document.getElementById("qrcode");
+					qr = document.getElementById("qrcode"),
+					random = new Uint8Array(16);
 
+				// 32 symbols, so the low 5 bits of a random byte map to the alphabet without bias
+				window.crypto.getRandomValues(random);
 				for (var i = 0; i < 16; i++)
-					text += possible.charAt(Math.floor(Math.random() * possible.length));
+					text += possible.charAt(random[i] & 31);
 
 				document.getElementById("otp_secret").value = text;
 
@@ -398,7 +414,7 @@ function template_edit_options()
 				}
 
 				var qrcode = new QRCode("qrcode", {
-					text: "otpauth://totp/' . $context['forum_name'] . '?secret=" + text,
+					text: otpAuthUri(text),
 					width: 100,
 					height: 100,
 					colorDark: "#000000",
@@ -832,15 +848,33 @@ function template_action_notification()
 	if (!empty($modSettings['allow_disableAnnounce']))
 	{
 		echo '
+				<dl>
 					<dt>
 						<label for="notify_announcements">', $txt['notify_important_email'], '</label>
 					</dt>
 					<dd>
 						<input type="hidden" name="notify_announcements" value="0" />
 						<input type="checkbox" id="notify_announcements" name="notify_announcements"', empty($context['member']['notify_announcements']) ? '' : ' checked="checked"', ' />
-					</dd>';
+					</dd>
+				</dl>';
 	}
 
+	// Same as PM email notification, but here to allow for a single notification area
+	echo '
+	<dl>
+					<dt>
+						<label for="pm_email_notify">', $txt['email_notify'], '</label>
+					</dt>
+					<dd>
+						<select name="pm_email_notify" id="pm_email_notify">
+							<option value="0"', empty($context['member']['pm_email_notify']) ? ' selected="selected"' : '', '>', $txt['email_notify_never'], '</option>
+							<option value="1"', !empty($context['member']['pm_email_notify']) && ($context['member']['pm_email_notify'] == 1 || (empty($modSettings['enable_buddylist']) && $context['member']['pm_email_notify'] > 1)) ? ' selected="selected"' : '', '>', $txt['email_notify_always'], '</option>', !empty($modSettings['enable_buddylist']) ? '
+							<option value="2"' . ($context['member']['pm_email_notify'] > 1 ? ' selected="selected"' : '') . '>' . $txt['email_notify_buddies'] . '</option>' : '', '
+						</select>
+					</dd>
+				</dl>';
+
+	// Who do you want to hear from?
 	echo'
 				<dl>
 					<dt>
@@ -855,9 +889,9 @@ function template_action_notification()
 						</select>
 					</dd>
 				</dl>
-
 				<dl>';
 
+	// What and how do you want to be notified about?
 	foreach ($context['mention_types'] as $type => $mention_methods)
 	{
 		if ($type === 'watchedtopic' || $type === 'watchedboard')
@@ -867,7 +901,7 @@ function template_action_notification()
 
 		echo '
 					<dt>
-						<label for="notify_', $type, '">', $txt['notify_type_' . $type], '</label>
+						<label for="notify_', $type, '">&nbsp;&nbsp;&nbsp;•&nbsp;', $txt['notify_type_' . $type], '</label>
 					</dt>
 					<dd>
 						<label for="notify_', $type, '_default">', $txt['notify_method_use_default'], '</label>

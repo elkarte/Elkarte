@@ -864,11 +864,6 @@ InTopicModeration.prototype.handleSubmit = function(sSubmitType) {
 			break;
 
 		case 'split':
-			if (!confirm(this.opt.sRestoreButtonConfirm))
-			{
-				return false;
-			}
-
 			oForm.action = oForm.action.replace(/;restore_selected=1/, '');
 			oForm.action += ';split_selection=1';
 			break;
@@ -1149,6 +1144,62 @@ function ignore_toggles (msgids, text)
 }
 
 /**
+ * Collects the split options currently entered on the selection screen.
+ *
+ * The values are returned as a query string so they can be carried along when
+ * paging or (de)selecting messages, keeping them in the split session.
+ *
+ * @returns {string} query string of the current options, or '' if not on the
+ *                   split selection screen
+ */
+function topicSplitOptionsQuery ()
+{
+	const form = document.getElementById('split_form');
+
+	if (!form)
+	{
+		return '';
+	}
+
+	const params = new URLSearchParams(),
+		subname = form.elements.namedItem('subname'),
+		reason = form.elements.namedItem('reason'),
+		messageRedirect = form.elements.namedItem('messageRedirect'),
+		moveNewTopic = form.elements.namedItem('move_new_topic'),
+		moveToBoard = form.elements.namedItem('move_to_board');
+
+	params.set('opt_subname', subname ? subname.value : '');
+	params.set('opt_reason', reason ? reason.value : '');
+	params.set('opt_messageRedirect', messageRedirect && messageRedirect.checked ? '1' : '0');
+	params.set('opt_move_new_topic', moveNewTopic && moveNewTopic.checked ? '1' : '0');
+	params.set('opt_move_to_board', moveToBoard ? moveToBoard.value : '0');
+
+	return params.toString();
+}
+
+// Keep the options in the session when paging through the message lists.
+document.addEventListener('click', function (event) {
+	if (!document.getElementById('split_form'))
+	{
+		return;
+	}
+
+	const link = event.target.closest('#pageindex_not_selected a, #pageindex_selected a');
+
+	if (!link)
+	{
+		return;
+	}
+
+	const options = topicSplitOptionsQuery();
+
+	if (options !== '')
+	{
+		link.href += (link.href.indexOf('?') === -1 ? '?' : '&') + options;
+	}
+});
+
+/**
  * Used to split a topic.
  * Allows selecting a message so it can be moved from the original to the spit topic or back
  *
@@ -1157,7 +1208,16 @@ function ignore_toggles (msgids, text)
  */
 function topicSplitselect (direction, msg_id)
 {
-	getXMLDocument(elk_prepareScriptUrl(elk_scripturl) + 'action=SplitTopics;sa=selectTopics;subname=' + topic_subject + ';topic=' + topic_id + '.' + start[0] + ';start2=' + start[1] + ';move=' + direction + ';msg=' + msg_id + ';api=xml', onTopicSplitReceived);
+	let url = elk_prepareScriptUrl(elk_scripturl) + 'action=SplitTopics;sa=selectTopics;subname=' + topic_subject + ';topic=' + topic_id + '.' + start[0] + ';start2=' + start[1] + ';move=' + direction + ';msg=' + msg_id + ';api=xml';
+
+	const options = topicSplitOptionsQuery();
+
+	if (options !== '')
+	{
+		url += '&' + options;
+	}
+
+	getXMLDocument(url, onTopicSplitReceived);
 
 	return false;
 }

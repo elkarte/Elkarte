@@ -728,7 +728,7 @@ class Codes
 				self::ATTR_BEFORE => '<span style="font-size: $1;" class="bbc_size">',
 				self::ATTR_AFTER => '</span>',
 				self::ATTR_VALIDATE => static function (&$data) {
-					$sizes = [1 => 1, 2 => 1.1, 3 => 1.2, 4 => 1.3, 5 => 1.4, 6 => 1.5, 7 => 1.6];
+					$sizes = [1 => 1, 2 => 1.1, 3 => 1.15, 4 => 1.2, 5 => 1.3, 6 => 1.4, 7 => 1.5];
 					$data = $sizes[(int) $data] . 'em';
 				},
 				self::ATTR_DISALLOW_PARENTS => [

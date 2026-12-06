@@ -1154,9 +1154,9 @@ function cache_getBoardIndexLikeStats($user_key, $regenerate = false)
 	try
 	{
 		$data = [
-			'topics' => dbMostLikedTopic(null, 5, false, true),
+			'topics' => dbMostLikedTopic(null, 8, false, true),
 			'boards' => dbMostLikedBoard(3, false, true),
-			'messages' => dbMostLikedMessage(5, false, true),
+			'messages' => dbMostLikedMessage(15, false, true),
 		];
 		$payload = [
 			'generated' => time(),

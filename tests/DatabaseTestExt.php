@@ -120,6 +120,7 @@ class TestDatabase extends TestCase
 			'pm_rules',
 			'polls',
 			'poll_choices',
+			'post_notification_queue',
 			'postby_emails',
 			'postby_emails_error',
 			'postby_emails_filters',

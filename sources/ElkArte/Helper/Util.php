@@ -19,7 +19,7 @@ namespace ElkArte\Helper;
 class Util
 {
 	protected static $_entity_check_reg = '~(&#(\d{1,7}|x[0-9a-fA-F]{1,6});)~';
-	protected static $_entity_list = '&(#\d{1,7}|quot|amp|lt|gt|nbsp);';
+	protected static $_entity_list = '&(?:#\d{1,7}|quot|amp|lt|gt|nbsp);';
 	private const DIRECTIVES = [
 		// Day
 		'%a' => 'D', '%A' => 'l', '%d' => 'd', '%e' => 'j', '%j' => 'z',

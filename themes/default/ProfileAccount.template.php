@@ -152,6 +152,7 @@ function template_issueWarning()
 			<dl class="settings">
 				<dt>
 					<label for="warn_notify">', $txt['profile_warning_notify'], ':</label>
+					<span class="smalltext">(', $txt['profile_warning_notify_desc'], ')</span>
 				</dt>
 				<dd>
 					<input type="checkbox" name="warn_notify" id="warn_notify" onclick="modifyWarnNotify();" ', $context['warning_data']['notify'] ? 'checked="checked"' : '', ' />

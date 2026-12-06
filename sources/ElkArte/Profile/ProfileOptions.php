@@ -709,6 +709,7 @@ class ProfileOptions extends AbstractController
 		$context['member']['notify_types'] = (int) $this->_profile['notify_types'];
 		$context['member']['notify_regularity'] = (int) $this->_profile['notify_regularity'];
 		$context['member']['notify_from'] = (int) $this->_profile['notify_from'];
+		$context['member']['pm_email_notify'] = (int) $this->_profile['pm_email_notify'];
 
 		$this->loadThemeOptions();
 	}

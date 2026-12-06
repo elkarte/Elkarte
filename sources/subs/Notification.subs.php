@@ -18,6 +18,7 @@ use ElkArte\Notifications\Notifications;
 use ElkArte\Notifications\PostNotificationQueue;
 use ElkArte\Notifications\PostNotifications;
 use ElkArte\User;
+use ElkArte\UserInfo;
 
 /**
  * Sends a notification to members who have elected to receive emails
@@ -37,6 +38,37 @@ function sendNotifications($topics, $type, $exclude = [], $members_only = [], $p
 	// Simply redirects to PostNotifications class sendNotifications method
 	// @todo I could find no use of $exclude in any calls to this function, that is why its missing :/
 	(new PostNotifications())->sendNotifications($topics, $type, $members_only, $pbe);
+}
+
+/**
+ * Queue post notifications when deferred delivery is enabled.
+ *
+ * @return bool Whether the job was queued.
+ */
+function queuePostNotification(string $type, int $topic, int $msg, UserInfo $poster, array $payload = []): bool
+{
+	global $modSettings;
+
+	if (empty($modSettings['deferred_post_notifications']))
+	{
+		return false;
+	}
+
+	// The worker needs the poster's details and waits for any quick edits.
+	$payload['name'] = $poster->name;
+	$payload['language'] = $poster->language;
+	$grace_seconds = (int) ($modSettings['edit_wait_time'] ?? 0) ?: PostNotificationQueue::GRACE_SECONDS;
+	$delay = (int) ($modSettings['deferred_post_notifications_delay'] ?? 0) ?: $grace_seconds;
+
+	$queue = new PostNotificationQueue();
+	if ($queue->enqueue($type, $topic, $msg, $poster->id, $payload, max(0, $delay)) <= 0)
+	{
+		return false;
+	}
+
+	$queue->scheduleNextRun(true);
+
+	return true;
 }
 
 /**
@@ -749,6 +781,8 @@ function fetchTopicNotifications($user_id, $topics, $type, $members_only, $regul
 	$notify_types = $type === 'reply' ? 'mem.notify_types < 4' : 'mem.notify_types < 3';
 	$notify_regularity = $regularity === 'email' ? 'mem.notify_regularity < 2' : 'mem.notify_regularity = 4';
 
+	$include_board_watch = $type === 'reply' && $regularity === 'onsite';
+
 	// Find the members with notification on for this topic.
 	$db->fetchQuery('
 		SELECT
@@ -756,11 +790,12 @@ function fetchTopicNotifications($user_id, $topics, $type, $members_only, $regul
 			mem.lngfile, mem.warning, mem.id_group, mem.additional_groups, mem.id_post_group, mem.password_salt,
 			t.id_member_started, t.id_last_msg,
 			b.member_groups, b.name, b.id_profile, b.id_board,
-			ln.id_topic, ln.sent
+			ln.id_topic, ln.sent' . ($include_board_watch ? ', bn.id_member AS board_watcher' : '') . '
 		FROM {db_prefix}log_notify AS ln
 			INNER JOIN {db_prefix}members AS mem ON (mem.id_member = ln.id_member)
 			INNER JOIN {db_prefix}topics AS t ON (t.id_topic = ln.id_topic)
-			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
+			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)' . ($include_board_watch ? '
+			LEFT JOIN {db_prefix}log_notify AS bn ON (bn.id_member = ln.id_member AND bn.id_board = t.id_board)' : '') . '
 		WHERE ln.id_topic IN ({array_int:topic_list})
 			AND {raw:notify_types}
 			AND {raw:notify_regularity}
@@ -800,6 +835,7 @@ function fetchTopicNotifications($user_id, $topics, $type, $members_only, $regul
 				'id_topic' => (int) $row['id_topic'],
 				'last_id' => (int) $row['id_last_msg'],
 				'sent' => (int) $row['sent'],
+				'board_watch' => !empty($row['board_watcher']),
 			];
 
 			if (validateNotificationAccess($clean, false))
@@ -866,11 +902,12 @@ function fetchApprovalNotifications($topics)
 			mem.lngfile, mem.warning, mem.id_group, mem.additional_groups, mem.id_post_group, mem.password_salt,
 			t.id_member_started,
 			b.member_groups, b.name, b.id_profile, b.id_board,
-			ln.id_topic, ln.sent
+			ln.id_topic, ln.sent, bn.id_member AS board_watcher
 		FROM {db_prefix}log_notify AS ln
 			INNER JOIN {db_prefix}members AS mem ON (mem.id_member = ln.id_member)
 			INNER JOIN {db_prefix}topics AS t ON (t.id_topic = ln.id_topic)
 			INNER JOIN {db_prefix}boards AS b ON (b.id_board = t.id_board)
+			LEFT JOIN {db_prefix}log_notify AS bn ON (bn.id_member = ln.id_member AND bn.id_board = t.id_board)
 		WHERE ln.id_topic IN ({array_int:topic_list})
 			AND mem.is_activated = {int:is_activated}
 			AND mem.notify_types < {int:notify_types}
@@ -904,6 +941,7 @@ function fetchApprovalNotifications($topics)
 				'id_board' => (int) $row['id_board'],
 				'id_topic' => (int) $row['id_topic'],
 				'sent' => (int) $row['sent'],
+				'board_watch' => !empty($row['board_watcher']),
 			];
 
 			if (validateNotificationAccess($clean, false))

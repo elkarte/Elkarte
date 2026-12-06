@@ -18,6 +18,7 @@ namespace ElkArte\ScheduledTasks\Tasks;
 
 use ElkArte\Helper\Util;
 use ElkArte\Languages\Loader;
+use ElkArte\Notifications\PostNotifications;
 use ElkArte\Themes\ThemeLoader;
 
 /**
@@ -69,16 +70,20 @@ class DailyDigest implements ScheduledTaskInterface
 			require_once(SUBSDIR . '/MaillistPost.subs.php');
 		}
 
+		$allow_moderation = empty($modSettings['maillist_enabled']) || empty($modSettings['pbe_no_mod_notices']);
 		$is_weekly = empty($is_weekly) ? 0 : 1;
 
 		// Right - get all the notification data FIRST.
 		$request = $db->fetchQuery('
 			SELECT 
-				ln.id_topic, COALESCE(t.id_board, ln.id_board) AS id_board, 
-				mem.email_address, mem.member_name, mem.real_name, mem.notify_types, mem.lngfile, mem.id_member
+				ln.id_topic, b.id_board, b.member_groups, b.deny_member_groups, mods.id_member AS board_moderator,
+				mem.email_address, mem.member_name, mem.real_name, mem.notify_types, mem.lngfile, mem.id_member,
+				mem.id_group, mem.id_post_group, mem.additional_groups
 			FROM {db_prefix}log_notify AS ln
 				INNER JOIN {db_prefix}members AS mem ON (mem.id_member = ln.id_member)
 				LEFT JOIN {db_prefix}topics AS t ON (ln.id_topic != {int:empty_topic} AND t.id_topic = ln.id_topic)
+				INNER JOIN {db_prefix}boards AS b ON (b.id_board = COALESCE(t.id_board, ln.id_board))
+				LEFT JOIN {db_prefix}moderators AS mods ON (mods.id_board = b.id_board AND mods.id_member = mem.id_member)
 			WHERE mem.notify_regularity = {int:notify_regularity}
 				AND mem.is_activated = {int:is_activated}',
 			[
@@ -93,13 +98,27 @@ class DailyDigest implements ScheduledTaskInterface
 		$boards = [];
 		while (($row = $request->fetch_assoc()))
 		{
+			// Use the recipient's current board access, including explicit denials and moderator access.
+			$groups = array_merge(
+				[(string) $row['id_group'], (string) $row['id_post_group']],
+				explode(',', $row['additional_groups'])
+			);
+			$groups = array_diff($groups, ['']);
+			$allowed = array_intersect($groups, explode(',', $row['member_groups']));
+			$denied = !empty($modSettings['deny_boards_access'])
+				&& !empty(array_intersect($groups, explode(',', $row['deny_member_groups'])));
+			if (!in_array('1', $groups, true) && empty($row['board_moderator']) && (empty($allowed) || $denied))
+			{
+				continue;
+			}
+
 			if (!isset($members[$row['id_member']]))
 			{
 				$members[$row['id_member']] = [
 					'email' => $row['email_address'],
 					'name' => ($row['real_name'] === '') ? $row['member_name'] : un_htmlspecialchars($row['real_name']),
 					'id' => $row['id_member'],
-					'notifyMod' => $row['notify_types'] < 3,
+					'notify_type' => (int) $row['notify_types'],
 					'lang' => $row['lngfile'],
 				];
 				$langs[$row['lngfile']] = $row['lngfile'];
@@ -109,7 +128,7 @@ class DailyDigest implements ScheduledTaskInterface
 			$boards[$row['id_board']] = $row['id_board'];
 			if ($row['id_topic'])
 			{
-				$notify['topics'][$row['id_topic']][] = $row['id_member'];
+				$notify['topics'][$row['id_board']][$row['id_topic']][] = $row['id_member'];
 			}
 			else
 			{
@@ -118,15 +137,6 @@ class DailyDigest implements ScheduledTaskInterface
 		}
 
 		$request->free_result();
-
-		if (empty($boards))
-		{
-			return true;
-		}
-
-		// Just get the board names.
-		require_once(SUBSDIR . '/Boards.subs.php');
-		$boards = fetchBoardsInfo(['boards' => $boards], ['override_permissions' => true]);
 
 		if (empty($boards))
 		{
@@ -215,7 +225,7 @@ class DailyDigest implements ScheduledTaskInterface
 					];
 				}
 			}
-			elseif ($maillist && empty($modSettings['pbe_no_mod_notices']))
+			else
 			{
 				if (!isset($types[$row['note_type']][$row['id_board']]['lines'][$row['id_topic']]))
 				{
@@ -227,17 +237,11 @@ class DailyDigest implements ScheduledTaskInterface
 				}
 			}
 
-			$types[$row['note_type']][$row['id_board']]['lines'][$row['id_topic']]['members'] = [];
-
-			if (!empty($notify['topics'][$row['id_topic']]))
-			{
-				$types[$row['note_type']][$row['id_board']]['lines'][$row['id_topic']]['members'] = array_merge($types[$row['note_type']][$row['id_board']]['lines'][$row['id_topic']]['members'], $notify['topics'][$row['id_topic']]);
-			}
-
-			if (!empty($notify['boards'][$row['id_board']]))
-			{
-				$types[$row['note_type']][$row['id_board']]['lines'][$row['id_topic']]['members'] = array_merge($types[$row['note_type']][$row['id_board']]['lines'][$row['id_topic']]['members'], $notify['boards'][$row['id_board']]);
-			}
+			// Match the topic watch to the board used for the access check.
+			$types[$row['note_type']][$row['id_board']]['lines'][$row['id_topic']]['members'] = array_merge(
+				$notify['topics'][$row['id_board']][$row['id_topic']] ?? [],
+				$notify['boards'][$row['id_board']] ?? []
+			);
 		}
 
 		$request->free_result();
@@ -350,13 +354,18 @@ class DailyDigest implements ScheduledTaskInterface
 			];
 		}
 
-		// Right - send out the silly things - this will take quite some space!
+		// Build the digest for each member with a matching notification preference.
+		$notified = [];
 		foreach ($members as $mid => $member)
 		{
-			// Do the start stuff!
+			if ($member['notify_type'] >= PostNotifications::NOTIFY_TYPE_NOTHING_AT_ALL)
+			{
+				continue;
+			}
+
 			$email = [
 				'subject' => $mbname . ' - ' . $langtxt[$lang]['subject'],
-				'body' => $member['name'] . ',' . "\n\n" . $langtxt[$lang]['intro'] . "\n" . getUrl('profile', ['action' => 'profile', 'area' => 'notification', 'u' => $member['id'], 'name' => $member['name']]) . "\n",
+				'body' => '',
 				'email' => $member['email'],
 			];
 
@@ -430,11 +439,12 @@ class DailyDigest implements ScheduledTaskInterface
 				}
 			}
 
-			// Finally, moderation actions!
+			// Moderation notices follow the member's event preference in either digest format.
+			$include_moderation = $allow_moderation && $member['notify_type'] < PostNotifications::NOTIFY_TYPE_ONLY_REPLIES;
 			$titled = false;
-			foreach ($types as $note_type => $type)
+			foreach ($include_moderation ? $types : [] as $note_type => $type)
 			{
-				if ($note_type === 'topic' || $note_type === 'reply')
+				if ($note_type === 'topic' || $note_type === 'reply' || !isset($langtxt[$lang][$note_type]))
 				{
 					continue;
 				}
@@ -443,7 +453,9 @@ class DailyDigest implements ScheduledTaskInterface
 				{
 					foreach ($board['lines'] as $topic)
 					{
-						if (in_array($mid, $topic['members']))
+						if (in_array($mid, $topic['members'])
+							&& ($member['notify_type'] !== PostNotifications::NOTIFY_TYPE_MODERATION_ONLY_IF_STARTED
+								|| (int) $topic['starter'] === (int) $mid))
 						{
 							if (!$titled)
 							{
@@ -462,11 +474,20 @@ class DailyDigest implements ScheduledTaskInterface
 				$email['body'] .= "\n";
 			}
 
-			// Then just say our goodbyes!
-			$email['body'] .= "\n\n" . $langtxt[$lang]['bye'];
+			if ($email['body'] === '')
+			{
+				continue;
+			}
+
+			$profile_url = getUrl('profile', ['action' => 'profile', 'area' => 'notification', 'u' => $member['id'], 'name' => $member['name']]);
+			$email['body'] = $member['name'] . ',' . "\n\n" . $langtxt[$lang]['intro'] . "\n" . $profile_url . "\n"
+				. $email['body'] . "\n\n" . $langtxt[$lang]['bye'];
 
 			// Send it - low priority!
-			sendmail($email['email'], $email['subject'], $email['body'], null, null, false, 4);
+			if (sendmail($email['email'], $email['subject'], $email['body'], null, null, false, 4))
+			{
+				$notified[] = $mid;
+			}
 		}
 
 		// Using the queue, do a final flush before we say that's all folks
@@ -516,17 +537,19 @@ class DailyDigest implements ScheduledTaskInterface
 			);
 		}
 
-		// Just in case the member changes their settings mark this as sent.
-		$members = array_keys($members);
-		$db->query('', '
-			UPDATE {db_prefix}log_notify
-			SET sent = {int:is_sent}
-			WHERE id_member IN ({array_int:member_list})',
-			[
-				'member_list' => $members,
-				'is_sent' => 1,
-			]
-		);
+		// Just in case the member changes their settings, mark the delivered digests as sent.
+		if (!empty($notified))
+		{
+			$db->query('', '
+				UPDATE {db_prefix}log_notify
+				SET sent = {int:is_sent}
+				WHERE id_member IN ({array_int:member_list})',
+				[
+					'member_list' => $notified,
+					'is_sent' => 1,
+				]
+			);
+		}
 
 		// Log we've done it...
 		return true;

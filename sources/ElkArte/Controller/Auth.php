@@ -291,37 +291,6 @@ class Auth extends AbstractController
 		/** @var UserSettings $user_setting */
 		$user_setting = $user->getSettings();
 
-		// User using 2FA for login? Let's validate the token...
-		if (!empty($modSettings['enableOTP']) && !empty($user_setting['enable_otp']) && empty($_POST['otp_token']))
-		{
-			$context['login_errors'] = [$txt['otp_required']];
-
-			return false;
-		}
-
-		if (!empty($_POST['otp_token']))
-		{
-			require_once(EXTDIR . '/GoogleAuthenticator.php');
-			$ga = new \GoogleAuthenticator();
-
-			$ga->getCode($user_setting['otp_secret']);
-			$checkResult = $ga->verifyCode($user_setting['otp_secret'], $_POST['otp_token'], 2);
-			if (!$checkResult)
-			{
-				$context['login_errors'] = [$txt['invalid_otptoken']];
-
-				return false;
-			}
-
-			// OTP already used? Sorry, but this is a ONE TIME password.
-			if ($user_setting['otp_used'] === $_POST['otp_token'])
-			{
-				$context['login_errors'] = [$txt['otp_used']];
-
-				return false;
-			}
-		}
-
 		// Let them try again, it didn't match anything...
 		if (empty($member_found))
 		{
@@ -397,20 +366,46 @@ class Auth extends AbstractController
 			}
 		}
 
+		// The password is good, so now (and only now) check the second factor for members using 2FA.
+		$otp_token = '';
+		if (!empty($modSettings['enableOTP']) && !empty($user_setting['enable_otp']))
+		{
+			$otp_token = preg_replace('~\D~', '', trim((string) ($_POST['otp_token'] ?? '')));
+			if ($otp_token === '')
+			{
+				$context['login_errors'] = [$txt['otp_required']];
+
+				return false;
+			}
+
+			require_once(EXTDIR . '/GoogleAuthenticator.php');
+			$ga = new \GoogleAuthenticator();
+
+			// Invalid code, or a code that was already used (the column is an int, so compare numerically)
+			if (empty($user_setting['otp_secret'])
+				|| !$ga->verifyCode($user_setting['otp_secret'], $otp_token, 2)
+				|| (int) $otp_token === (int) $user_setting['otp_used'])
+			{
+				$context['login_errors'] = [$txt['invalid_otptoken']];
+
+				return false;
+			}
+		}
+
 		if ($user_setting->fixSalt() === true)
 		{
 			updateMemberData($user_setting['id_member'], ['password_salt' => $user_setting['password_salt']]);
 		}
 
-		// Let's track the last used one-time password.
-		if (!empty($_POST['otp_token']))
-		{
-			updateMemberData($user_setting['id_member'], ['otp_used' => (int) $_POST['otp_token']]);
-		}
-
 		// Check their activation status.
 		if ($user->checkActivation(isset($_REQUEST['undelete'])))
 		{
+			// Let's track the last used one-time password, only after a fully successful login.
+			if ($otp_token !== '')
+			{
+				updateMemberData($user_setting['id_member'], ['otp_used' => (int) $otp_token]);
+			}
+
 			doLogin($user);
 		}
 

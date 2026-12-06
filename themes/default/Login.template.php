@@ -59,7 +59,7 @@ function template_login()
 	{
 		echo '
 					<div class="form_field">
-						<input type="password" name="otp_token" id="otp_token" value="', $context['default_password'], '" size="30" class="input_password" autocomplete="off" placeholder="', $txt['otp_token'], '" />
+						<input type="text" name="otp_token" id="otp_token" value="" size="30" maxlength="8" inputmode="numeric" pattern="[0-9]*" class="input_text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="', $txt['otp_token'], '" />
 						<label for="otp_token">', $txt['otp_token'], '</label>
 					</div>';
 	}
@@ -184,7 +184,7 @@ function template_kick_guest()
 	{
 		echo '
 				<div class="form_field">
-					<input type="password" name="otp_token" id="otp_token" value="', $context['default_password'], '" size="30" autocomplete="off" class="input_password" placeholder="', $txt['otp_token'], '" />
+					<input type="text" name="otp_token" id="otp_token" value="" size="30" maxlength="8" inputmode="numeric" pattern="[0-9]*" class="input_text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="', $txt['otp_token'], '" />
 					<label for="otp_token">', $txt['otp_token'], '</label>
 				</div>';
 	}
@@ -371,7 +371,7 @@ function template_resend()
 						<label for="passwd">', $txt['invalid_activation_password'], ':</label>
 					</dt>
 					<dd>
-						<input type="password" name="passwd" id="passwd" size="30" autocomplete="off" class="input_password" />
+						<input type="password" name="passwd" id="passwd" size="30" autocomplete="current-password" class="input_password" />
 					</dd>';
 
 	if ($context['can_activate'])

@@ -264,50 +264,14 @@ class Memberlist extends AbstractController
 	{
 		global $txt, $scripturl, $modSettings, $context;
 
-		// The chunk size for the cached index.
-		$cache_step_size = 500;
-		$memberlist_cache = '';
-
 		require_once(SUBSDIR . '/Memberlist.subs.php');
 
 		// Some handy shortcuts
-		$start = $this->_req->getQuery('start', 'intval');
+		$start = $this->_req->getQuery('start', 'trim|strval');
 		$desc = $this->_req->getQuery('desc', 'trim');
 		$sort = $this->_req->getQuery('sort', 'trim');
 
-		// Only use caching if:
-		// 1. There are at least 2k members.
-		// 2. The default sorting method (real_name) is being used.
-		// 3. The page shown is high enough to make a DB file sort unprofitable.
-		$use_cache = $modSettings['totalMembers'] > 2000
-			&& (!isset($sort) || $sort === 'real_name')
-			&& isset($start)
-			&& $start > $cache_step_size;
-
-		if ($use_cache)
-		{
-			// Maybe there's something cached already.
-			if (!empty($modSettings['memberlist_cache']))
-			{
-				$memberlist_cache = Util::unserialize($modSettings['memberlist_cache']);
-			}
-
-			// The chunk size for the cached index.
-			$cache_step_size = 500;
-
-			// Only update the cache if something changed or no cache existed yet.
-			if (empty($memberlist_cache) || empty($modSettings['memberlist_updated']) || $memberlist_cache['last_update'] < $modSettings['memberlist_updated'])
-			{
-				$memberlist_cache = ml_memberCache($cache_step_size);
-			}
-
-			$context['num_members'] = $memberlist_cache['num_members'];
-		}
-		// Without cache, we need an extra query to get the number of members.
-		else
-		{
-			$context['num_members'] = ml_memberCount();
-		}
+		$context['num_members'] = ml_memberCount();
 
 		// Set defaults for sort (real_name)
 		if (!isset($sort, $context['columns'][$sort]['sort']))
@@ -316,14 +280,35 @@ class Memberlist extends AbstractController
 		}
 
 		// Looking at a specific rolodex letter?
-		if (!is_numeric($start))
+		if (!isset($start) || $start === '')
 		{
-			if (preg_match('~^[^\'\\\\/]~u', Util::strtolower($start), $match) === 0)
+			$start = 0;
+		}
+		elseif (!is_numeric($start))
+		{
+			if (!is_string($start))
 			{
 				throw new Exception('Hacker?', false);
 			}
 
-			$start = ml_alphaStart($match[0]);
+			if ($start === 'other' || $start === '#')
+			{
+				$start = $context['num_members'] - ml_alphaStart('#');
+			}
+			else
+			{
+				if (preg_match('~^[^\'\\\\/]~u', Util::strtolower($start), $match) === 0)
+				{
+					throw new Exception('Hacker?', false);
+				}
+
+				$letter = preg_match('~^[a-z]$~', $match[0]) === 1 ? $match[0] : '#';
+				$start = $letter === '#' ? $context['num_members'] - ml_alphaStart('#') : ml_alphaStart($letter);
+			}
+		}
+		else
+		{
+			$start = (int) $start;
 		}
 
 		// Build out the letter selection link bar
@@ -332,6 +317,7 @@ class Memberlist extends AbstractController
 		{
 			$context['letter_links'] .= '<a href="' . $scripturl . '?action=memberlist;sa=all;start=' . chr($i) . '#letter' . chr($i) . '">' . chr($i - 32) . '</a> ';
 		}
+		$context['letter_links'] .= '<a href="' . $scripturl . '?action=memberlist;sa=all;start=other#letter_other">⌗</a> ';
 
 		// Sort out the column information.
 		foreach ($context['columns'] as $col => $column_details)
@@ -378,33 +364,9 @@ class Memberlist extends AbstractController
 			'sort' => $context['columns'][$sort]['sort'][$context['sort_direction']],
 		];
 
-		// Using cache allows narrowing down the list to be retrieved.
-		if ($use_cache && $sort === 'real_name' && !isset($desc))
+		if ($sort === 'real_name')
 		{
-			$first_offset = $start - ($start % $cache_step_size);
-			$second_offset = ceil(($start + $modSettings['defaultMaxMembers']) / $cache_step_size) * $cache_step_size;
-			$second_offset = min(max(array_keys($memberlist_cache['index'])), $second_offset);
-
-			$where = 'mem.real_name BETWEEN {string:real_name_low} AND {string:real_name_high}';
-			$query_parameters['real_name_low'] = $memberlist_cache['index'][$first_offset];
-			$query_parameters['real_name_high'] = $memberlist_cache['index'][$second_offset];
-			$limit -= $first_offset;
-		}
-		// Reverse sorting is a bit more complicated...
-		elseif ($use_cache && $sort === 'real_name')
-		{
-			$first_offset = floor(($memberlist_cache['num_members'] - $modSettings['defaultMaxMembers'] - $start) / $cache_step_size) * $cache_step_size;
-			if ($first_offset < 0)
-			{
-				$first_offset = 0;
-			}
-
-			$second_offset = ceil(($memberlist_cache['num_members'] - $start) / $cache_step_size) * $cache_step_size;
-
-			$where = 'mem.real_name BETWEEN {string:real_name_low} AND {string:real_name_high}';
-			$query_parameters['real_name_low'] = $memberlist_cache['index'][$first_offset];
-			$query_parameters['real_name_high'] = $memberlist_cache['index'][$second_offset];
-			$limit = $second_offset - ($memberlist_cache['num_members'] - $start) - ($second_offset > $memberlist_cache['num_members'] ? $cache_step_size - ($memberlist_cache['num_members'] % $cache_step_size) : 0);
+			$query_parameters['sort'] = ml_alphaSortKey() . ' ASC, ' . $query_parameters['sort'] . ', mem.id_member ASC';
 		}
 
 		// Add custom fields parameters too.
@@ -423,8 +385,9 @@ class Memberlist extends AbstractController
 			foreach ($context['members'] as $i => $dummy)
 			{
 				$this_letter = Util::strtolower(Util::substr($context['members'][$i]['name'], 0, 1));
+				$this_letter = preg_match('~^[a-z]$~', $this_letter) === 1 ? $this_letter : '#';
 
-				if ($this_letter !== $last_letter && preg_match('~[a-z]~', $this_letter) === 1)
+				if ($this_letter !== $last_letter)
 				{
 					$context['members'][$i]['sort_letter'] = Util::htmlspecialchars($this_letter);
 					$last_letter = $this_letter;

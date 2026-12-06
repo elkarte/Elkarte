@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Handles mentioning for watched topics with new posts.
+ * Handles mentioning for watched boards with new posts.
  *
  * @package   ElkArte Forum
  * @copyright ElkArte Forum contributors
@@ -18,7 +18,7 @@ use ElkArte\Mentions\MentionType\AbstractNotificationMessage;
 /**
  * Class WatchedBoard
  *
- * Handles notifying of members whose watched topics have received new posts
+ * Handles notifying of members whose watched boards have received new posts
  *
  */
 class Watchedboard extends AbstractNotificationMessage

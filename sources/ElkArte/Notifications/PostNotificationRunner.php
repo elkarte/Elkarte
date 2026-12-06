@@ -163,7 +163,7 @@ class PostNotificationRunner extends AbstractModel
 	}
 
 	/**
-	 * The topic, and for replies the message, must still be there
+	 * The topic must still exist, and a queued reply must still be approved.
 	 *
 	 * @param array $job
 	 * @return bool
@@ -171,12 +171,16 @@ class PostNotificationRunner extends AbstractModel
 	protected function exists($job): bool
 	{
 		$found = false;
+		$is_reply = $job['task_type'] === PostNotificationQueue::TYPE_REPLY;
+		// A reply in an unapproved topic can only be sent to the restricted recipient list.
+		$require_approved_topic = $is_reply && empty($job['payload']['members_only']);
 		$this->_db->fetchQuery('
 			SELECT 
 			    t.id_topic
-			FROM {db_prefix}topics AS t' . ($job['task_type'] === PostNotificationQueue::TYPE_REPLY ? '
-				INNER JOIN {db_prefix}messages AS m ON (m.id_topic = t.id_topic AND m.id_msg = {int:id_msg})' : '') . '
-			WHERE t.id_topic = {int:id_topic}',
+			FROM {db_prefix}topics AS t' . ($is_reply ? '
+				INNER JOIN {db_prefix}messages AS m ON (m.id_topic = t.id_topic AND m.id_msg = {int:id_msg} AND m.approved = 1)' : '') . '
+			WHERE t.id_topic = {int:id_topic}' . ($require_approved_topic ? '
+				AND t.approved = 1' : ''),
 			[
 				'id_topic' => (int) $job['id_topic'],
 				'id_msg' => (int) $job['id_msg'],

@@ -160,7 +160,7 @@ abstract class Theme
 		$this->relativeTimes();
 
 		// If we think we have mail to send or its task time, trigger a scheduled background run.
-		if (empty($modSettings['next_task_time']) || $modSettings['next_task_time'] < time() ||
+		if (empty($modSettings['next_task_time']) || $modSettings['next_task_time'] <= time() ||
 			(!empty($modSettings['mail_next_send']) && $modSettings['mail_next_send'] < time() && empty($modSettings['mail_queue_use_cron'])))
 		{
 			$this->triggerScheduledBackgroundRun();

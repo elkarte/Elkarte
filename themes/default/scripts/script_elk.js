@@ -1209,6 +1209,8 @@ HTMLElement.prototype.fadeOut = function(duration, callback) {
 	_s2(this, duration, callback, true);
 };
 
+const slideInlineDisplays = new WeakMap();
+
 /**
  * Animates the height, padding, and margin of an element.
  *
@@ -1228,7 +1230,15 @@ function _s (el, duration, callback, isDown)
 	el.style.overflow = 'hidden';
 	if (isDown)
 	{
-		el.style.display = 'block';
+		if (el.style.display === 'none')
+		{
+			el.style.display = slideInlineDisplays.get(el) || '';
+			slideInlineDisplays.delete(el);
+		}
+		if (window.getComputedStyle(el).display === 'none')
+		{
+			el.style.display = 'block';
+		}
 		el.style.boxSizing = 'border-box';
 	}
 
@@ -1286,6 +1296,10 @@ function _s (el, duration, callback, isDown)
 
 			if (!isDown)
 			{
+				if (el.style.display !== 'none')
+				{
+					slideInlineDisplays.set(el, el.style.display);
+				}
 				el.style.display = 'none';
 			}
 

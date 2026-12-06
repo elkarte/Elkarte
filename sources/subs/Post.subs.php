@@ -714,18 +714,7 @@ function approvePosts($msgs, $approve = true)
 		{
 			$topic_changes[$row['id_topic']]['replies'] += $approve ? 1 : -1;
 
-			// This will be a post... but don't notify unless it's not followed by approved ones.
-			if ($row['id_msg'] > $row['id_last_msg'])
-			{
-				$notification_posts[$row['id_topic']][] = [
-					'id' => $row['id_msg'],
-					'body' => $row['body'],
-					'subject' => $row['subject'],
-					'name' => $row['poster_name'],
-					'topic' => $row['id_topic'],
-					'signature' => $row['signature'],
-				];
-			}
+			$notification_posts[$row['id_topic']][] = ['id' => $row['id_msg']];
 		}
 
 		// If this is being approved and id_msg is higher than the current id_last_msg, then it changes.

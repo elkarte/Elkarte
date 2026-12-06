@@ -1069,6 +1069,8 @@ function returnMimeThumb($file_ext, $url = false)
 {
 	global $settings;
 
+	$file_ext = strtolower((string) $file_ext);
+
 	// These are not meant to be exhaustive, just some of the most common attached on a forum
 	$generics = [
 		'arc' => ['tgz', 'zip', 'rar', '7z', 'gz'],
@@ -1092,20 +1094,42 @@ function returnMimeThumb($file_ext, $url = false)
 	static $distinct = ['arc', 'doc', 'sound', 'video', 'txt', 'presentation', 'spreadsheet', 'web',
 							 'c', 'cpp', 'css', 'csv', 'java', 'js', 'pdf', 'php', 'sql', 'xml'];
 
-	if (empty($settings))
+	if (empty($settings) || (empty($settings['theme_dir']) && empty($settings['default_theme_dir'])))
 	{
 		ThemeLoader::loadEssentialThemeData();
 	}
 
-	// Return the mine thumbnail if it exists or just the default
-	if (!in_array($file_ext, $distinct) || !file_exists($settings['theme_dir'] . '/images/mime_images/' . $file_ext . '.png'))
+	if (!in_array($file_ext, $distinct, true))
 	{
 		$file_ext = 'default';
 	}
 
-	$location = $url ? $settings['theme_url'] : $settings['theme_dir'];
+	// Look in the current theme first, then fall back to the default theme
+	$themes = [];
+	if (!empty($settings['theme_dir']))
+	{
+		$themes[] = [$settings['theme_dir'], $settings['theme_url'] ?? ''];
+	}
 
-	return $location . '/images/mime_images/' . $file_ext . '.png';
+	if (!empty($settings['default_theme_dir']))
+	{
+		$themes[] = [$settings['default_theme_dir'], $settings['default_theme_url'] ?? ''];
+	}
+
+	foreach ([$file_ext, 'default'] as $name)
+	{
+		foreach ($themes as [$dir, $themeUrl])
+		{
+			if (file_exists($dir . '/images/mime_images/' . $name . '.png'))
+			{
+				return ($url ? $themeUrl : $dir) . '/images/mime_images/' . $name . '.png';
+			}
+		}
+	}
+
+	$fallback = $themes[0] ?? ['', ''];
+
+	return ($url ? $fallback[1] : $fallback[0]) . '/images/mime_images/default.png';
 }
 
 /**

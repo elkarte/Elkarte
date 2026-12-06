@@ -711,10 +711,6 @@ class Profile extends AbstractController
 					require_once(SUBSDIR . '/Members.subs.php');
 					updateMemberStats();
 				}
-				elseif (isset($profile_vars['real_name']))
-				{
-					updateSettings(['memberlist_updated' => time()]);
-				}
 
 				// If the member changed his/her birthdate, update calendar statistics.
 				if (isset($profile_vars['birthdate']) || isset($profile_vars['real_name']))

@@ -12,7 +12,7 @@
  * Done as Immediately-Invoked Function Expression, IIFE
  */
 (function (){
-	var ElkInlineAttachments = (function (selector, editor, opt)
+	let ElkInlineAttachments = (function (selector, editor, opt)
 	{
 		'use strict';
 
@@ -23,12 +23,31 @@
 			template: ''
 		}, opt);
 
-		var listAttachs = [],
+		let listAttachs = [],
 			init = function (opt) {},
+			isImageAttachment = function ($before)
+			{
+				let name = $before.closest('.statusbar').find('.info').text() || '',
+					match = /\.([a-z0-9]+)(?:\s*\([^)]*\))?\s*$/i.exec(name.trim());
+
+				// Without a usable name, assume an image as before
+				if (match === null)
+				{
+					return true;
+				}
+
+				return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif', 'tif', 'tiff', 'psd'].indexOf(match[1].toLowerCase()) !== -1;
+			},
+			selectCustomSize = function ($over)
+			{
+				$over.find("input[data-size='cust']").prop('checked', true);
+				$over.find('.customsize').slideDown();
+			},
 			addInterface = function ($before, attachId)
 			{
-				var $trigger,
+				let $trigger,
 					$container = $('<div class="ila_container" />'),
+					isImage = isImageAttachment($before),
 					$over;
 
 				if (typeof opt.trigger !== 'undefined')
@@ -57,7 +76,7 @@
 					}
 
 					$over = $(opt.template).hide();
-					var firstLi = false,
+					let firstLi = false,
 						$tabs = $over.find("ul[data-group='tabs'] li");
 					/*
 					 * Behaviours (onSomething)
@@ -73,7 +92,7 @@
 							{
 								$(this).removeClass('active');
 							});
-							var toShow = $(this).data('tab');
+							let toShow = $(this).data('tab');
 							$(this).addClass('active');
 							$over.find('.container').each(function (k, v)
 							{
@@ -105,22 +124,65 @@
 					{
 						$over.find('.customsize').slideDown();
 					});
-					$over.find(".range").on('input', function ()
+					// Moving the slider selects the custom size option and mirrors the value in the input box
+					$over.find(".range").on('input change', function ()
 					{
-						var val = $(this).val();
-						$over.find(".visualizesize").val(val + 'px');
-					}).trigger('input');
+						$over.find(".visualizesize").val($(this).val());
+						selectCustomSize($over);
+					});
+					// Typing a value selects the custom size option and moves the slider
+					$over.find(".visualizesize").on('input', function ()
+					{
+						let val = parseInt($(this).val(), 10),
+							$range = $over.find(".range");
+
+						if (!isNaN(val))
+						{
+							$range.val(Math.min(Math.max(val, parseInt($range.attr('min'), 10)), parseInt($range.attr('max'), 10)));
+						}
+						selectCustomSize($over);
+					}).on('change', function ()
+					{
+						// Normalize to the allowed range when leaving the field
+						let $range = $over.find(".range"),
+							min = parseInt($range.attr('min'), 10),
+							max = parseInt($range.attr('max'), 10),
+							val = parseInt($(this).val(), 10);
+
+						if (isNaN(val))
+						{
+							val = parseInt($range.val(), 10);
+						}
+						val = Math.min(Math.max(val, min), max);
+						$(this).val(val);
+						$range.val(val);
+					});
 
 					$over.find('.button').on('click', function ()
 					{
-						var ila_text = '[attach';
-						if ($over.find("input[data-size='thumb']").is(':checked'))
+						let ila_text = '[attach';
+						if (!isImage && $over.find("input[data-size='link']").is(':checked'))
+						{
+							$editor_data[editor].insertText('[attachurl]' + attachId + '[/attachurl]', false, true);
+							$(document).trigger('click.ila_insert');
+							return;
+						}
+
+						if (!isImage)
+						{
+							// Mime thumbnail, no sizing options apply
+						}
+						else if ($over.find("input[data-size='thumb']").is(':checked'))
 						{
 							ila_text = ila_text + ' type=thumb';
 						}
 						else if ($over.find("input[data-size='cust']").is(':checked'))
 						{
-							var w = $over.find('.range').val();
+							let w = parseInt($over.find('.visualizesize').val(), 10);
+							if (isNaN(w))
+							{
+								w = parseInt($over.find('.range').val(), 10);
+							}
 							// Doesn't really matter that much, but just to ensure it's not 1
 							if (w > 10)
 							{
@@ -158,10 +220,21 @@
 					/*
 					 * Initialization
 					 */
-					$over.find('.ila_container label:first-child input').each(function (k, v)
+					// Default to thumbnail size, no alignment, and a hidden custom size control
+					$over.find(".visualizesize").val($over.find(".range").val());
+					$over.find(".customsize").hide();
+					$over.find("input[data-size='thumb']").prop('checked', true);
+					
+					// Full / custom sizes make no sense for non images, they get the thumbnail or a link
+					if (isImage)
 					{
-						$(this).change().prop('checked', true);
-					});
+						$over.find('.ila_fileonly').remove();
+					}
+					else
+					{
+						$over.find('.ila_imageonly').remove();
+					}
+					$over.find("input[data-align='none']").prop('checked', true);
 
 					$container.append($over);
 					$over.fadeIn(function ()
@@ -184,7 +257,7 @@
 			},
 			removeAttach = function (attachId)
 			{
-				var tmpList = [],
+				let tmpList = [],
 					i;
 
 				for (i = 0; i < listAttachs.length; i++)

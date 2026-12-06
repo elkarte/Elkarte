@@ -145,7 +145,7 @@ function setupProfileContext($fields, $hook = '')
 				}
 
 				// Any input attributes?
-				$cur_field['input_attr'] = !empty($cur_field['input_attr']) ? implode(',', $cur_field['input_attr']) : '';
+				$cur_field['input_attr'] = !empty($cur_field['input_attr']) ? implode(' ', $cur_field['input_attr']) : '';
 			}
 
 			// Was there an error with this field on posting?
@@ -230,6 +230,7 @@ function saveProfileChanges(&$profile_vars, $memID)
 		'notify_regularity',
 		'notify_types',
 		'notify_from',
+		'pm_email_notify',
 	];
 
 	$profile_floats = [];

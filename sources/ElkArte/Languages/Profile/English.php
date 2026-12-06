@@ -97,7 +97,7 @@ $txt['custom_title'] = 'Custom Title';
 $txt['lastLoggedIn'] = 'Last Active';
 
 $txt['notification_info_desc'] = 'This area allows you to manage your notification settings, subscribed boards and topics, and muted topics.';
-$txt['notification_info'] = 'This allows you to be notified of replies to posts, newly posted topics, and forum announcements. You can change the delivery method, and the frequency of these notifications. You can also oversee the topics and boards for which you are currently receiving notifications.';
+$txt['notification_info'] = 'This allows you to be notified of replies to posts and newly posted topics. You can change the delivery method, and the frequency of these notifications. You can also oversee the topics and boards for which you are currently receiving notifications.';
 $txt['notification_settings_info'] = 'This area allows you to define how you want to be notified when someone likes, quotes, mentions, etc. your posts.';
 $txt['notify_from'] = 'Receive notifications from:';
 $txt['notify_from_description'] = 'This setting applies to the below notifications.';
@@ -137,12 +137,12 @@ $txt['notify_emailweekly'] = 'Weekly email';
 $txt['notify_email_daily'] = 'Daily email';
 $txt['notify_email_weekly'] = 'Weekly email';
 
-$txt['notify_type_likemsg'] = 'Notify when one of your messages is liked';
-$txt['notify_type_mentionmem'] = 'Notify when you are @mentioned';
-$txt['notify_type_rlikemsg'] = 'Notify when a like is removed from one of your messages';
-$txt['notify_type_buddy'] = 'Notify when someone adds you as buddy';
-$txt['notify_type_quotedmem'] = 'Notify when someone quotes one of your messages';
-$txt['notify_type_mailfail'] = 'Notify when email notifications have failed and have been disabled';
+$txt['notify_type_likemsg'] = 'When one of your messages is liked';
+$txt['notify_type_mentionmem'] = 'When you are @mentioned';
+$txt['notify_type_rlikemsg'] = 'When a like is removed from one of your messages';
+$txt['notify_type_buddy'] = 'When someone adds you as buddy';
+$txt['notify_type_quotedmem'] = 'When someone quotes one of your messages';
+$txt['notify_type_mailfail'] = 'When email notifications have failed and have been disabled';
 
 $txt['notifications_topics'] = 'Current Topic Notifications';
 $txt['notifications_topics_none'] = 'You are not currently receiving any notifications from topics.';
@@ -443,6 +443,7 @@ $txt['profile_warning_effect_own_muted'] = 'You will not be able to post.';
 $txt['profile_warning_is_muted'] = 'cannot post';
 $txt['profile_warning_effect_text'] = 'Level >= %1$d: %2$s';
 $txt['profile_warning_notify'] = 'Send a Notification';
+$txt['profile_warning_notify_desc'] = 'Notification will come from the site.';
 $txt['profile_warning_notify_template'] = 'Select template:';
 $txt['profile_warning_notify_subject'] = 'Notification Subject';
 $txt['profile_warning_notify_body'] = 'Notification Message';
@@ -450,22 +451,26 @@ $txt['profile_warning_notify_template_subject'] = 'You have received a warning';
 // Use numeric entities in below string.
 $txt['profile_warning_notify_template_outline'] = '{MEMBER},
 
-You have received a warning for %1$s. Please cease these activities and abide by the forum rules otherwise we will take further action.
+You have received a warning.
+ 
+%1$s
 
 {REGARDS}';
 $txt['profile_warning_notify_template_outline_post'] = '{MEMBER},
 
-You have received a warning for %1$s in regards to the message:
-{MESSAGE}.
+You have received a warning.
 
-Please cease these activities and abide by the forum rules otherwise we will take further action.
+%1$s
+
+The post in question:
+{MESSAGE}
 
 {REGARDS}';
-$txt['profile_warning_notify_for_spamming'] = 'spamming';
+$txt['profile_warning_notify_for_spamming'] = 'Your recent posting has been identified as spam. This includes unsolicited advertising, repetitive posts, or off-topic promotion. Please review the forum rules and keep your contributions relevant to the community. Continued spamming may lead to account restrictions or removal.';
 $txt['profile_warning_notify_title_spamming'] = 'Spamming';
-$txt['profile_warning_notify_for_offence'] = 'posting offensive material';
+$txt['profile_warning_notify_for_offence'] = 'Your recent post was flagged for containing offensive material. Our community rules don\'t allow content that is hateful, graphic, or intended to demean others. Please review the forum rules before posting again. Further violations may result in restrictions on your account.';
 $txt['profile_warning_notify_title_offence'] = 'Posting Offensive Material';
-$txt['profile_warning_notify_for_insulting'] = 'insulting other users and/or staff members';
+$txt['profile_warning_notify_for_insulting'] = 'Your recent activity contained a personal attack against another member or a staff member. Disagreement is welcome here, but insults are not. Please keep discussions respectful and review the forum rules. Further incidents may result in suspension or a ban.';
 $txt['profile_warning_notify_title_insulting'] = 'Insulting Users/Staff';
 $txt['profile_warning_issue'] = 'Issue Warning';
 $txt['profile_warning_max'] = '(Max 100)';
@@ -504,7 +509,7 @@ $txt['receive_from_admins'] = 'Administrators only';
 $txt['receive_from_buddies'] = 'Buddies and Administrators only';
 $txt['receive_from_description'] = 'This setting applies to both Personal Messages and emails (if the option to email members is enabled)';
 
-$txt['popup_messages'] = 'Show a popup when I receive new messages.';
+$txt['popup_messages'] = 'Show a popup when I receive new personal messages.';
 $txt['pm_remove_inbox_label'] = 'Remove the inbox label when applying another label.';
 $txt['pm_display_mode'] = 'Display personal messages';
 $txt['pm_display_mode_all'] = 'All at once';
