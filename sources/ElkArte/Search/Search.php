@@ -221,6 +221,16 @@ class Search
 	}
 
 	/**
+	 * Get the words and phrases that should be highlighted in the results.
+	 *
+	 * @return array The terms to highlight.
+	 */
+	public function getHighlightArray(): array
+	{
+		return $this->_searchArray->getHighlightArray();
+	}
+
+	/**
 	 * Get the list of excluded words.
 	 *
 	 * @return array

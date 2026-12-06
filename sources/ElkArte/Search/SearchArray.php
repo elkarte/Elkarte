@@ -34,6 +34,9 @@ class SearchArray extends AbstractModel
 	/** @var array Holds the words and phrases to be searched on */
 	private $_searchArray = [];
 
+	/** @var array Holds the words and phrases to highlight in the results */
+	private $_highlightArray = [];
+
 	/** @var bool If search words were found on the blocklist */
 	private $_foundBlockListedWords = false;
 
@@ -120,6 +123,9 @@ class SearchArray extends AbstractModel
 
 		$this->_searchArray = array_slice(array_unique($this->_searchArray), 0, 10);
 
+		// The words and phrases already exclude negated terms.
+		$this->_highlightArray = $this->_searchArray;
+
 		return $this->_searchArray;
 	}
 
@@ -198,10 +204,19 @@ class SearchArray extends AbstractModel
 				$this->_foundBlockListedWords = true;
 			}
 
-			return $this->_searchArray[] = '';
+			$this->_searchArray[] = '';
+			$this->_highlightArray = [];
+
+			return '';
 		}
 
-		return $this->_searchArray[] = $query;
+		$this->_searchArray[] = $query;
+
+		// The extended query contains operators, grouping and negated terms, we need to extract just
+		// the positive words and phrases for highlighting.
+		$this->_highlightArray = SearchHelpers::extractHighlightTerms($query);
+
+		return $query;
 	}
 
 	/**
@@ -224,6 +239,19 @@ class SearchArray extends AbstractModel
 	public function getSearchArray(): array
 	{
 		return $this->_searchArray;
+	}
+
+	/**
+	 * Retrieves the words and phrases that should be highlighted in results
+	 *
+	 * Unlike the search array, this only contains positive terms: negated words
+	 * and phrases are excluded, as are the operators used by extended queries.
+	 *
+	 * @return array The terms to highlight
+	 */
+	public function getHighlightArray(): array
+	{
+		return $this->_highlightArray;
 	}
 
 	/**

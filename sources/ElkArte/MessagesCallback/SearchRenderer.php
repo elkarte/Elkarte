@@ -154,6 +154,8 @@ class SearchRenderer extends Renderer
 			}
 		}
 
+		// The body parser only receives the positive search terms
+		$search_terms = [];
 		foreach ($this->_bodyParser->getSearchArray() as $query)
 		{
 			// Fix the international characters in the keyword too.
@@ -161,10 +163,22 @@ class SearchRenderer extends Renderer
 			$query = trim($query, '\*+');
 			$query = strtr(Util::htmlspecialchars($query), ['\\\'' => "'"]);
 
-			$search_highlight = preg_quote(strtr($query, ["'" => '&#039;']), '/');
-			$body_highlighted = preg_replace_callback('/((<[^>]*)|(\b' . $search_highlight . '\b)|' . $search_highlight . ')/iu',
+			if ($query !== '')
+			{
+				$search_terms[] = strtr($query, ["'" => '&#039;']);
+			}
+		}
+
+		if ($search_terms !== [])
+		{
+			// Match the longest terms first so a phrase is preferred over individual words.
+			usort($search_terms, static fn($a, $b) => Util::strlen($b) <=> Util::strlen($a));
+
+			$search_highlight = implode('|', array_map(static fn($term) => preg_quote($term, '/'), $search_terms));
+
+			$body_highlighted = preg_replace_callback('/((<[^>]*)|(\b(?:' . $search_highlight . ')\b)|(?:' . $search_highlight . '))/iu',
 				fn($matches) => $this->_highlighted_callback($matches), $body_highlighted);
-			$subject_highlighted = preg_replace('/(' . preg_quote($query, '/') . ')/iu', '<strong class="highlight">$1</strong>', $subject_highlighted);
+			$subject_highlighted = preg_replace('/(' . $search_highlight . ')/iu', '<strong class="highlight">$1</strong>', $subject_highlighted);
 		}
 
 		$member = MembersList::get($this->_this_message['id_member']);

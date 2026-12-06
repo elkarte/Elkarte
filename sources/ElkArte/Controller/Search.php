@@ -577,13 +577,14 @@ class Search extends AbstractController
 
 		// Set the callback.  (do you REALIZE how much memory all the messages would take?!?)
 		// This will be called from the template.
+		$highlightArray = $this->_search->getHighlightArray();
 		if ($this->_search->isCompact())
 		{
-			$bodyParser = new Compact($this->_search->getSearchArray(), empty($modSettings['search_method']));
+			$bodyParser = new Compact($highlightArray, empty($modSettings['search_method']));
 		}
 		else
 		{
-			$bodyParser = new Normal($this->_search->getSearchArray(), empty($modSettings['search_method']));
+			$bodyParser = new Normal($highlightArray, empty($modSettings['search_method']));
 		}
 
 		$opt = new ValuesContainer([

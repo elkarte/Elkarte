@@ -149,6 +149,35 @@ class SearchHelpersTest extends TestCase
 	}
 
 	/**
+	 * Test the extraction of terms for highlighting search results
+	 */
+	public function testExtractHighlightTerms()
+	{
+		// Only the positive words and phrases should be highlighted.
+		$this->assertSame(['orwell', 'animal farm'], SearchHelpers::extractHighlightTerms('orwell "animal farm" !movie'));
+
+		// The natural query goes through the same pipeline as the search itself.
+		$extended = SearchHelpers::textToSearchQuery('Orwell "Animal Farm" -movie');
+		$this->assertSame(['orwell', 'animal farm'], SearchHelpers::extractHighlightTerms($extended));
+
+		// Negated phrases and negated groups are excluded.
+		$this->assertSame(['hello'], SearchHelpers::extractHighlightTerms('!"some words" hello'));
+		$this->assertSame(['foo', 'qux'], SearchHelpers::extractHighlightTerms('foo !(bar | baz) qux'));
+
+		// Every positive branch of an OR is highlighted, the negated one is not.
+		$this->assertSame(['leather', 'jacket', 'coat'], SearchHelpers::extractHighlightTerms('leather jacket | coat !brown'));
+
+		// A double negation is positive again.
+		$this->assertSame(['foo'], SearchHelpers::extractHighlightTerms('!(!foo)'));
+		$this->assertSame(['foo'], SearchHelpers::extractHighlightTerms('!(!foo | bar)'));
+		$this->assertSame([], SearchHelpers::extractHighlightTerms('!(foo | bar)'));
+
+		// There is nothing to highlight in a query made only of negated terms.
+		$this->assertSame([], SearchHelpers::extractHighlightTerms('!movie'));
+		$this->assertSame([], SearchHelpers::extractHighlightTerms(''));
+	}
+
+	/**
 	 * Test conversational filler phrase filtering
 	 */
 	public function testFillerPhraseFiltering()
