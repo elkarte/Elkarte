@@ -176,16 +176,19 @@ class Manticore extends AbstractAPI
 			// Set any options needed, like field weights.
 			// ranker is a modification of SPH_RANK_SPH04 sum((4*lcs+2*(min_hit_pos==1)+exact_hit)*user_weight)*1000+bm25
 			// Each term will return a 0-1000 range we include our acprel value for the final total and order.  Position
-			// is the relative reply # to a post, so the later a reply in a topic, the less overall weight it is given
+			// is the relative reply # to a post, so the later a reply in a topic.
 			// the calculated value of ranker is returned in WEIGHTS() which we name relevance in the query
+			// Linear position ranker: ranker=expr(\'sum((4*lcs+2*(min_hit_pos==1)+word_count)*user_weight*position) + acprel + bm25 \'),
+			// Logarithmic position ranker: ranker=expr(\'sum((4*lcs+2*(min_hit_pos==1)+word_count)*user_weight*(0.15 + 0.85*(LOG10(position*9+1)/LOG10(10)))) + acprel + bm25 \'),
+			// This slowly tapers the effect of position on relevance, so that a post at position 10 is not 10x less relevant than a post at position 1, but still has some effect.
 			$subject_weight = empty($modSettings['search_weight_subject']) ? 30 : $modSettings['search_weight_subject'];
 			$query .= '
 			OPTION 
 				field_weights=(subject=' . $subject_weight . ', body=' . (100 - $subject_weight) . '),
-				ranker=expr(\'sum((4*lcs+2*(min_hit_pos==1)+word_count)*user_weight*position) + acprel + bm25 \'),
+				ranker=expr(\'sum((4*lcs+2*(min_hit_pos==1)+word_count)*user_weight*(0.15 + 0.85*(LOG10(position*9+1)/LOG10(10)))) + acprel + bm25 \'),
 				idf=plain,
 				boolean_simplify=1,
-				max_matches=' . min(500, $modSettings['manticore_max_results']);
+				max_matches=' . min(1000, $modSettings['manticore_max_results']);
 
 			// Execute the search query.
 			$request = mysqli_query($myManticore, $query);
