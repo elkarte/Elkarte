@@ -455,8 +455,6 @@ You have received a warning.
  
 %1$s
 
-If you believe this warning was issued in error, you can contact the moderation team.
-
 {REGARDS}';
 $txt['profile_warning_notify_template_outline_post'] = '{MEMBER},
 
@@ -466,8 +464,6 @@ You have received a warning.
 
 The post in question:
 {MESSAGE}
-
-If you believe this warning was issued in error, you can contact the moderation team.
 
 {REGARDS}';
 $txt['profile_warning_notify_for_spamming'] = 'Your recent posting has been identified as spam. This includes unsolicited advertising, repetitive posts, or off-topic promotion. Please review the forum rules and keep your contributions relevant to the community. Continued spamming may lead to account restrictions or removal.';
