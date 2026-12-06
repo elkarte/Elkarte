@@ -79,7 +79,7 @@ class Search extends AbstractController
 		// If coming from the quick search box, and we want to search on members, well, we need to do that ;)
 		if (isset($search_selection) && $search_selection === 'members')
 		{
-			redirectexit('action=memberlist;sa=search;fields=name,email;search=' . urlencode($search));
+			redirectexit('action=memberlist;sa=search;fields=name;search=' . urlencode($search));
 		}
 
 		// If load management is on and the load is high, no need to even show the form.
