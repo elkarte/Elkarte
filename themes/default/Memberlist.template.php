@@ -114,9 +114,11 @@ function template_memberlist()
 		{
 			if (!empty($member['sort_letter']))
 			{
+				$letter_anchor = $member['sort_letter'] === '#' ? 'letter_other' : 'letter' . $member['sort_letter'];
+				$letter_label = $member['sort_letter'] === '#' ? '⌗' : $member['sort_letter'];
 				echo '
-			<li class="letter_row" id="letter', $member['sort_letter'], '">
-				<h3>', $member['sort_letter'], '</h3>
+			<li class="letter_row" id="', $letter_anchor, '">
+				<h3>', $letter_label, '</h3>
 			</li>';
 			}
 

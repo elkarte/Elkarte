@@ -167,26 +167,42 @@ function ml_memberCount()
 }
 
 /**
- * Get all the members whose name starts below a given letter
- *
- * @param string $start single letter to start with
+ * Returns a sort key which groups ASCII alphabetic member names first.
  *
  * @return string
+ */
+function ml_alphaSortKey()
+{
+	return 'CASE WHEN ASCII(SUBSTRING(real_name, 1, 1)) BETWEEN 65 AND 90 OR ASCII(SUBSTRING(real_name, 1, 1)) BETWEEN 97 AND 122 THEN 0 ELSE 1 END';
+}
+
+/**
+ * Get all the members whose name starts below a given letter, or the start of the # group
+ *
+ * @param string $start single letter or # to start with
+ *
+ * @return int
  */
 function ml_alphaStart($start)
 {
 	$db = database();
+	$alpha_sort_key = ml_alphaSortKey();
+	$parameters = ['is_activated' => 1];
+	$where = $alpha_sort_key . ' = 1';
+
+	if ($start !== '#')
+	{
+		$where = $alpha_sort_key . ' = 0 AND LOWER(SUBSTRING(real_name, 1, 1)) < {string:first_letter}';
+		$parameters['first_letter'] = $start;
+	}
 
 	$request = $db->fetchQuery('
 		SELECT 
 			COUNT(*)
 		FROM {db_prefix}members
-		WHERE LOWER(SUBSTRING(real_name, 1, 1)) < {string:first_letter}
+		WHERE ' . $where . '
 			AND is_activated = {int:is_activated}',
-		[
-			'is_activated' => 1,
-			'first_letter' => $start,
-		]
+		$parameters
 	);
 	list ($start) = $request->fetch_row();
 	$request->free_result();
