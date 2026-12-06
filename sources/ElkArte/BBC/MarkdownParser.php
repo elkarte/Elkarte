@@ -217,7 +217,7 @@ class MarkdownParser
 		}
 
 		return preg_replace_callback('~(^|<br \/>|\n)(#{1,})(?:[ \t]+(.*?))?(?=<br \/>|\n|$)~u', function ($match) {
-			$headingText = trim($match[3]);
+			$headingText = trim($match[3] ?? '');
 
 			if ($headingText === '')
 			{
