@@ -582,9 +582,4 @@ function fix_serialized_columns()
 		}
 	}
 	$request->free_result();
-
-	// Refresh some cached data.
-	updateSettings([
-		'memberlist_updated' => time(),
-	]);
 }

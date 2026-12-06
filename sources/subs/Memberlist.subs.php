@@ -95,56 +95,6 @@ function ml_CustomProfile()
 }
 
 /**
- * Sets scope pointers based on the current active memberlist
- *   - Sets pointers on a $cache_step_size pitch, always including the last record
- *   - Pointers are later used to limit the member data retrieval
- *
- * @param int $cache_step_size
- *
- * @return array
- */
-function ml_memberCache($cache_step_size)
-{
-	// Get hold of our database
-	$db = database();
-
-	// Get all the activated members
-	$request = $db->query('', '
-		SELECT 
-			real_name
-		FROM {db_prefix}members
-		WHERE is_activated = {int:is_activated}
-		ORDER BY real_name',
-		[
-			'is_activated' => 1,
-		]
-	);
-
-	$memberlist_cache = [
-		'last_update' => time(),
-		'num_members' => $request->num_rows(),
-		'index' => [],
-	];
-
-	// Get/Set our pointers in this list, used to later help limit our query
-	for ($i = 0, $n = $request->num_rows(); $i < $n; $i += $cache_step_size)
-	{
-		$request->data_seek($i);
-		list ($memberlist_cache['index'][$i]) = $request->fetch_row();
-	}
-
-	// Set the last one
-	$request->data_seek($memberlist_cache['num_members'] - 1);
-	list ($memberlist_cache['index'][$i]) = $request->fetch_row();
-	$request->free_result();
-
-	// Now we've got the cache...store it.
-	updateSettings(['memberlist_cache' => serialize($memberlist_cache)]);
-
-	return $memberlist_cache;
-}
-
-/**
  * Counts the number of active members in the system
  */
 function ml_memberCount()
