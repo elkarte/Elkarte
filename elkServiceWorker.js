@@ -11,201 +11,126 @@
  *  responses when available, while also providing network fallback mechanisms for un-cached items.
  */
 
-const OFFLINE = 'index.php?action=offline';
-const SW_PARAMS = new URL(location);
-const CID = SW_PARAMS.searchParams.get('cache_id') || 'elk20B2';
+const SW_PARAMS = new URL(location).searchParams;
+const CACHE_ID = SW_PARAMS.get('cache_id') || 'elk20B2';
+const CACHE_PREFIX = 'elk_sw_cache_scope::' + encodeURIComponent(self.registration.scope) + '::';
+const STATIC_CACHE_NAME = CACHE_PREFIX + 'static::' + CACHE_ID;
+const IMAGES_CACHE_NAME = CACHE_PREFIX + 'images::' + CACHE_ID;
+const PWA_ENABLED = SW_PARAMS.get('pwa_enabled') === '1';
 
-let CACHE_ID = '::' + CID,
-	STATIC_CACHE_NAME = 'elk_sw_cache_static' + CACHE_ID,
-	PAGES_CACHE_NAME = 'elk_sw_cache_pages' + CACHE_ID,
-	IMAGES_CACHE_NAME = 'elk_sw_cache_images' + CACHE_ID,
-	SW_SCOPE = SW_PARAMS.searchParams.get('sw_scope') || '/';
-
-/**
- * Checks if PWA caching is enabled from the service worker query string
- *
- * @returns {boolean}
- */
-function isPwaEnabled ()
-{
-	return SW_PARAMS.searchParams.get('pwa_enabled') !== '0';
-}
-
-/**
- * The install event is triggered when the service worker is installed.
- * It caches the defined assets and the offline page for offline access.
- */
 self.addEventListener('install', event => {
-	self.skipWaiting();
+	event.waitUntil((async () => {
+		if (PWA_ENABLED)
+		{
+			const themeScope = SW_PARAMS.get('theme_scope') || '/themes/default/';
+			const defaultThemeScope = SW_PARAMS.get('default_theme_scope') || '/themes/default/';
+			const cacheStale = SW_PARAMS.get('cache_stale') || '?R20B2';
+			const assets = defineAssets(themeScope, cacheStale, defaultThemeScope);
+			const requests = [...new Set(assets)].map(url => new Request(url, {credentials: 'omit'}));
 
-	if (!isPwaEnabled())
-	{
-		return;
-	}
+			try
+			{
+				const cache = await caches.open(STATIC_CACHE_NAME);
+				await cache.addAll(requests);
+			}
+			catch (error)
+			{
+				console.error('[Error] Some assets failed to cache:', error.message);
+			}
+		}
 
-	const themeScope = SW_PARAMS.searchParams.get('theme_scope') || '/themes/default/',
-		defaultThemeScope = SW_PARAMS.searchParams.get('default_theme_scope') || '/themes/default/',
-		cache_stale = SW_PARAMS.searchParams.get('cache_stale') || '?R20B2',
-		ASSETS = defineAssets(themeScope, cache_stale, defaultThemeScope);
-
-	event.waitUntil(
-		Promise.all([
-			caches.open(STATIC_CACHE_NAME).then(cache => {
-				// Remove duplicates using Set
-				const uniqueAssets = [...new Set(ASSETS)];
-				return cache.addAll(uniqueAssets).catch(err => {
-					if (console && console.error)
-					{
-						console.error('[Error] Some assets failed to cache: ', err.message);
-					}
-				});
-			}),
-			caches.open(PAGES_CACHE_NAME).then(cache => {
-				return cache.add(`${SW_SCOPE}${OFFLINE}`).catch(err => {
-					if (console && console.error)
-					{
-						console.error('[Error] Offline Asset not found. ', err.message);
-					}
-				});
-			})
-		])
-	);
+		await self.skipWaiting();
+	})());
 });
 
-/**
- * After install is complete, claim clients.
- * Delete any caches that do not match our current version.
- */
 self.addEventListener('activate', event => {
-	if (!isPwaEnabled())
-	{
-		event.waitUntil(
-			clearAllCache().then(() => self.clients.claim())
+	event.waitUntil((async () => {
+		const keys = await caches.keys();
+		const current = PWA_ENABLED ? [STATIC_CACHE_NAME, IMAGES_CACHE_NAME] : [];
+		const obsolete = keys.filter(key =>
+			// Legacy caches lack a scope and may contain personalized responses.
+			/^elk_sw_cache_(static|pages|images)::/.test(key)
+			|| (key.startsWith(CACHE_PREFIX) && !current.includes(key))
 		);
-		return;
-	}
-
-	event.waitUntil(
-		deleteOldCache().then(() => self.clients.claim())
-	);
+		await Promise.all(obsolete.map(key => caches.delete(key)));
+		await self.clients.claim();
+	})());
 });
 
-// When the browser makes a request for a resource, determine if its actionable
 self.addEventListener('fetch', event => {
-	if (!isPwaEnabled())
+	const request = event.request;
+	const url = new URL(request.url);
+
+	if (!PWA_ENABLED || url.origin !== self.location.origin || request.method !== 'GET')
 	{
 		return;
 	}
 
-	let request = event.request,
-		accept = request.headers.get('Accept') || null;
-
-	// Third Party request, POST, non link or address bar
-	if (!request.url.startsWith(self.location.origin) || event.request.method !== 'GET')
+	// Keep all forum pages on the network, with a public fallback when navigations fail.
+	if (request.mode === 'navigate')
 	{
-		event.respondWith(fetchWithOfflineFallback(event.request));
+		event.respondWith(fetch(request).catch(() => offlinePage()));
 		return;
 	}
 
-	// Admin, tasks, api, install, attachments, other cruft, Network only
-	if (request.url.match(/scheduled|api=|dlattach|install|action=credits|action=admin|action=moderate|action=mentions|action=who|action=help|action=search|action=memberlist|action=stats/))
+	if (/scheduled|api=|dlattach|install|action=credits|action=admin|action=moderate|action=mentions|action=who|action=help|action=search|action=memberlist|action=stats/.test(request.url))
 	{
-		event.respondWith(fetchWithOfflineFallback(event.request));
 		return;
 	}
 
-	// HTML request, selective Cache first with fallback, all others Network only
-	if (accept && request.headers.get('Accept').includes('text/html'))
+	const accept = request.headers.get('Accept') || '';
+	if (accept.includes('text/css'))
 	{
-		// Cache the home page
-		if (request.url.endsWith('index.php') || request.url.endsWith('?action=forum'))
-		{
-			return processNetworkFirstRequest(event, PAGES_CACHE_NAME);
-		}
-
-		event.respondWith(fetchWithOfflineFallback(event.request));
-		return;
+		processStaleWhileRevalidateRequest(event, STATIC_CACHE_NAME);
 	}
-
-	// CSS Cache first, with a dynamic refresh to account for theme swapping
-	if (accept && accept.includes('text/css'))
+	else if (request.destination === 'script' || accept.includes('text/javascript'))
 	{
-		return processStaleWhileRevalidateRequest(event, STATIC_CACHE_NAME);
+		processCacheFirstRequest(event, STATIC_CACHE_NAME);
 	}
-
-	// JavaScript, Cache first, with a network fallback and cache
-	if (accept && accept.includes('text/javascript'))
+	else if (accept.includes('image'))
 	{
-		return processCacheFirstRequest(event, STATIC_CACHE_NAME);
+		processCacheFirstRequest(event, IMAGES_CACHE_NAME);
 	}
+});
 
-	// Images Cache first then fallback to Network and cache
-	if (accept && accept.includes('image'))
+self.addEventListener('message', event => {
+	if (PWA_ENABLED && event.data?.command === 'pruneCache')
 	{
-		return processCacheFirstRequest(event, IMAGES_CACHE_NAME);
+		event.waitUntil(Promise.all([
+			pruneCache(25, STATIC_CACHE_NAME),
+			pruneCache(100, IMAGES_CACHE_NAME)
+		]));
 	}
-
-	// Catch-all for anything unmatched (e.g. favicon.ico with */* Accept header)
-	event.respondWith(fetchWithOfflineFallback(event.request));
+	else if (event.data === '')
+	{
+		// Push.js sends an empty message after displaying a notification.
+		self.client = event.source;
+	}
 });
 
 /**
- * Handles messages sent to the service worker.
- *
- * @param {MessageEvent} event - The message event containing the command and options.
+ * Generate the same offline page for public and members-only forums.
  */
-self.addEventListener('message', function(event) {
-	let command = event.data.command || '',
-		opts = event.data.opts || {};
-
-	if (command === 'pruneCache')
-	{
-		pruneCache(25, STATIC_CACHE_NAME)
-			.then(() => pruneCache(100, IMAGES_CACHE_NAME))
-			.then(() => pruneCache(10, PAGES_CACHE_NAME));
-
-		return;
-	}
-
-	if (command === 'deleteOldCache')
-	{
-		if (opts.cache_id && '::' + opts.cache_id !== CACHE_ID)
-		{
-			CACHE_ID = '::' + opts.cache_id;
-			STATIC_CACHE_NAME = 'elk_sw_cache_static' + CACHE_ID;
-			PAGES_CACHE_NAME = 'elk_sw_cache_pages' + CACHE_ID;
-			IMAGES_CACHE_NAME = 'elk_sw_cache_images' + CACHE_ID;
-		}
-
-		return deleteOldCache();
-	}
-
-	if (command === 'clearAllCache')
-	{
-		return clearAllCache();
-	}
-
-	self.client = event;
-});
-
-/**
- * Simple fetch with offline fallback. Replaces handleNavigationPreload now that
- * navigation preload has been removed.
- *
- * @param {Request} request - The request to fetch.
- * @returns {Promise<Response>}
- */
-async function fetchWithOfflineFallback (request)
+function offlinePage ()
 {
-	try
-	{
-		return await fetch(request);
-	}
-	catch (error)
-	{
-		const cachedOffline = await caches.open(PAGES_CACHE_NAME).then(c => c.match(`${SW_SCOPE}${OFFLINE}`));
-		return cachedOffline || new Response('Sorry, you are offline. Please check your connection.');
-	}
+	return new Response(`<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>You’re offline</title>
+</head>
+<body>
+	<main>
+		<h1>You’re offline</h1>
+		<p>Check your connection and try again.</p>
+		<p><a href="">Try again</a></p>
+	</main>
+</body>
+</html>`, {
+		status: 503,
+		headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}
+	});
 }
 
 /**
@@ -227,7 +152,6 @@ function defineAssets (themeScope, cache_stale, defaultThemeScope)
 		`${defaultThemeScope}scripts/script_elk.js${cache_stale}`,
 		`${defaultThemeScope}scripts/theme.js${cache_stale}`,
 		`${defaultThemeScope}scripts/editor/jquery.sceditor.bbcode.min.js${cache_stale}`,
-		`${themeScope}scripts/theme.js${cache_stale}`,
 		`${themeScope}images/logos/logo.png`,
 		`${themeScope}images/logos/icon_pwa_small.png`,
 		`${themeScope}images/logos/icon_pwa_large.png`,
@@ -247,143 +171,52 @@ function defineAssets (themeScope, cache_stale, defaultThemeScope)
 }
 
 /**
- * Processes the first request by checking if the response is available in the cache.
- *
- * If it is, the cached response is returned.
- * If not, it makes a network call, caches the response, and returns it.
- * If an error occurs during the process, it returns an offline page or a fallback response.
- *
- * @param {FetchEvent} event - The event object representing the request.
- * @param {String} cache_name - The name of the cache to be used.
- *
- * @returns {void} - A promise that resolves to the response object.
+ * Serve cached assets first and use the network for a cache miss.
  */
-async function processCacheFirstRequest (event, cache_name)
+function processCacheFirstRequest (event, cacheName)
 {
-	event.respondWith(
-		(async() => {
-			// Check cache first
-			const cachedResponse = await caches.open(cache_name).then(cache => cache.match(event.request));
-			if (cachedResponse)
-			{
-				return cachedResponse;
-			}
-
-			// Not in cache, fetch from network
-			const networkResponse = await fetch(event.request).catch(() => null);
-
-			if (networkResponse && networkResponse.ok)
-			{
-				return cacheAndReturnResponse(networkResponse, event.request, cache_name);
-			}
-
-			// Still nothing, return the offline page
-			const offlineRequest = new Request(OFFLINE);
-			const cachedOffline = await caches.match(offlineRequest);
-			return cachedOffline || new Response('Sorry, you are offline. Please check your connection.');
-		})()
-	);
-}
-
-/**
- * Processes a network-first request.
- *
- * Tries the network first, falls back to cache, then offline page.
- * Successful network responses are saved to the cache.
- *
- * @param {FetchEvent} event - The event object for the fetch event.
- * @param {string} cache_name - The cache to look in/open.
- * @return {void} - A promise that resolves to the fetched response or the offline page.
- */
-async function processNetworkFirstRequest (event, cache_name)
-{
-	event.respondWith(
-		(async() => {
-			const networkResponse = await fetch(event.request).catch(() => null);
-
-			if (networkResponse && networkResponse.ok)
-			{
-				return cacheAndReturnResponse(networkResponse, event.request, cache_name);
-			}
-
-			// Network failed, try cache
-			const cachedResponse = await caches.match(event.request);
-			if (cachedResponse)
-			{
-				return cachedResponse;
-			}
-
-			// Still nothing, return the offline page
-			const offlineRequest = new Request(OFFLINE);
-			const cachedOfflineResponse = await caches.match(offlineRequest);
-			return cachedOfflineResponse || new Response('Sorry, you are offline. Please check your connection.');
-		})()
-	);
-}
-
-/**
- * Processes a stale-while-revalidate request.
- *
- * Returns cached response immediately if available, then updates cache in background.
- * If no cache, fetches from network and caches the result.
- * If all fail, returns the offline page.
- *
- * @param {FetchEvent} event - The fetch event object containing the request.
- * @param {string} cache_name - The cache to look in/open.
- * @return {Promise<Response>} - A promise that resolves to a Response object.
- */
-async function processStaleWhileRevalidateRequest (event, cache_name)
-{
-	async function fetchAndUpdate ()
-	{
-		try
-		{
-			const networkResponse = await fetch(event.request);
-			if (networkResponse && networkResponse.ok)
-			{
-				const cache = await caches.open(cache_name);
-				await cache.put(event.request, networkResponse.clone());
-			}
-			return networkResponse;
-		}
-		catch (error)
-		{
-			const offlineRequest = new Request(OFFLINE);
-			const cachedOffline = await caches.match(offlineRequest);
-			return cachedOffline || new Response('Sorry, you are offline. Please check your connection.');
-		}
-	}
-
-	event.respondWith((async() => {
-		const cache = await caches.open(cache_name);
-		const cachedResponse = await cache.match(event.request);
-		if (cachedResponse)
-		{
-			// Update in background
-			event.waitUntil(fetchAndUpdate());
-			return cachedResponse;
-		}
-
-		// No cache, fetch from network
-		return fetchAndUpdate();
+	event.respondWith((async () => {
+		const cache = await caches.open(cacheName);
+		return await cache.match(event.request) || await fetchAndCacheAsset(event.request, cache);
 	})());
 }
 
 /**
- * Caches the response and returns it.
- *
- * @param {Response} response - The response to cache and return.
- * @param {Request} request - The request object.
- * @param {string} cache_name - The name of the cache.
- * @returns {Promise<Response>} - The response that was passed as an argument.
+ * Update cached styles in the background when possible.
  */
-async function cacheAndReturnResponse (response, request, cache_name)
+function processStaleWhileRevalidateRequest (event, cacheName)
 {
-	if (response && response.ok)
+	event.respondWith((async () => {
+		const cache = await caches.open(cacheName);
+		const cached = await cache.match(event.request);
+		const refresh = fetchAndCacheAsset(event.request, cache);
+
+		if (cached)
+		{
+			event.waitUntil(refresh.catch(() => {}));
+			return cached;
+		}
+
+		return refresh;
+	})());
+}
+
+/**
+ * Store only reusable assets. Never store HTML or a private response.
+ */
+async function fetchAndCacheAsset (request, cache)
+{
+	const response = await fetch(request);
+	const type = response.headers.get('Content-Type') || '';
+	const cacheControl = response.headers.get('Cache-Control') || '';
+
+	if (response.ok && !response.redirected
+		&& /^(image\/|text\/css\b|(?:text|application)\/(?:java|ecma)script\b)/i.test(type)
+		&& !/(?:^|,)\s*(?:no-store|private)\b/i.test(cacheControl))
 	{
-		let cache = await caches.open(cache_name);
-		await cache.put(request, response.clone());
+		await cache.put(request, response.clone()).catch(() => {});
 	}
+
 	return response;
 }
 
@@ -404,50 +237,6 @@ async function pruneCache (maxItems, cache_name)
 		const toDelete = keys.slice(0, keys.length - maxItems);
 		await Promise.all(toDelete.map(key => cache.delete(key)));
 	}
-}
-
-/**
- * Deletes cache buckets that do not have the current cache_ID
- *
- * @returns {Promise<Awaited<boolean>[]>} A promise that resolves to an array of booleans indicating
- * whether each cache entry was successfully deleted.
- */
-function deleteOldCache ()
-{
-	if (!CACHE_ID)
-	{
-		return Promise.resolve([]);
-	}
-
-	return caches.keys()
-		.then(function(keys) {
-			return Promise.all(keys
-				.filter(function(key) {
-					return key.startsWith('elk_sw_cache_') && key.indexOf(CACHE_ID) === -1;
-				})
-				.map(function(key) {
-					return caches.delete(key);
-				})
-			);
-		});
-}
-
-/**
- * Clears all cache buckets.
- *
- * @returns {Promise<Awaited<boolean>[]>} A promise that resolves to an array of booleans indicating
- * successful cache deletions.
- */
-function clearAllCache ()
-{
-	return caches.keys()
-		.then(function(cacheNames) {
-			return Promise.all(
-				cacheNames.map(function(cacheName) {
-					return caches.delete(cacheName);
-				})
-			);
-		});
 }
 
 /**

@@ -136,8 +136,6 @@ class UserNotification extends AbstractModel
 		loadJavascriptFile(['ext/push.min.js', 'desktop-notify.js'], ['defer' => true]);
 		theme()->addInlineJavascript('
 			document.addEventListener("DOMContentLoaded", function() {
-				Push.config({serviceWorker: "elkServiceWorker.js"}); 
-				
 				var linkElements = document.head.getElementsByTagName("link"),
 					iconHref = null;
 			

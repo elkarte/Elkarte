@@ -281,7 +281,8 @@ class AssetManager
 		$this->javascript->addJavascriptVar([
 			'elk_board_url' => JavaScriptEscape($boardurl),
 		]);
-		loadJavascriptFile('elk_pwa.js', ['defer' => false]);
+		$pwa_script_version = CACHE_STALE . '-pwa2';
+		loadJavascriptFile('elk_pwa.js' . $pwa_script_version, ['defer' => false, 'stale' => $pwa_script_version], 'elk_pwa.js');
 
 		$ssl = detectServer()->supportsSSL();
 		$pwa_enabled = !empty($modSettings['pwa_enabled']) && $ssl;
@@ -304,14 +305,9 @@ class AssetManager
 		$cache_stale = defined('CACHE_STALE') ? CACHE_STALE : '';
 		$cache_id = $modSettings['elk_pwa_cache_stale'] ?? '';
 
-		$pwa_post_init = $pwa_enabled ? '
-				elkPwaInstance.sendMessage("deleteOldCache", {cache_id: ' . JavaScriptEscape($cache_id) . '});
-				elkPwaInstance.sendMessage("pruneCache");' : '';
-
 		$this->javascript->addInlineJavascript('
 			document.addEventListener("DOMContentLoaded", function() {
-				let myOptions = {
-					swUrl: "elkServiceWorker.js",
+				elkPwa({
 					swOpt: {
 						pwa_enabled: ' . ($pwa_enabled ? '1' : '0') . ',
 						cache_stale: ' . JavaScriptEscape($cache_stale) . ',
@@ -320,10 +316,7 @@ class AssetManager
 						default_theme_scope: ' . JavaScriptEscape($default_theme_scope) . ',
 						sw_scope: ' . JavaScriptEscape($sw_scope) . ',
 					}
-				};
-
-				let elkPwaInstance = elkPwa(myOptions);
-				elkPwaInstance.init();' . $pwa_post_init . '
+				}).init();
 			});'
 		);
 	}
