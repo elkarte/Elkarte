@@ -29,6 +29,7 @@ class DetermineAvatarTest extends TestCase
 			'avatar' => 'https://x/a"<b>',
 			'id_attach' => 0,
 			'member_name' => 'a"b',
+			'real_name' => 'a"b'
 		]);
 
 		$this->assertSame('https://x/a"<b>', $avatar['name']);
@@ -40,6 +41,7 @@ class DetermineAvatarTest extends TestCase
 			'avatar' => 'https://x/?a=1&amp;b=2',
 			'id_attach' => 0,
 			'member_name' => 'alice',
+			'real_name' => 'alice'
 		]);
 
 		$this->assertSame('https://x/?a=1&amp;b=2', $encoded['href']);
@@ -52,6 +54,7 @@ class DetermineAvatarTest extends TestCase
 			'avatar' => 'pic".png',
 			'id_attach' => 0,
 			'member_name' => 'a"b',
+			'real_name' => 'a"b'
 		]);
 
 		$this->assertSame('https://forum.example/avatars/pic&quot;.png', $avatar['href']);
@@ -66,6 +69,7 @@ class DetermineAvatarTest extends TestCase
 			'email_address' => 'alice@example.com',
 			'id_attach' => 0,
 			'member_name' => 'alice',
+			'real_name' => 'alice'
 		]);
 		$gravatarUrl = '//www.gravatar.com/avatar/' . md5('alice@example.com') . '?s=64';
 		$this->assertSame($gravatarUrl, $gravatar['href']);
@@ -77,6 +81,7 @@ class DetermineAvatarTest extends TestCase
 			'filename' => 'avatar.png',
 			'id_attach' => 9,
 			'member_name' => 'alice',
+			'real_name' => 'alice'
 		]);
 		$this->assertSame('https://forum.example/uploads/avatar.png', $uploaded['href']);
 		$this->assertSame('', $uploaded['url']);
@@ -87,6 +92,7 @@ class DetermineAvatarTest extends TestCase
 			'filename' => '',
 			'id_attach' => 0,
 			'member_name' => 'alice',
+			'real_name' => 'alice'
 		]);
 		$this->assertSame('', $empty['name']);
 		$this->assertSame('', $empty['image']);
