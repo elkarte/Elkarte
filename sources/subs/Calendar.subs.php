@@ -33,36 +33,51 @@ use ElkArte\User;
  */
 function getBirthdayRange($low_date, $high_date)
 {
+	global $modSettings;
+
 	$db = database();
 
 	// We need to search for any birthday in this range, and whatever year that birthday is in.
 	$year_low = (int) substr($low_date, 0, 4);
 	$year_high = (int) substr($high_date, 0, 4);
 
-	// Collect all the birthdays for this month.  I know it's a painful query.
+	// The month/day pair is what matters, the birth year is irrelevant.
+	$low_md = (int) (substr($low_date, 5, 2) . substr($low_date, 8, 2));
+	$high_md = (int) (substr($high_date, 5, 2) . substr($high_date, 8, 2));
+
+	// The same window is used for every user, cache it and let calendar changes rotate the key.
+	$cache_key = 'birthdays_' . $low_date . '_' . $high_date . '_' . ($modSettings['calendar_updated'] ?? 0);
+	$bday = Cache::instance()->get($cache_key, 3600);
+	if ($bday !== null)
+	{
+		return $bday;
+	}
+
+	// A window crossing into the next month/year wraps around, e.g. 12-28 -> 01-03
+	$md_condition = $low_md <= $high_md
+		? 'MONTH(birthdate) * 100 + DAYOFMONTH(birthdate) BETWEEN {int:low_md} AND {int:high_md}'
+		: '(MONTH(birthdate) * 100 + DAYOFMONTH(birthdate) >= {int:low_md} OR MONTH(birthdate) * 100 + DAYOFMONTH(birthdate) <= {int:high_md})';
+
+	// Collect all the birthdays for this range.  I know it's a painful query.
 	$result = $db->fetchQuery('
 		SELECT 
 			id_member, real_name, YEAR(birthdate) AS birth_year, birthdate
 		FROM {db_prefix}members
-		WHERE YEAR(birthdate) != {string:year_one}
+		WHERE birthdate NOT BETWEEN {string:year_one_start} AND {string:year_one_end}
+			AND birthdate < {string:max_birthdate}
 			AND MONTH(birthdate) != {int:no_month}
 			AND DAYOFMONTH(birthdate) != {int:no_day}
-			AND YEAR(birthdate) <= {int:max_year}
-			AND (
-				DATE_FORMAT(birthdate, {string:year_low}) BETWEEN {date:low_date} AND {date:high_date}' . ($year_low == $year_high ? '' : '
-				OR DATE_FORMAT(birthdate, {string:year_high}) BETWEEN {date:low_date} AND {date:high_date}') . '
-			)
+			AND ' . $md_condition . '
 			AND is_activated = {int:is_activated}',
 		[
 			'is_activated' => 1,
 			'no_month' => 0,
 			'no_day' => 0,
-			'year_one' => '0001',
-			'year_low' => $year_low . '-%m-%d',
-			'year_high' => $year_high . '-%m-%d',
-			'low_date' => $low_date,
-			'high_date' => $high_date,
-			'max_year' => $year_high,
+			'year_one_start' => '0001-01-01',
+			'year_one_end' => '0001-12-31',
+			'max_birthdate' => ($year_high + 1) . '-01-01',
+			'low_md' => $low_md,
+			'high_md' => $high_md,
 		]
 	);
 	$bday = [];
@@ -91,6 +106,8 @@ function getBirthdayRange($low_date, $high_date)
 	{
 		$bday[$mday][count($array) - 1]['is_last'] = true;
 	}
+
+	Cache::instance()->put($cache_key, $bday, 3600);
 
 	return $bday;
 }
