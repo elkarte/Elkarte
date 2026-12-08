@@ -32,7 +32,16 @@ class ParseQuery extends AbstractParseQuery
 	 */
 	public function parse($query)
 	{
-		$call = $this->parsers[$query[0]] ?? $this->parsers['s'];
+		$call = $this->parsers['s'];
+
+		// Semantic URLs read "type/slug-id", e.g. "t/Some-topic-1.0", so the type
+		// letter only means something when a separator follows it.  Dispatching on
+		// the first character alone would turn ordinary queries such as
+		// "page=a-page" or "topic=1.0" into profile/topic/board requests.
+		if ($query !== '' && isset($this->parsers[$query[0]]) && ($query[1] ?? '') === '/')
+		{
+			$call = $this->parsers[$query[0]];
+		}
 
 		return $this->{$call}($query);
 	}

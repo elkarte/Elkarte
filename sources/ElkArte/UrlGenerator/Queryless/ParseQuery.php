@@ -32,7 +32,13 @@ class ParseQuery extends AbstractParseQuery
 	 */
 	public function parse($query)
 	{
-		$call = $this->parsers[$query[0]] ?? $this->parsers['s'];
+		$call = $this->parsers['s'];
+
+		// Queryless URLs read "board,1.0" or "topic,1.0"; anything else must be left untouched.
+		if (preg_match('~^(board|topic),~', $query, $match) === 1)
+		{
+			$call = $match[1];
+		}
 
 		return $this->{$call}($query);
 	}
