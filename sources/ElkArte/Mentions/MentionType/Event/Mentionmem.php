@@ -70,10 +70,11 @@ class Mentionmem extends AbstractEventBoardAccess
 		global $modSettings, $context;
 
 		// Mark the mention as read if requested
-		if (isset($_REQUEST['mentionread']) && !empty($virtual_msg))
+		$mention_id = (int) $this->_request->getRequest('item', 'intval', 0);
+		if (isset($_REQUEST['mentionread']) && $mention_id > 0 && !empty($virtual_msg))
 		{
 			$mentions = new Mentioning(database(), $this->user, new DataValidator(), $modSettings['enabled_mentions']);
-			$mentions->markread((int) $_REQUEST['item']);
+			$mentions->markread($mention_id);
 		}
 
 		$context['mentions_enabled'] = true;
