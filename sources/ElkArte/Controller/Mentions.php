@@ -18,6 +18,7 @@ use ElkArte\Action;
 use ElkArte\EventManager;
 use ElkArte\Exceptions\Exception;
 use ElkArte\Helper\DataValidator;
+use ElkArte\Http\Headers;
 use ElkArte\Languages\Txt;
 use ElkArte\Mentions\Mentioning;
 use ElkArte\User;
@@ -193,6 +194,9 @@ class Mentions extends AbstractController
 
 		// Only registered members can be mentioned
 		is_not_guest();
+
+		// The notification list reflects the user's read state, so make sure it is not restored from the browser's back-forward cache.
+		Headers::instance()->header('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 		require_once(SUBSDIR . '/Mentions.subs.php');
 		Txt::load('Mentions');
