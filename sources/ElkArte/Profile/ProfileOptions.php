@@ -749,15 +749,7 @@ class ProfileOptions extends AbstractController
 					],
 					'data' => [
 						'function' => static function ($board) {
-							global $txt;
-
-							$link = $board['link'];
-							if ($board['new'])
-							{
-								$link .= ' <a href="' . $board['href'] . '" class="new_posts">' . $txt['new'] . '</a>';
-							}
-
-							return $link;
+							return $board['link'];
 						},
 					],
 					'sort' => [
