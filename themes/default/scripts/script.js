@@ -169,6 +169,12 @@ function sendXMLDocument (sUrl, sContent, funcCallback)
 			}
 			else
 			{
+				if ('console' in window && console.error)
+				{
+					console.error('XML request failed', sUrl, oSendDoc.status,
+						oSendDoc.getResponseHeader('content-type'), oSendDoc.responseText.slice(0, 300));
+				}
+
 				funcCallback.call(oCaller, false);
 			}
 		};
@@ -1609,7 +1615,7 @@ function elk_initCodeButtons ()
  */
 function elk_saveEntities (sFormName, aElementNames, sMask)
 {
-	if (console && console.error)
+	if ('console' in window && console.error)
 	{
 		console.error('elk_saveEntities is deprecated');
 	}
@@ -1859,7 +1865,7 @@ function replaceText (text, oTextHandle)
 	}
 	catch (error)
 	{
-		if (console && console.error)
+		if ('console' in window && console.error)
 		{
 			console.error('Error inserting text:', error);
 		}

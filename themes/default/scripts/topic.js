@@ -71,7 +71,7 @@ QuickModifyTopic.prototype.modify_topic = function(topic_id, first_msg_id) {
 // Callback function from the modify_topic ajax call
 QuickModifyTopic.prototype.onDocReceived_modify_topic = function(XMLDoc) {
 	// If it is not valid, then clean up
-	if (!XMLDoc || !XMLDoc.getElementsByTagName('message'))
+	if (!XMLDoc || !XMLDoc.getElementsByTagName('message').length)
 	{
 		this.modify_topic_cancel();
 		ajax_indicator(false);
@@ -157,7 +157,7 @@ QuickModifyTopic.prototype.modify_topic_done = function(XMLDoc) {
 	ajax_indicator(false);
 
 	// If it is not valid, then clean up
-	if (!XMLDoc || !XMLDoc.getElementsByTagName('subject'))
+	if (!XMLDoc || !XMLDoc.getElementsByTagName('subject').length)
 	{
 		this.modify_topic_cancel();
 		return true;
@@ -376,7 +376,7 @@ QuickModify.prototype.modifyMsg = function(iMessageId) {
 	// Removes the accesskeys from the quickreply inputs and saves them in an array to use them later
 	if (typeof (this.opt.sFormRemoveAccessKeys) !== 'undefined')
 	{
-		if (typeof (document.forms[this.opt.sFormRemoveAccessKeys]))
+		if (typeof (document.forms[this.opt.sFormRemoveAccessKeys]) !== 'undefined')
 		{
 			let aInputs = document.forms[this.opt.sFormRemoveAccessKeys].getElementsByTagName('input');
 			for (let i = 0; i < aInputs.length; i++)
@@ -411,6 +411,12 @@ QuickModify.prototype.onMessageReceived = function(XMLDoc) {
 
 	// No longer show the 'loading...' sign.
 	ajax_indicator(false);
+
+	// If it is not valid, then clean up
+	if (!XMLDoc || !XMLDoc.getElementsByTagName('message').length)
+	{
+		return this.modifyCancel();
+	}
 
 	// Grab the message ID.
 	this.sCurMessageId = XMLDoc.getElementsByTagName('message')[0].getAttribute('id');
@@ -520,7 +526,7 @@ QuickModify.prototype.modifyCancel = function() {
 	// Let's put back the accesskeys to their original place
 	if (typeof (this.opt.sFormRemoveAccessKeys) !== 'undefined')
 	{
-		if (typeof (document.forms[this.opt.sFormRemoveAccessKeys]))
+		if (typeof (document.forms[this.opt.sFormRemoveAccessKeys]) !== 'undefined')
 		{
 			let aInputs = document.forms[this.opt.sFormRemoveAccessKeys].getElementsByTagName('input');
 			for (let i = 0; i < aInputs.length; i++)
@@ -552,7 +558,7 @@ QuickModify.prototype.modifySave = function() {
 	// Let's put back the accesskeys to their original place
 	if (typeof (this.opt.sFormRemoveAccessKeys) !== 'undefined')
 	{
-		if (typeof (document.forms[this.opt.sFormRemoveAccessKeys]))
+		if (typeof (document.forms[this.opt.sFormRemoveAccessKeys]) !== 'undefined')
 		{
 			let aInputs = document.forms[this.opt.sFormRemoveAccessKeys].getElementsByTagName('input');
 			for (i = 0; i < aInputs.length; i++)
