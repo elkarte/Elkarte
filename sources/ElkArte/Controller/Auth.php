@@ -42,7 +42,24 @@ class Auth extends AbstractController
 	 */
 	public function needSecurity($action = '')
 	{
-		return $action !== 'action_keepalive' && $action !== 'keepalive';
+		return !$this->_isKeepalive($action);
+	}
+
+	/**
+	 * Determine if the current request is the background session keepalive ping.
+	 *
+	 * The dispatcher normally calls action_index and lets Auth select its sub-action.
+	 *
+	 * @param string $action The function name the dispatcher intends to call
+	 */
+	private function _isKeepalive($action): bool
+	{
+		if ($action === 'action_keepalive' || $action === 'keepalive')
+		{
+			return true;
+		}
+
+		return ($action === 'action_index' || $action === '') && $this->_req->getQuery('sa', 'trim|strval', '') === 'keepalive';
 	}
 
 	/**
@@ -54,6 +71,13 @@ class Auth extends AbstractController
 	 */
 	public function action_index()
 	{
+		// Dispatch the built-in ping directly since it runs without the security framework.
+		if ($this->_isKeepalive('action_index'))
+		{
+			$this->action_keepalive();
+			return;
+		}
+
 		// What can we do? login page!
 		$subActions = [
 			'keepalive' => [$this, 'action_keepalive'],
@@ -752,7 +776,32 @@ class Auth extends AbstractController
 	 */
 	public function action_keepalive(): void
 	{
+		if ($this->_isDocumentRequest())
+		{
+			redirectexit();
+		}
+
 		dieGif();
+	}
+
+	/**
+	 * Tell whether this request asks for a document rather than a sub-resource
+	 * like the keepalive image. Only used for plain browser requests: when the
+	 * client does not tell us what it wants, we assume the image ping.
+	 */
+	private function _isDocumentRequest(): bool
+	{
+		// Modern browsers say what the request is for, which is unambiguous
+		$fetch_dest = $_SERVER['HTTP_SEC_FETCH_DEST'] ?? '';
+		if ($fetch_dest !== '')
+		{
+			return in_array($fetch_dest, ['document', 'iframe', 'frame'], true);
+		}
+
+		// Older browsers only send Accept, and only navigations ask for HTML
+		$accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+
+		return str_contains($accept, 'text/html');
 	}
 }
 

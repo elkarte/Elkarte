@@ -31,6 +31,7 @@ use ElkArte\Request;
 use ElkArte\Search\Search;
 use ElkArte\Themes\DefaultTheme\Theme;
 use ElkArte\UrlGenerator\AbstractParseQuery;
+use ElkArte\UrlGenerator\ReturnUrl;
 use ElkArte\UrlGenerator\UrlGenerator;
 use ElkArte\User;
 
@@ -740,29 +741,30 @@ function handleMaintenance()
  */
 function setOldUrl($index = 'old_url'): void
 {
-	// Remember this URL in case someone doesn't like sending HTTP_REFERER.
-	$invalid_old_url = [
-		'action=dlattach',
-		'action=jsoption',
-		';api=xml',
-		';api=json',
-		'action=mentions',
-	];
-	call_integration_hook('integrate_invalid_old_url', [&$invalid_old_url]);
-	$make_old = true;
-	foreach ($invalid_old_url as $url)
+	global $scripturl;
+
+	$url = $_SERVER['REQUEST_URL'] ?? '';
+	if ($url === '')
 	{
-		if (str_contains($_SERVER['REQUEST_URL'], $url))
+		return;
+	}
+
+	// Remember this URL in case someone doesn't like sending HTTP_REFERER.
+	$defaults = [...ReturnUrl::NON_PAGE_RULES, 'action=mentions'];
+	$invalid_old_url = $defaults;
+	call_integration_hook('integrate_invalid_old_url', [&$invalid_old_url]);
+
+	$returnUrl = new ReturnUrl($url, $scripturl ?? '');
+	foreach ($invalid_old_url as $rule)
+	{
+		$invalid = in_array($rule, $defaults, true) ? $returnUrl->matchesRule($rule) : str_contains($url, $rule);
+		if ($invalid)
 		{
-			$make_old = false;
-			break;
+			return;
 		}
 	}
 
-	if ($make_old)
-	{
-		$_SESSION[$index] = $_SERVER['REQUEST_URL'];
-	}
+	$_SESSION[$index] = $url;
 }
 
 /**
@@ -1999,8 +2001,8 @@ function setPWACacheStale($refresh = false)
  */
 function dieGif($expired = false): never
 {
-	// The following is an attempt at stopping the behavior identified in #2391
-	if (function_exists('fastcgi_finish_request'))
+	// Scheduled tasks can call this after index.php has already finished the FastCGI response.
+	if ($expired && function_exists('fastcgi_finish_request'))
 	{
 		die();
 	}
@@ -2012,8 +2014,17 @@ function dieGif($expired = false): never
 			->header('Expires', 'Mon, 26 Jul 1997 05:00:00 GMT')
 			->header('Last-Modified', gmdate('D, d M Y H:i:s') . ' GMT');
 	}
+	else
+	{
+		// A keepalive ping must reach the server every time.
+		$headers
+			->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+			->header('Pragma', 'no-cache')
+			->charset('');
+	}
 
 	$headers->contentType('image/gif')->sendHeaders();
+
 	die("\x47\x49\x46\x38\x39\x61\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\x00\x00\x00\x21\xF9\x04\x01\x00\x00\x00\x00\x2C\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3B");
 }
 
