@@ -3412,7 +3412,7 @@ aside.poster, #quickreplybox .poster, #quicktopicbox .poster {
 /* The actual message, what the entire software package is about */
 .messageContent {
 	font-size: var(--font16);
-	line-height: 1.55;
+	line-height: 1.4;
 	min-height: 7rem;
 	padding: 1.6rem 1.6rem .4rem .8rem;
 	border-top: 1px solid;
@@ -3609,9 +3609,12 @@ figure.attachment_block figcaption {
 
 /* Emoji and smiley icons in the post */
 .smiley, .emoji {
-	max-width: 2rem;
-	max-height: 2rem;
+	width: auto;
+	max-width: 6rem;;
+	height: 2rem;
 	vertical-align: bottom;
+	object-fit: contain;
+	object-position: center bottom;
 }
 
 .emoji {
@@ -6725,13 +6728,13 @@ div.labels {
 
 	.buttonlist li a.linklevel1, .quickbuttons .linklevel1,
 	.pagelinks .navPages, .pagelinks .current_page, .expand_pages, .small_pagelinks .navPages {
-		font-size: var(--font12);
+		font-size: var(--font11);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		min-width: 3.5rem;
 		min-height: 3.5rem;
-		padding: 0 0.4rem;
+		padding: 0 0.3rem;
 		white-space: normal;
 	}
 
@@ -6797,20 +6800,20 @@ div.labels {
 	}
 
 	/* Size top-menu dropdowns for their labels rather than the icon above. */
-	#main_menu .menulevel2 {
+	#main_menu .menulevel2, .admin_menu .menulevel2 {
 		width: max-content;
 		min-width: min(15rem, calc(100vw - 4rem));
 		max-width: min(36rem, calc(100vw - 4rem));
 		transition-property: transform;
 	}
 
-	#main_menu .listlevel2, #main_menu .listlevel3 {
+	#main_menu .listlevel2, #main_menu .listlevel3, .admin_menu .listlevel2, .admin_menu .listlevel3 {
 		float: none;
 		width: 100%;
 	}
 
 	/* Nested choices use the dropdown width instead of a second flyout. */
-	#main_menu .menulevel3 {
+	#main_menu .menulevel3, .admin_menu .menulevel3 {
 		position: static;
 		display: none;
 		width: 100%;
@@ -6820,9 +6823,8 @@ div.labels {
 		transform: none;
 	}
 
-	#main_menu .menulevel3.selected,
-	#main_menu.no_js .listlevel2:hover .menulevel3,
-	#main_menu.no_js .listlevel2:focus-within .menulevel3 {
+	#main_menu .menulevel3.selected, #main_menu.no_js .listlevel2:hover .menulevel3, #main_menu.no_js .listlevel2:focus-within .menulevel3,
+	.admin_menu .menulevel3.selected, .admin_menu.no_js .listlevel2:hover .menulevel3, .admin_menu.no_js .listlevel2:focus-within .menulevel3 {
 		display: block;
 		visibility: visible;
 	}
@@ -7426,31 +7428,64 @@ div.labels {
 		float: none;
 	}
 
-	/* Keep the name, avatar, and dropdown anchored to the full poster row. */
+	/* Keep the author stack at the start and anchor the dropdown to the full row. */
 	ul.poster {
 		position: relative;
-		display: flex;
-		flex-direction: row;
+		display: grid;
+		grid-template-columns: minmax(0, max-content) 1fr auto;
+		grid-template-rows: 1fr auto auto 1fr;
+		grid-template-areas:
+			". . avatar"
+			"name . avatar"
+			"badges . avatar"
+			". . avatar";
 		width: 100%;
 		min-width: 0;
+		padding-block: .4rem;
 	}
 
-	.poster_avatar {
-		order: 1;
+	ul.poster > .subsections {
+		position: static;
+		grid-area: name;
+		min-width: 0;
+		text-align: center;
 	}
 
-	/* Keep the horizontal poster row compact on phones. */
+	ul.poster > .icons {
+		grid-area: badges;
+		min-width: 0;
+		text-align: center;
+	}
+
+	ul.poster > .icons img {
+		max-width: 100%;
+		height: auto;
+	}
+
+	ul.poster > .poster_avatar {
+		grid-area: avatar;
+		width: auto;
+		margin-top: 0;
+	}
+
+	ul.poster > .listlevel1.subsections::after {
+		left: auto;
+		right: auto;
+		inset-inline-start: 1.6rem;
+	}
+
 	.poster_avatar .avatar {
 		max-width: 5rem;
 	}
 
 	.poster .name {
 		font-size: var(--font15);
+		max-height: none;
 		white-space: normal;
 		overflow-wrap: anywhere;
 	}
 
-	.poster li.membergroup, .poster .title, .poster .poster_online, .icons img {
+	.poster li.membergroup, .poster .title, .poster .poster_online {
 		display: none;
 	}
 
@@ -7471,20 +7506,6 @@ div.labels {
 		padding: .2rem .4rem;
 	}
 
-	ul.poster > .subsections {
-		position: static;
-		flex: 1;
-		order: 2;
-		width: auto;
-		min-width: 0;
-		margin-left: auto;
-	}
-
-	ul.poster > .poster_avatar {
-		flex: 0 0 auto;
-		width: auto;
-	}
-
 	.poster .menulevel2 {
 		top: 100%;
 		right: auto;
@@ -7498,9 +7519,8 @@ div.labels {
 		grid-template-areas: "poster" "details";
 	}
 
-	.poster_div_avatar img {
-		max-width: 100%;
-		height: auto;
+	.poster_div_avatar > img {
+		display: none;
 	}
 
 	.poster .listlevel2 {
@@ -7717,6 +7737,18 @@ div.labels {
 
 	.content {
 		padding: 0.1rem 0.1rem;
+	}
+
+	.signature {
+		font-size: var(--font11);
+	}
+
+	.likes_above_signature {
+		font-size: var(--font13);
+	}
+
+	#display_jump_to {
+		display: none;
 	}
 
 	#confirm_buttons input[type="submit"] {

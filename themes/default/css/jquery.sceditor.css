@@ -157,7 +157,9 @@
 }
 
 .sceditor-insertemoticon img, .sceditor-smileyPopup img {
-	max-width: 2rem;
+	height: 2rem;
+	width: auto;
+	max-width: 6rem;
 	margin: .6rem .6rem .2rem .6rem;
 	cursor: pointer;
 }
@@ -167,7 +169,7 @@
 	display: inline;
 	overflow: auto;
 	min-width: 10%;
-	max-width: 50%;
+	max-width: 300px;
 	max-height: 50%;
 	margin: 0;
 	cursor: pointer;
@@ -473,7 +475,7 @@ a.sceditor-button-space, .sceditor-button-space div {
 	}
 
 	.sceditor-insertemoticon img, .sceditor-smileyPopup img {
-		width: 2.4rem;
+		height: 2.4rem;
 	}
 
 	a.sceditor-button-space {
