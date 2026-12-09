@@ -65,8 +65,8 @@ class AssetManager
 		{
 			$this->css->addCSSRules('
 		.avatarresize {' . (empty($modSettings['avatar_max_width']) ? '' : '
-			max-width:' . $modSettings['avatar_max_width'] . 'px;') . (empty($modSettings['avatar_max_height']) ? '' : '
-			max-height:' . $modSettings['avatar_max_height'] . 'px;') . '
+			max-width:' . min($modSettings['avatar_max_width'], 100) . 'px;') . (empty($modSettings['avatar_max_height']) ? '' : '
+			max-height:' . min($modSettings['avatar_max_height'], 100) . 'px;') . '
 		}');
 		}
 
