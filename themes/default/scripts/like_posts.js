@@ -51,6 +51,13 @@
 					return false;
 				}
 
+				// Ignore clicks while a request for this same button is still in flight,
+				// otherwise a double click would send two like/unlike requests
+				if (target.dataset.busy === '1')
+				{
+					return false;
+				}
+
 				target.blur();
 
 				// Set the subAction to what they are doing
@@ -73,6 +80,9 @@
 					'topic': topicId,
 					'msg': messageId,
 				};
+
+				// Mark the button as busy until the request is done
+				target.dataset.busy = '1';
 
 				// Make the ajax call to the likes system
 				let url = elk_prepareScriptUrl(elk_scripturl) + 'action=likes;sa=' + subAction + ';api=json;' + elk_session_var + '=' + elk_session_id;
@@ -118,6 +128,10 @@
 						{
 							console.error('Error : ', error);
 						}
+					})
+					.finally(() => {
+						// Allow the button to be used again
+						delete target.dataset.busy;
 					});
 			},
 
