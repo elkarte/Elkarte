@@ -34,6 +34,7 @@ final class ReturnUrl
 		';api=html',
 	];
 	
+	/** @var array The parsed parameters from the URL. */
 	private array $parameters;
 
 	/**
