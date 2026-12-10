@@ -194,22 +194,34 @@ class MetadataIntegrate
 			return $this->logo;
 		}
 		
-		require_once(SUBSDIR . '/Attachments.subs.php');
-		$url = empty($context['header_logo_url_html_safe'])
-			? rtrim($boardurl, '/') . '/themes/default/images/logos/mobile.png'
-			: $context['header_logo_url_html_safe'];
-		
-		// SVGs are not supported by schema.org, etc., so we will use a fallback image
-		if (str_ends_with($url, '.svg'))
+		$baseUrl = rtrim($boardurl, '/') . '/';
+		$fallback = $baseUrl . 'themes/default/images/logos/mobile.png';
+		$headerLogo = un_htmlspecialchars($context['header_logo_url_html_safe'] ?? '');
+		$url = $headerLogo === '' ? '' : UrlValidator::buildAbsoluteUrl($baseUrl, $headerLogo);
+		if ($url === '')
 		{
-			$url = substr($url, 0, -4) . '.png';
+			$url = $fallback;
 		}
-		
-		$this->logo = ['@type' => 'ImageObject', 'url' => $url];
 
-		$file = $this->getLocalLogoPath(un_htmlspecialchars($url));
-		$size = $file === null ? false : elk_getimagesize($file);
-		if ($size !== false && $size[0] > 0 && $size[1] > 0)
+		// Encode characters that are invalid in URLs before embedding the URL in JSON-LD.
+		$url = strtr($url, [' ' => '%20', '"' => '%22', '<' => '%3C', '>' => '%3E']);
+
+		// Check the URL path so the PNG keeps the original query string and fragment.
+		$isSvg = str_ends_with(strtolower((string) parse_url($url, PHP_URL_PATH)), '.svg');
+		if ($isSvg)
+		{
+			$url = substr_replace($url, '.png', strcspn($url, '?#') - 4, 4);
+		}
+
+		$size = $this->getLocalLogoSize($url);
+		if ($isSvg && ($size === false || $size[2] !== IMAGETYPE_PNG))
+		{
+			$url = $fallback;
+			$size = $this->getLocalLogoSize($url);
+		}
+
+		$this->logo = ['@type' => 'ImageObject', 'url' => $url];
+		if ($size !== false)
 		{
 			[$this->logo['width'], $this->logo['height']] = $size;
 		}
@@ -218,15 +230,31 @@ class MetadataIntegrate
 	}
 
 	/**
-	 * Map a same-origin image URL under the forum URL to a file under BOARDDIR.
+	 * Read the dimensions and image type from a local logo file.
+	 */
+	private function getLocalLogoSize(string $url): array|false
+	{
+		$file = $this->getLocalLogoPath($url);
+		if ($file === null)
+		{
+			return false;
+		}
+
+		require_once(SUBSDIR . '/Attachments.subs.php');
+		$size = elk_getimagesize($file, false);
+
+		return $size !== false && $size[0] > 0 && $size[1] > 0 ? $size : false;
+	}
+
+	/**
+	 * Map an absolute, same-origin image URL under the forum URL to a file under BOARDDIR.
 	 */
 	private function getLocalLogoPath(string $url): ?string
 	{
 		global $boardurl;
 
 		$base = parse_url($boardurl);
-		$absolute = UrlValidator::buildAbsoluteUrl(rtrim($boardurl, '/') . '/', $url);
-		$image = parse_url($absolute);
+		$image = parse_url($url);
 		if (empty($base['host']) || empty($base['scheme']) || empty($image['host']) || empty($image['scheme']))
 		{
 			return null;
@@ -495,7 +523,7 @@ class MetadataIntegrate
 		$metaOg['title'] = '<meta property="og:title" content="' . $page_title . '" />';
 		$metaOg['type'] = '<meta property="og:type" content="' . (empty($topic) ? 'website' : 'article') . '" />';
 		$metaOg['url'] = '<meta property="og:url" content="' . (empty($context['canonical_url']) ? $boardurl : $context['canonical_url']) . '" />';
-		$metaOg['image'] = '<meta property="og:image" content="' . $image['url'] . '" />';
+		$metaOg['image'] = '<meta property="og:image" content="' . Util::htmlspecialchars($image['url']) . '" />';
 		if (isset($image['width'], $image['height']))
 		{
 			$metaOg['image_width'] = '<meta property="og:image:width" content="' . $image['width'] . '" />';
