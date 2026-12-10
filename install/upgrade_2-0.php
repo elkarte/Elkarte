@@ -85,38 +85,101 @@ class UpgradeInstructions_upgrade_2_0
 						}
 
 						$this->table->remove_column('{db_prefix}notifications_pref', 'notification_level');
+
+						// Add the default notification preferences introduced in 2.0.
+						foreach (array('watchedboard', 'watchedtopic') as $type)
+						{
+							$this->db->insert('ignore',
+								'{db_prefix}notifications_pref',
+								array(
+									'id_member' => 'int',
+									'mention_type' => 'string-12',
+									'notification_type' => 'string',
+								),
+								array(array(0, $type, json_encode(array('notification')))),
+								array('id_member', 'mention_type')
+							);
+						}
 					}
 
+					// 2.0 uses 2 as "use the site default".  1.1 used 1.
 					updateSettings(array(
 						'notification_methods' => serialize([
 							'buddy' => [
-								'notification' => '1',
+								'notification' => '2',
 								'email' => '1',
-								'emaildaily' => '1',
-								'emailweekly' => '1'
+								'emaildaily' => '0',
+								'emailweekly' => '0'
 							],
 							'likemsg' => [
-								'notification' => '1'
+								'notification' => '2'
 							],
 							"mentionmem" => [
-								"notification" => '1',
+								"notification" => '2',
 								"email" => '1',
 								"emaildaily" => '1',
-								"emailweekly" => '1',
+								"emailweekly" => '0',
 							],
 							"quotedmem" => [
-								"notification" => '1',
+								"notification" => '2',
 								"email" => '1',
 								"emaildaily" => '1',
-								"emailweekly" => '1'
+								"emailweekly" => '0'
 							],
 							'watchedboard' => [
-								'notification' => '1'
+								'notification' => '2'
 							],
 							'watchedtopic' => [
-								'notification' => '1'
+								'notification' => '2'
 							]
 						])));
+				}
+			)
+		);
+	}
+
+	public function widen_pending_notification_types_title()
+	{
+		return 'Widening pending notification types...';
+	}
+
+	public function widen_pending_notification_types()
+	{
+		return array(
+			array(
+				'debug_title' => 'Changing pending_notifications.notification_type to varchar(20)...',
+				'function' => function () {
+					$this->table->change_column('{db_prefix}pending_notifications',
+						'notification_type',
+						array(
+							'type' => 'varchar',
+							'size' => 20,
+						)
+					);
+				}
+			)
+		);
+	}
+
+	public function prepare_member_passwd_title()
+	{
+		return 'Aligning member password storage with 2.0...';
+	}
+
+	public function prepare_member_passwd()
+	{
+		return array(
+			array(
+				'debug_title' => 'Changing members.passwd to varchar(64)...',
+				'function' => function () {
+					$this->table->change_column('{db_prefix}members',
+						'passwd',
+						array(
+							'type' => 'varchar',
+							'size' => 64,
+							'default' => '',
+						)
+					);
 				}
 			)
 		);
@@ -134,17 +197,50 @@ class UpgradeInstructions_upgrade_2_0
 				'debug_title' => 'Converting settings to modules, adding new modules...',
 				'function' => static function () {
 					global $modSettings;
+
+					// Display attachments are handled by a module in 2.0.  
+					$display_modules = empty($modSettings['modules_display']) ? array() : explode(',', $modSettings['modules_display']);
+					$display_modules[] = 'attachments';
+					$display_modules = array_filter(array_unique($display_modules));
+					updateSettings(array('modules_display' => implode(',', $display_modules)));
+
+					// 2.0 notification types for watched boards and topics.
+					$enabled_mentions = empty($modSettings['enabled_mentions']) ? array() : explode(',', $modSettings['enabled_mentions']);
+					$enabled_mentions = array_filter(array_unique(array_merge($enabled_mentions, array('watchedboard', 'watchedtopic'))));
+					updateSettings(array('enabled_mentions' => implode(',', $enabled_mentions)));
+
 					if (!empty($modSettings['drafts_enabled']))
 					{
 						require_once(SUBSDIR . '/Admin.subs.php');
-						enableModules('drafts', array('post', 'display', 'profile', 'personalmessage'));
+						enableModules('drafts', array('admin', 'post', 'display', 'profile', 'personalmessage', 'messageindex'));
 						Hooks::instance()->enableIntegration('\\ElkArte\\DraftsIntegrate');
+
+						$draft_settings = array();
+						if (!isset($modSettings['drafts_autosave_enabled']))
+						{
+							$draft_settings['drafts_autosave_enabled'] = '2';
+						}
+						if (!isset($modSettings['drafts_autosave_frequency']))
+						{
+							$draft_settings['drafts_autosave_frequency'] = '30';
+						}
+						if (!isset($modSettings['drafts_keep_days']))
+						{
+							$draft_settings['drafts_keep_days'] = '90';
+						}
+						if (!empty($draft_settings))
+						{
+							updateSettings($draft_settings);
+						}
 					}
 					Hooks::instance()->enableIntegration('\\ElkArte\\UserNotificationIntegrate');
 					Hooks::instance()->enableIntegration('\\ElkArte\\IlaIntegrate');
 					Hooks::instance()->enableIntegration('\\ElkArte\\EmojiIntegrate');
 					Hooks::instance()->enableIntegration('\\ElkArte\\MetadataIntegrate');
 					Hooks::instance()->enableIntegration('\\ElkArte\\VerificationControls\\VerificationControlsIntegrate');
+
+					// Remove the 1.1 integration class names, they no longer exist.
+					Hooks::instance()->disableIntegration(array('User_Notification_Integrate', 'Ila_Integrate'));
 				}
 			)
 		);
@@ -240,8 +336,10 @@ class UpgradeInstructions_upgrade_2_0
 					// Remove Settings
 					$this->db->query('',
 						'DELETE FROM {db_prefix}settings
-						WHERE variable="enableOpenID" 
-							OR variable="dh_keys"'
+						WHERE variable IN ({array_string:variables})',
+						array(
+							'variables' => array('enableOpenID', 'dh_keys'),
+						)
 					);
 				}
 			)
@@ -301,10 +399,27 @@ class UpgradeInstructions_upgrade_2_0
 			array(
 				'debug_title' => 'Moving attachment avatars to custom avatars location...',
 				'function' => function () {
-					global $modSettings;
+					global $modSettings, $boardurl;
 
 					// Get/Set the custom avatar location, the upgrade script checks for existence and access
 					$custom_avatar_dir = empty($modSettings['custom_avatar_dir']) ? BOARDDIR . '/avatars_user' : $modSettings['custom_avatar_dir'];
+					if (!empty($modSettings['custom_avatar_url']))
+					{
+						$custom_avatar_url = $modSettings['custom_avatar_url'];
+					}
+					else
+					{
+						$custom_avatar_url = $custom_avatar_dir === BOARDDIR . '/avatars_user'
+							? $boardurl . '/avatars_user'
+							: $boardurl . '/' . basename($custom_avatar_dir);
+					}
+
+					// Persist the 2.0 custom avatar settings.  Without these, avatars
+					// that are moved below are rendered with an empty URL.
+					updateSettings(array(
+						'custom_avatar_dir' => $custom_avatar_dir,
+						'custom_avatar_url' => $custom_avatar_url,
+					));
 
 					// Perhaps we have a smart admin, and they were using a custom dir
 					if ($custom_avatar_dir !== BOARDDIR . '/avatars_user')
@@ -354,11 +469,12 @@ class UpgradeInstructions_upgrade_2_0
 							UPDATE {db_prefix}attachments
 							SET 
 								attachment_type = {int:attachment_type},
-								file_hash = ""
+								file_hash = {string:empty_hash}
 							WHERE id_attach IN ({array_int:updated_avatars})',
 							array(
 								'updated_avatars' => $updatedAvatars,
 								'attachment_type' => 1,
+								'empty_hash' => '',
 							)
 						);
 					}
@@ -466,10 +582,32 @@ class UpgradeInstructions_upgrade_2_0
 			array(
 				'debug_title' => 'Remove of badbehavior settings ...',
 				'function' => static function () {
+					global $modSettings;
+
 					removeSettings(
 						array('badbehavior_enabled', 'badbehavior_logging', 'badbehavior_ip_wl',
 							'badbehavior_ip_wl_desc', 'badbehavior_url_wl', 'badbehavior_url_wl_desc')
 					);
+
+					// New bad behavior settings introduced in 2.0.
+					$new_settings = array(
+						'badbehavior_accept_header' => '1',
+						'badbehavior_httpbl_threat' => '25',
+						'badbehavior_httpbl_maxage' => '30',
+					);
+					$to_add = array();
+					foreach ($new_settings as $setting => $value)
+					{
+						if (!isset($modSettings[$setting]))
+						{
+							$to_add[$setting] = $value;
+						}
+					}
+
+					if (!empty($to_add))
+					{
+						updateSettings($to_add);
+					}
 				}
 			)
 		);
@@ -591,44 +729,66 @@ class UpgradeInstructions_upgrade_2_0
 				'function' => function () {
 					global $txt;
 
-					// Definitions of all emoji smiles we use in the editor
+					// Definitions of all emoji smiles we use in the editor, followed by
+					// the legacy text codes.  The last two values are smiley_order and
+					// hidden (0 = editor, 1 = available, 2 = popup).
 					$emojiSmile = array(
-						array(':smiley:', 'smiley', $txt['default_smiley_smiley'], 0, 2),
-						array(':wink:', 'wink', $txt['default_wink_smiley'], 0, 2),
-						array(':cheesy:', 'cheesy', $txt['default_cheesy_smiley'], 0, 2),
-						array(':grin:', 'grin', $txt['default_grin_smiley'], 0, 2),
-						array(':angry:', 'angry', $txt['default_angry_smiley'], 0, 2),
-						array(':sad:', 'sad', $txt['default_sad_smiley'], 0, 2),
-						array(':shocked:', 'shocked', $txt['default_shocked_smiley'], 0, 2),
-						array(':cool:', 'cool', $txt['default_cool_smiley'], 0, 2),
-						array(':huh:', 'huh', $txt['default_huh_smiley'], 0, 2),
-						array(':rolleyes:', 'rolleyes', $txt['default_roll_eyes_smiley'], 0, 2),
-						array(':tongue:', 'tongue', $txt['default_tongue_smiley'], 0, 2),
-						array(':embarrassed:', 'embarrassed', $txt['default_embarrassed_smiley'], 0, 2),
-						array(':zipper_mouth:', 'lipsrsealed', $txt['default_lips_sealed_smiley'], 0, 2),
-						array(':undecided:', 'undecided', $txt['default_undecided_smiley'], 0, 2),
-						array(':kiss:', 'kiss', $txt['default_kiss_smiley'], 0, 2),
-						array(':cry:', 'cry', $txt['default_cry_smiley'], 0, 2),
-						array(':evil:', 'evil', $txt['default_evil_smiley'], 0, 2),
-						array(':laugh:', 'laugh', $txt['default_laugh_smiley'], 0, 2),
-						array(':rotating_light:', 'police', $txt['default_police_smiley'], 0, 2),
-						array(':innocent:', 'angel', $txt['default_angel_smiley'], 0, 2),
-						array(':thumbsup:', 'thumbsup', $txt['default_thumbup_smiley'], 0, 2),
-						array(':thumbsdown:', 'thumbsdown', $txt['default_thumbdown_smiley'], 0, 2),
-						array(':skull:', 'skull', $txt['default_skull_smiley'], 0, 2),
-						array(':poop:', 'poop', $txt['default_poop_smiley'], 0, 2),
-						array(':sweat:', 'sweat', $txt['default_sweat_smiley'], 0, 2),
-						array(':heart_eyes:', 'heart', $txt['default_heart_smiley'], 0, 2),
-						array(':grimacing:', 'grimacing', $txt['default_grimace_smiley'], 0, 2),
-						array(':nerd:', 'nerd', $txt['default_nerd_smiley'], 0, 2),
-						array(':head_bandage:', 'clumsy', $txt['default_clumsy_smiley'], 0, 2),
-						array(':clown:', 'clown', $txt['default_clown_smiley'], 0, 2),
-						array(':partying_face', 'party', $txt['default_party_smiley'], 0, 2),
-						array(':zany_face:', 'zany', $txt['default_wild_smiley'], 0, 2),
-						array(':shushing_face:', 'shh', $txt['default_shh_smiley'], 0, 2),
-						array(':face_vomiting:', 'vomit', $txt['default_vomit_smiley'], 0, 2),
-						array(':troll:', 'troll', $txt['default_troll_smiley'], 0, 1),
-						array(':elk:', 'elk', $txt['default_elk_smiley'], 0, 1)
+						array(':smiley:', 'smiley', $txt['default_smiley_smiley'], 0, 0),
+						array(':wink:', 'wink', $txt['default_wink_smiley'], 1, 0),
+						array(':cheesy:', 'cheesy', $txt['default_cheesy_smiley'], 2, 0),
+						array(':grin:', 'grin', $txt['default_grin_smiley'], 3, 0),
+						array(':angry:', 'angry', $txt['default_angry_smiley'], 4, 0),
+						array(':sad:', 'sad', $txt['default_sad_smiley'], 5, 0),
+						array(':shocked:', 'shocked', $txt['default_shocked_smiley'], 6, 0),
+						array(':cool:', 'cool', $txt['default_cool_smiley'], 7, 0),
+						array(':huh:', 'huh', $txt['default_huh_smiley'], 8, 0),
+						array(':rolleyes:', 'rolleyes', $txt['default_roll_eyes_smiley'], 9, 0),
+						array(':tongue:', 'tongue', $txt['default_tongue_smiley'], 10, 0),
+						array(':embarrassed:', 'embarrassed', $txt['default_embarrassed_smiley'], 11, 0),
+						array(':zipper_mouth:', 'lipsrsealed', $txt['default_lips_sealed_smiley'], 12, 0),
+						array(':undecided:', 'undecided', $txt['default_undecided_smiley'], 13, 0),
+						array(':kiss:', 'kiss', $txt['default_kiss_smiley'], 14, 0),
+						array(':cry:', 'cry', $txt['default_cry_smiley'], 15, 0),
+						array(':evil:', 'evil', $txt['default_evil_smiley'], 16, 2),
+						array(':laugh:', 'laugh', $txt['default_laugh_smiley'], 17, 2),
+						array(':rotating_light:', 'police', $txt['default_police_smiley'], 18, 2),
+						array(':innocent:', 'angel', $txt['default_angel_smiley'], 19, 2),
+						array(':thumbsup:', 'thumbsup', $txt['default_thumbup_smiley'], 20, 2),
+						array(':thumbsdown:', 'thumbsdown', $txt['default_thumbdown_smiley'], 21, 2),
+						array(':skull:', 'skull', $txt['default_skull_smiley'], 22, 2),
+						array(':poop:', 'poop', $txt['default_poop_smiley'], 23, 2),
+						array(':sweat:', 'sweat', $txt['default_sweat_smiley'], 24, 2),
+						array(':heart_eyes:', 'heart', $txt['default_heart_smiley'], 25, 2),
+						array(':grimacing:', 'grimacing', $txt['default_grimace_smiley'], 26, 2),
+						array(':nerd:', 'nerd', $txt['default_nerd_smiley'], 27, 2),
+						array(':head_bandage:', 'clumsy', $txt['default_clumsy_smiley'], 28, 2),
+						array(':clown:', 'clown', $txt['default_clown_smiley'], 29, 2),
+						array(':partying_face', 'party', $txt['default_party_smiley'], 30, 2),
+						array(':zany_face:', 'zany', $txt['default_wild_smiley'], 31, 2),
+						array(':shushing_face:', 'shh', $txt['default_shh_smiley'], 32, 2),
+						array(':face_vomiting:', 'vomit', $txt['default_vomit_smiley'], 33, 2),
+						array(':)', 'smiley', $txt['default_smiley_smiley'], 34, 1),
+						array(';)', 'wink', $txt['default_wink_smiley'], 35, 1),
+						array(':D', 'cheesy', $txt['default_cheesy_smiley'], 36, 1),
+						array(';D', 'grin', $txt['default_grin_smiley'], 37, 1),
+						array('>:(', 'angry', $txt['default_angry_smiley'], 38, 1),
+						array(':(', 'sad', $txt['default_sad_smiley'], 39, 1),
+						array(':o', 'shocked', $txt['default_shocked_smiley'], 40, 1),
+						array('8)', 'cool', $txt['default_cool_smiley'], 41, 1),
+						array('???', 'huh', $txt['default_huh_smiley'], 42, 1),
+						array('::)', 'rolleyes', $txt['default_roll_eyes_smiley'], 43, 1),
+						array(':P', 'tongue', $txt['default_tongue_smiley'], 44, 1),
+						array(':-[', 'embarrassed', $txt['default_embarrassed_smiley'], 45, 1),
+						array(':-X', 'lipsrsealed', $txt['default_lips_sealed_smiley'], 46, 1),
+						array(':-\\', 'undecided', $txt['default_undecided_smiley'], 47, 1),
+						array(':-*', 'kiss', $txt['default_kiss_smiley'], 48, 1),
+						array(":'(", 'cry', $txt['default_cry_smiley'], 49, 1),
+						array('>:D', 'evil', $txt['default_evil_smiley'], 50, 1),
+						array(':))', 'laugh', $txt['default_laugh_smiley'], 51, 1),
+						array('C:-)', 'police', $txt['default_police_smiley'], 52, 1),
+						array('O:)', 'angel', $txt['default_angel_smiley'], 53, 1),
+						array(':troll:', 'troll', $txt['default_troll_smiley'], 54, 1),
+						array(':elk:', 'elk', $txt['default_elk_smiley'], 55, 1)
 					);
 					$codes = array();
 					$inserts = array();
@@ -643,12 +803,24 @@ class UpgradeInstructions_upgrade_2_0
 					{
 						$codes[$row['code']] = $row['code'];
 					}
+					$this->db->free_result($request);
 
-					// Add any that are missing; to minimize admin trauma, they are added to the popup, unordered
+					// Normalise the 2.0 ordering/hidden values on existing rows and add
+					// any that are missing.
 					foreach ($emojiSmile as $entry)
 					{
 						if (isset($codes[$entry[0]]))
 						{
+							$this->db->query('', '
+								UPDATE {db_prefix}smileys
+								SET smiley_order = {int:smiley_order}, hidden = {int:hidden}
+								WHERE code = {string:code}',
+								array(
+									'smiley_order' => $entry[3],
+									'hidden' => $entry[4],
+									'code' => $entry[0],
+								)
+							);
 							continue;
 						}
 
@@ -669,7 +841,10 @@ class UpgradeInstructions_upgrade_2_0
 			array(
 				'debug_title' => 'Drop user smiley set column ...',
 				'function' => function () {
-					$this->table->remove_column('{db_prefix}members', 'smiley_set');
+					if ($this->table->column_exists('{db_prefix}members', 'smiley_set') !== false)
+					{
+						$this->table->remove_column('{db_prefix}members', 'smiley_set');
+					}
 				}
 			)
 		);
@@ -704,6 +879,20 @@ class UpgradeInstructions_upgrade_2_0
 							array('id_theme', 'id_member', 'variable')
 						);
 					}
+				}
+			),
+			array(
+				'debug_title' => 'Adding new 2.0 default theme settings...',
+				'function' => function () {
+					$this->db->insert('ignore',
+						'{db_prefix}themes',
+						array('id_theme' => 'int', 'id_member' => 'int', 'variable' => 'string', 'value' => 'string'),
+						array(
+							array(1, 0, 'show_keyinfo_above', '1'),
+							array(1, -1, 'display_quick_topic', '2'),
+						),
+						array('id_theme', 'id_member', 'variable')
+					);
 				}
 			),
 			array(
@@ -901,20 +1090,25 @@ class UpgradeInstructions_upgrade_2_0
 				'function' => static function () {
 					global $modSettings;
 
-					// custom_avatar_enabled => avatar_upload_enabled
-					if (!empty($modSettings['custom_avatar_enabled']))
+					// custom_avatar_enabled controlled storage, not whether uploads were
+					// allowed.  2.0 uses avatar_upload_enabled for that; keep 1.1's value.
+					if (!isset($modSettings['avatar_upload_enabled']))
 					{
-						updateSettings(array(
-							'avatar_upload_enabled' => '1',
-						));
-						removeSettings(
-							array('custom_avatar_enabled')
-						);
+						updateSettings(array('avatar_upload_enabled' => '1'));
 					}
-
-					removeSettings(
-						array('visual_verification_type', 'visual_verification_num_chars')
-					);
+					
+					// Settings that no longer exist in 2.0.
+					removeSettings(array(
+						'detailed-version.js',
+						'enableVBStyleLogin',
+						'cal_maxyear',
+						'theme_default',
+						'attachment_thumb_png',
+						'enable_unwatch',
+						'custom_avatar_enabled', 
+						'visual_verification_type',
+						'visual_verification_num_chars',
+					));
 
 					updateSettings(array(
 						'pwa_small_icon' => '{BOARDDIR}/themes/default/images/logos/icon_pwa_small.png',
@@ -923,6 +1117,92 @@ class UpgradeInstructions_upgrade_2_0
 						'url_format' => 'standard',
 						'emoji_selection' => 'no-emoji',
 					));
+				}
+			)
+		);
+	}
+
+	public function add_new_settings_title()
+	{
+		return 'Adding new 2.0 settings...';
+	}
+
+	public function add_new_settings()
+	{
+		return array(
+			array(
+				'debug_title' => 'Seeding settings that did not exist in 1.1...',
+				'function' => static function () {
+					global $modSettings;
+
+					$new_settings = array(
+						'likeWaitTime' => '1',
+						'likeWaitCount' => '10',
+						'modules_boardindex' => '',
+						'modules_profile' => '',
+						'modules_admin' => '',
+						'modules_messageindex' => '',
+						'automanage_attachments' => '2',
+						'attachment_webp_enable' => '1',
+						'attachment_image_resize_enabled' => '1',
+						'attachment_image_resize_width' => '2048',
+						'attachment_image_resize_height' => '2048',
+						'attachment_autorotate' => '1',
+						'attachment_inline_enabled' => '1',
+						'removeNestedQuotes' => '1',
+						'heightBeforeShowMore' => '155',
+						'enablePostMarkdown' => '1',
+						'enableCodePrettify' => '1',
+						'enableVideoEmbeding' => '1',
+						'video_embed_limit' => '5',
+						'signature_max_lines' => '6',
+						'signature_max_font_size' => '16',
+						'signature_repetition_guests' => '2',
+						'show_DisplayNameOnRegistration' => '1',
+						'displayMemberNames' => '1',
+						'show_user_images' => '1',
+						'metadata_enabled' => '1',
+						'pm_posts_verification' => '1',
+						'max_pm_recipients' => '10',
+						'pm_posts_per_hour' => '6',
+						'pwa_desktop_screenshot' => '{BOARDDIR}/themes/default/images/logos/screenshot_desktop.png',
+						'pwa_mobile_screenshot' => '{BOARDDIR}/themes/default/images/logos/screenshot_mobile.png',
+						'favicon_icon' => '{BOARDDIR}/favicon.ico',
+						'usernotif_favicon_enable' => '1',
+						'loginHistoryDays' => '30',
+						'maillist_key_active' => '21',
+						'maillist_leftover_remove' => 'To: |Re: |Sent: |Subject: |Date: |From:',
+						'maillist_newtopic_needsapproval' => '1',
+						'maillist_short_line' => '33',
+						'maillist_sig_keys' => 'best|regard|thank',
+						'pbe_no_mod_notices' => '1',
+						'show_spider_online' => '0',
+						'drafts_autosave_frequency' => '30',
+						'drafts_keep_days' => '90',
+					);
+
+					// Only seed settings that are missing, never overwrite a customized value.
+					$to_add = array();
+					foreach ($new_settings as $setting => $value)
+					{
+						if (!isset($modSettings[$setting]))
+						{
+							$to_add[$setting] = $value;
+						}
+					}
+
+					if (!empty($to_add))
+					{
+						updateSettings($to_add);
+					}
+
+					// Likes became a core feature toggle in 2.0.
+					if (!empty($modSettings['likes_enabled']))
+					{
+						$admin_features = empty($modSettings['admin_features']) ? array() : explode(',', $modSettings['admin_features']);
+						$admin_features = array_filter(array_unique(array_merge($admin_features, array('l'))));
+						updateSettings(array('admin_features' => implode(',', $admin_features)));
+					}
 				}
 			)
 		);
@@ -964,6 +1244,8 @@ class UpgradeInstructions_upgrade_2_0
 			array(
 				'debug_title' => 'Changing combine and minimize to minimize only...',
 				'function' => static function () {
+					global $modSettings;
+
 					// If they are using the option, change it to use minimize only
 					if (!empty($modSettings['combine_css_js']))
 					{
@@ -994,7 +1276,32 @@ class UpgradeInstructions_upgrade_2_0
 				'function' => function () {
 					$this->db->query('',
 						'DELETE FROM {db_prefix}board_permissions
-						WHERE permission="send_topic"'
+						WHERE permission = {string:permission}',
+						array(
+							'permission' => 'send_topic',
+						)
+					);
+				}
+			)
+		);
+	}
+
+	public function add_global_moderator_permissions_title()
+	{
+		return 'Adding 2.0 permissions for global moderators...';
+	}
+
+	public function add_global_moderator_permissions()
+	{
+		return array(
+			array(
+				'debug_title' => 'Adding profile_set_avatar for global moderators...',
+				'function' => function () {
+					$this->db->insert('ignore',
+						'{db_prefix}permissions',
+						array('id_group' => 'int', 'permission' => 'string'),
+						array(array(2, 'profile_set_avatar')),
+						array('id_group', 'permission')
 					);
 				}
 			)
@@ -1480,6 +1787,129 @@ class UpgradeInstructions_upgrade_2_0
 							array('title' => 'string', 'event_date' => 'date'),
 							$inserts,
 							array('id_holiday')
+						);
+					}
+				}
+			)
+		);
+	}
+
+	public function refresh_spiders_title()
+	{
+		return 'Refreshing spider/user-agent list...';
+	}
+
+	public function refresh_spiders()
+	{
+		return array(
+			array(
+				'debug_title' => 'Adding and updating 2.0 spider user agents...',
+				'function' => function () {
+					$spiders = array(
+						array('Amazon', 'Amazonbot'),
+						array('Anthropic-AI', 'anthropic-ai'),
+						array('Anthropic-AI (Bot)', 'ClaudeBot'),
+						array('Anthropic-AI (Claude)', 'claude-Web'),
+						array('Apple', 'Applebot'),
+						array('Baidu', 'Baiduspider'),
+						array('Bing', 'bingbot'),
+						array('Bing (Preview)', 'BingPreview'),
+						array('CCBot', 'CCBot'),
+						array('Diffbot', 'Diffbot'),
+						array('DoCoMo', 'DoCoMo'),
+						array('DuckDuckGo', 'duckduckgo'),
+						array('DuckDuckGo (Assist)', 'DuckAssistBot'),
+						array('Ecosia', 'Ecosia'),
+						array('Exabot', 'Exabot'),
+						array('Google', 'Googlebot'),
+						array('Google (AdSense)', 'Mediapartners-Google'),
+						array('Google (Adwords)', 'AdsBot-Google'),
+						array('Google (Bard)', 'Google-Extended'),
+						array('Google (Image)', 'Googlebot-Image'),
+						array('Google (ImageProxy)', 'GoogleImageProxy'),
+						array('Google (Mobile)', 'Googlebot-Mobile'),
+						array('Google (News)', 'Googlebot-News'),
+						array('Google (Video)', 'Googlebot-Video'),
+						array('Gravityscan', 'Gravityscan'),
+						array('InternetArchive', 'ia_archiver'),
+						array('Jakarta', 'Jakarta Commons'),
+						array('Kraken', 'Kraken'),
+						array('LinkedIn', 'LinkedInBot'),
+						array('MegaIndex', 'MegaIndex.ru'),
+						array('Meta/Facebook', 'FacebookBot'),
+						array('Meta/Facebook', 'meta-externalagent'),
+						array('Meta/Facebook (Hit)', 'facebookexternalhit'),
+						array('MSN', 'msnbot'),
+						array('MSN (Mobile)', 'MSNBOT_Mobile'),
+						array('Omgili', 'Omgili'),
+						array('Open-AI (Bot)', 'GPTBot'),
+						array('Open-AI (SearchBot)', 'OAI-SearchBot'),
+						array('Open-AI (User)', 'ChatGPT-User'),
+						array('Perplexity (User)', 'Perplexity-User'),
+						array('PerplexityBot (Bot)', 'PerplexityBot'),
+						array('Slack', 'Slackbot'),
+						array('Sogou', 'Sogou'),
+						array('Teoma', 'teoma'),
+						array('Tik-Tok', 'Bytespider'),
+						array('Timpi', 'TimpiBot'),
+						array('Twitter', 'TwitterBot'),
+						array('Yahoo!', 'slurp'),
+						array('Yahoo! (Blogs)', 'Yahoo-Blogs'),
+						array('Yahoo! (Feeds)', 'YahooFeedSeeker'),
+						array('Yahoo! (Image)', 'Yahoo-MMCrawler'),
+						array('Yahoo! (Mobile)', 'YahooSeeker/M1A1-R2D2'),
+						array('Yandex', 'YandexBot'),
+						array('Yandex (Blogs)', 'YandexBlogs'),
+						array('Yandex (Images)', 'YandexImages'),
+						array('Yandex (Media)', 'YandexMedia'),
+						array('Yandex (Video)', 'YandexVideo'),
+					);
+
+					$existing = array();
+					$request = $this->db->query('', '
+						SELECT
+							id_spider, spider_name, user_agent
+						FROM {db_prefix}spiders',
+						array()
+					);
+					while ($row = $this->db->fetch_assoc($request))
+					{
+						$existing[strtolower($row['user_agent'])] = $row;
+					}
+					$this->db->free_result($request);
+
+					$inserts = array();
+					foreach ($spiders as $spider)
+					{
+						$key = strtolower($spider[1]);
+						if (isset($existing[$key]))
+						{
+							if ($existing[$key]['spider_name'] !== $spider[0])
+							{
+								$this->db->query('', '
+									UPDATE {db_prefix}spiders
+									SET spider_name = {string:spider_name}
+									WHERE id_spider = {int:id_spider}',
+									array(
+										'spider_name' => $spider[0],
+										'id_spider' => $existing[$key]['id_spider'],
+									)
+								);
+							}
+						}
+						else
+						{
+							$inserts[] = array($spider[0], $spider[1], '');
+						}
+					}
+
+					if (!empty($inserts))
+					{
+						$this->db->insert('ignore',
+							'{db_prefix}spiders',
+							array('spider_name' => 'string', 'user_agent' => 'string', 'ip_info' => 'string'),
+							$inserts,
+							array('id_spider')
 						);
 					}
 				}
