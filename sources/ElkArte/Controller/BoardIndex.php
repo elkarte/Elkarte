@@ -22,6 +22,7 @@ use ElkArte\BoardsList;
 use ElkArte\Cache\Cache;
 use ElkArte\Exceptions\Exception;
 use ElkArte\FrontpageInterface;
+use ElkArte\Http\Headers;
 use ElkArte\Languages\Txt;
 
 /**
@@ -109,6 +110,9 @@ class BoardIndex extends AbstractController implements FrontpageInterface
 	public function action_boardindex(): void
 	{
 		global $txt, $modSettings, $context, $settings;
+
+		// The board index shows unread/new indicators, so make sure it is not restored from the browser's back-forward cache.
+		Headers::instance()->header('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 		theme()->getTemplates()->load('BoardIndex');
 

@@ -13,6 +13,7 @@ use ElkArte\Hooks;
 use ElkArte\Http\Headers;
 use ElkArte\Languages\Txt;
 use ElkArte\Request;
+use ElkArte\SiteDispatcher;
 use ElkArte\Themes\Templates;
 use ElkArte\Themes\Theme;
 use ElkArte\User;
@@ -404,6 +405,209 @@ class AuthSessionTest extends ElkArteCommonSetupTest
 		$status->setAccessible(true);
 		$this->assertSame(403, $status->getValue($headers));
 	}
+
+	public static function keepaliveAccessModes(): array
+	{
+		return ['guest access disabled' => [0, false], 'maintenance enabled' => [1, true]];
+	}
+
+	/** @dataProvider keepaliveAccessModes */
+	public function testKeepaliveDispatchPreservesReturnUrls(int $maintenanceMode, bool $allowGuests): void
+	{
+		global $maintenance, $modSettings;
+
+		$maintenance = $maintenanceMode;
+		$modSettings['allow_guestAccess'] = $allowGuests;
+		$_GET = ['action' => 'auth', 'sa' => 'keepalive'];
+		$_SERVER['HTTP_SEC_FETCH_DEST'] = 'image';
+		$_SERVER['HTTP_ACCEPT'] = 'text/html, image/*';
+		$returnUrls = ['old_url' => 'http://forum.example/index.php?board=1.0', 'login_url' => 'http://forum.example/index.php?topic=2.0'];
+		$_SESSION += $returnUrls;
+
+		$headers = $this->getMockBuilder(Headers::class)->disableOriginalConstructor()->onlyMethods(['sendHeaders'])->getMock();
+		$headers->expects($this->once())->method('sendHeaders')->willThrowException(new \RuntimeException('KEEPALIVE_IMAGE'));
+		$property = new \ReflectionProperty(Headers::class, 'instance');
+		$property->setValue(null, $headers);
+
+		$dispatcher = new SiteDispatcher(HttpReq::instance());
+		$this->assertFalse($dispatcher->needSecurity());
+		try
+		{
+			$dispatcher->dispatch();
+			$this->fail('The keepalive response was not sent.');
+		}
+		catch (\RuntimeException $exception)
+		{
+			$this->assertSame('KEEPALIVE_IMAGE', $exception->getMessage());
+		}
+
+		$this->assertSame('image/gif', $headers->getContentType());
+		$this->assertStringContainsString('no-store', $headers->getHeaders()['Cache-Control']);
+		$this->assertSame($returnUrls, array_intersect_key($_SESSION, $returnUrls));
+	}
+
+	public function testKeepaliveRouteCanBeRemappedToAnActionThatNeedsSecurity(): void
+	{
+		global $maintenance, $modSettings;
+
+		$maintenance = 0;
+		$modSettings['allow_guestAccess'] = true;
+		$_GET = ['action' => 'auth', 'sa' => 'keepalive'];
+		add_integration_function('integrate_actions', self::class . '::remapAuthAction', '', false);
+
+		$dispatcher = new SiteDispatcher(HttpReq::instance());
+		$this->assertTrue($dispatcher->needSecurity());
+		$this->assertTrue($dispatcher->needTheme());
+	}
+
+	public static function remapAuthAction(array &$actions): void
+	{
+		$actions['auth'] = [Auth::class, 'action_login'];
+	}
+
+	public static function navigationHeaders(): array
+	{
+		return [
+			['document', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'],
+			['', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'],
+		];
+	}
+
+	/**
+	 * Navigating to the keepalive URL must land on the forum, not on a blank page
+	 * holding a 1x1 GIF.
+	 *
+	 * @dataProvider navigationHeaders
+	 */
+	public function testNavigatingToKeepaliveRedirectsInsteadOfReturningAGif(string $fetchDest, string $accept): void
+	{
+		$headers = $this->getMockBuilder(Headers::class)->disableOriginalConstructor()->onlyMethods(['removeHeader', 'redirect'])->getMock();
+		$headers->method('removeHeader')->willReturnSelf();
+		$headers->expects($this->once())->method('redirect')->with('')
+			->willThrowException(new \RuntimeException('KEEPALIVE_REDIRECT'));
+		$property = new \ReflectionProperty(Headers::class, 'instance');
+		$property->setAccessible(true);
+		$property->setValue(null, $headers);
+
+		unset($_SERVER['HTTP_SEC_FETCH_DEST']);
+		$_SERVER['HTTP_ACCEPT'] = $accept;
+		if ($fetchDest !== '')
+		{
+			$_SERVER['HTTP_SEC_FETCH_DEST'] = $fetchDest;
+		}
+
+		try
+		{
+			$_GET = ['action' => 'auth', 'sa' => 'keepalive'];
+			$this->expectExceptionMessage('KEEPALIVE_REDIRECT');
+			(new SiteDispatcher(HttpReq::instance()))->dispatch();
+		}
+		finally
+		{
+			unset($_SERVER['HTTP_SEC_FETCH_DEST'], $_SERVER['HTTP_ACCEPT']);
+		}
+	}
+
+	public static function returnUrls(): array
+	{
+		return [
+			'standard keepalive' => ['/index.php?action=auth;sa=keepalive;time=1796591914499', false, false, false],
+			'ampersand keepalive' => ['/index.php?action=auth&sa=keepalive', false, false, false],
+			'queryless keepalive' => ['/index.php/action,auth/sa,keepalive.html', false, false, false],
+			'attachment alias' => ['/index.php?action=attachment;topic=42.0', false, false, false],
+			'legacy attachment' => ['/index.php?action=dlattach;topic=42.0', false, false, false],
+			'locale script' => ['/index.php?action=jslocale', false, false, false],
+			'JS option' => ['/index.php?action=jsoption', false, false, false],
+			'calendar export' => ['/index.php?action=calendar;sa=ical', false, false, false],
+			'API first parameter' => ['/index.php?api=html', false, false, false],
+			'API after semicolon' => ['/index.php?topic=42.0;api=json', false, false, false],
+			'API after ampersand' => ['/index.php?topic=42.0&api=xml', false, false, false],
+			'mentions' => ['/index.php?action=mentions', false, true, false],
+			'auth default' => ['/index.php?action=auth', true, false, false],
+			'login submit' => ['/index.php?action=auth;sa=login2', true, false, false],
+			'legacy login' => ['/index.php?action=login2', true, false, false],
+			'ordinary forum action' => ['/index.php?action=unread', true, true, false],
+			'unrelated keepalive' => ['/index.php?action=addon;sa=keepalive', true, true, false],
+			'unrelated ical' => ['/index.php?action=addon;sa=ical', true, true, false],
+			'longer action and API values' => ['/index.php?action=loginHistory;api=htmlPage', true, true, false],
+			'embedded action text' => ['/index.php?topic=42.0;label=action=login#;api=html', true, true, true],
+			'standard board' => ['/index.php?board=1.0', true, true, true],
+			'queryless topic in path' => ['/index.php/topic,42.0.html', true, true, true],
+			'queryless topic in query' => ['/index.php?topic,42.0.html', true, true, true],
+			'semantic topic in path' => ['/t/login-help-42', true, true, true],
+			'semantic board in query' => ['/index.php?b/login-help-42', true, true, true],
+		];
+	}
+
+	/** @dataProvider returnUrls */
+	public function testReturnUrlPolicy(string $path, bool $remember, bool $login, bool $boardOrTopic): void
+	{
+		$previous = 'http://forum.example/index.php?topic=2.0';
+		$url = 'http://forum.example' . $path;
+		$_SESSION['old_url'] = $previous;
+		$_SERVER['REQUEST_URL'] = $url;
+
+		setOldUrl();
+
+		$this->assertSame($remember ? $url : $previous, $_SESSION['old_url']);
+		$this->assertSame($login, validLoginUrl($url));
+		$this->assertSame($boardOrTopic, validLoginUrl($url, true));
+	}
+
+	public function testLoginClearsAStaleKeepaliveDestination(): void
+	{
+		$this->setMember();
+		$_GET['member'] = 1;
+		$_SESSION['login_url'] = 'http://forum.example/index.php/action,auth/sa,keepalive.html';
+
+		$headers = $this->getMockBuilder(Headers::class)->disableOriginalConstructor()->onlyMethods(['redirect'])->getMock();
+		$headers->expects($this->once())->method('redirect')->with('')
+			->willThrowException(new \RuntimeException('LOGIN_REDIRECT'));
+		$property = new \ReflectionProperty(Headers::class, 'instance');
+		$property->setValue(null, $headers);
+
+		$this->expectExceptionMessage('LOGIN_REDIRECT');
+		try
+		{
+			(new Auth(new EventManager()))->action_check();
+		}
+		finally
+		{
+			$this->assertArrayNotHasKey('login_url', $_SESSION);
+		}
+	}
+
+	public function testAddonsCanRemoveBuiltInRulesAndAddLegacyPatterns(): void
+	{
+		add_integration_function('integrate_invalid_old_url', self::class . '::overrideOldUrlRules', '', false);
+		add_integration_function('integrate_validLoginUrl', self::class . '::overrideLoginUrlRules', '', false);
+
+		$keepalive = 'http://forum.example/index.php?action=auth;sa=keepalive';
+		$_SERVER['REQUEST_URL'] = $keepalive;
+		setOldUrl();
+		$this->assertSame($keepalive, $_SESSION['old_url']);
+		$this->assertTrue(validLoginUrl($keepalive));
+		$this->assertTrue(validLoginUrl('http://forum.example/index.php?action=dlattach;topic=42.0;allow=1', true));
+		$this->assertFalse(validLoginUrl('http://forum.example/index.php?topic=42.0', true));
+
+		$custom = 'http://forum.example/index.php?topic=42.0;allow=1;label=addon-block';
+		$_SERVER['REQUEST_URL'] = $custom;
+		setOldUrl();
+		$this->assertSame($keepalive, $_SESSION['old_url']);
+		$this->assertFalse(validLoginUrl($custom));
+	}
+
+	public static function overrideOldUrlRules(array &$rules): void
+	{
+		$rules = [...array_diff($rules, ['sa=keepalive']), 'addon-block'];
+	}
+
+	public static function overrideLoginUrlRules(array &$rules): void
+	{
+		unset($rules['sa=keepalive'], $rules['dlattach']);
+		$rules['addon-block'] = '~[?;&]allow=1(?:[;&]|$)~';
+	}
+
 	public static function stopLogout(): void
 	{
 		throw new \RuntimeException('LOGOUT_VERIFIED');

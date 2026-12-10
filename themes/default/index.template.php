@@ -836,7 +836,7 @@ function template_member_email($member, $text = false)
 		{
 			if ($member !== false && !empty($member['show_email']))
 			{
-				return '<a class="linkbutton" href="mailto:' . $member['email'] . '" rel="nofollow">' . $txt['email'] . '</a>';
+				return '<a class="linkbutton" href="mailto:' . $member['email'] . '" rel="nofollow">' . $txt['email'] . '</a> ( ' . $member['email'] . ' )';
 			}
 
 			return $txt['hidden'];

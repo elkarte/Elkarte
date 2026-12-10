@@ -24,14 +24,18 @@ use ElkArte\User;
  * @param int $id_liker - user_id of the liker/disliker
  * @param mixed $liked_message - message array that is being worked on
  * @param string $direction - + for like - for unlike a previous liked one
+ * @param bool $changed Set to true when the like was really added or removed,
+ *                      false when another request already did it or nothing had to change
  *
- * @return bool
+ * @return bool|string
  * @package Likes
  *
  */
-function likePost($id_liker, $liked_message, $direction)
+function likePost($id_liker, $liked_message, $direction, &$changed = null)
 {
 	global $txt, $modSettings;
+
+	$changed = false;
 
 	// If we have a message, then we have passed all checks ...
 	if (!empty($liked_message))
@@ -42,10 +46,12 @@ function likePost($id_liker, $liked_message, $direction)
 			return $txt['cant_like_yourself'];
 		}
 
-		updateLike($id_liker, $liked_message, $direction);
+		$changed = updateLike($id_liker, $liked_message, $direction);
 
 		return true;
 	}
+	
+	return false;
 }
 
 /**
@@ -230,37 +236,32 @@ function lastLikeOn($id_liker)
  * @param int $id_liker
  * @param int[] $liked_message
  * @param string $direction - options: - or +
+ *
+ * @return bool true when the like was actually added or removed
  * @package Likes
  */
 function updateLike($id_liker, $liked_message, $direction)
 {
 	$db = database();
+	$changed = false;
 
-	// See if they already likeyed this message
-	$request = $db->query('', '
-		SELECT
-			id_member
-		FROM {db_prefix}message_likes
-		WHERE id_member = {int:id_member}
-			AND id_msg = {int:id_msg}
-		LIMIT 1',
-		[
-			'id_member' => $id_liker,
-			'id_msg' => $liked_message['id_msg'],
-		]
-	);
-	$count = $request->num_rows();
-	$request->free_result();
-
-	// Not previously liked, and you want to
-	if ($count === 0 && $direction === '+')
+	// Adding a like
+	if ($direction === '+')
 	{
-		$db->insert('',
+		// The unique key (id_msg, id_member) decides if the like is really added,
+		// so two requests arriving at the same time can not both add it
+		$result = $db->insert('ignore',
 			'{db_prefix}message_likes',
 			['id_member' => 'int', 'id_msg' => 'int', 'id_poster' => 'int', 'like_timestamp' => 'int',],
 			[$id_liker, $liked_message['id_msg'], $liked_message['id_member'], time()],
-			['id_msg', 'id_member', 'id_poster']
+			['id_msg', 'id_member']
 		);
+
+		// Already liked, another request won the race, so there is nothing left to do
+		if ($result->affected_rows() === 0)
+		{
+			return false;
+		}
 
 		// Liking any message in a topic increases the topic's like count
 		increaseTopicLikes($liked_message['id_topic'], $direction);
@@ -269,11 +270,13 @@ function updateLike($id_liker, $liked_message, $direction)
 		require_once(SUBSDIR . '/Members.subs.php');
 		updateMemberData($id_liker, ['likes_given' => '+']);
 		updateMemberData($liked_message['id_member'], ['likes_received' => '+']);
+
+		$changed = true;
 	}
 	// Or you are just being fickle?
-	elseif ($count !== 0 && $direction === '-')
+	elseif ($direction === '-')
 	{
-		$db->query('', '
+		$result = $db->query('', '
 			DELETE FROM {db_prefix}message_likes
 			WHERE id_member = {int:id_member}
 				AND id_msg = {int:id_msg}',
@@ -283,6 +286,13 @@ function updateLike($id_liker, $liked_message, $direction)
 			]
 		);
 
+		// Nothing was removed, another request already removed the like, so the
+		// counts were decreased by it and must not be touched again
+		if ($result->affected_rows() === 0)
+		{
+			return false;
+		}
+
 		// Unliking any message in a topic decreases the topic's like count
 		increaseTopicLikes($liked_message['id_topic'], $direction);
 
@@ -290,6 +300,8 @@ function updateLike($id_liker, $liked_message, $direction)
 		require_once(SUBSDIR . '/Members.subs.php');
 		updateMemberData($id_liker, ['likes_given' => '-']);
 		updateMemberData($liked_message['id_member'], ['likes_received' => '-']);
+
+		$changed = true;
 	}
 
 	// Put it in the log so we can prevent flooding the system with likes
@@ -299,6 +311,8 @@ function updateLike($id_liker, $liked_message, $direction)
 		[$direction, $liked_message['id_msg'], $id_liker, time()],
 		['id_target', 'id_member']
 	);
+
+	return $changed;
 }
 
 /**

@@ -257,9 +257,10 @@ class Errors extends AbstractModel
 	 * Retrieves the debug backtrace as a JSON-encoded string.
 	 * If global debug display is disabled, arguments in the backtrace are ignored.
 	 *
-	 * @return string|false Returns the JSON-encoded backtrace string on success, or false on failure.
+	 * @return string The JSON-encoded backtrace string. Never throws: logging an
+	 *                error must not become an error of its own.
 	 */
-	public function getBacktrace(): string|false
+	public function getBacktrace(): string
 	{
 		if (!isset($GLOBALS['db_show_debug']) || $GLOBALS['db_show_debug'] === false)
 		{
@@ -279,7 +280,124 @@ class Errors extends AbstractModel
 			array_shift($backtrace);
 		}
 
-		return json_encode($backtrace, JSON_THROW_ON_ERROR);
+		// Arguments may contain resources, recursive arrays, objects that cannot
+		// be serialized or invalid UTF-8 (e.g. a SMTP socket), none of which
+		// json_encode() can handle.  Reduce them to something encodable.
+		$backtrace = $this->sanitizeBacktrace($backtrace);
+
+		try
+		{
+			$json = json_encode($backtrace, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+		}
+		catch (\JsonException)
+		{
+			$json = false;
+		}
+
+		// The backtrace column only holds 65534 chars, no point in trying to insert more
+		if ($json === false || strlen($json) > 65534)
+		{
+			// Belt and braces: drop the arguments and keep the useful frame data
+			foreach ($backtrace as $key => $frame)
+			{
+				unset($backtrace[$key]['args'], $backtrace[$key]['object']);
+			}
+
+			$json = json_encode($backtrace, JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR) ?: '[]';
+		}
+
+		return $json;
+	}
+
+	/**
+	 * Replaces any value that json_encode() cannot represent with an encodable stand-in.
+	 *
+	 * @param array $backtrace The debug_backtrace() output
+	 * @return array
+	 */
+	private function sanitizeBacktrace(array $backtrace): array
+	{
+		foreach ($backtrace as $key => $frame)
+		{
+			if (isset($frame['args']) && is_array($frame['args']))
+			{
+				$backtrace[$key]['args'] = $this->sanitizeTraceValue($frame['args']);
+			}
+
+			if (isset($backtrace[$key]['object']))
+			{
+				$backtrace[$key]['object'] = $this->sanitizeTraceValue($backtrace[$key]['object']);
+			}
+		}
+
+		return $backtrace;
+	}
+
+	/**
+	 * Converts a backtrace argument (or any nested value) to something json_encode()
+	 * can handle.
+	 *
+	 * - Objects are reduced to their class name
+	 * - Closed and open resources are reduced to their resource type
+	 * - Nested arrays are walked up to a few levels deep and a limited width
+	 * - Long strings are shortened
+	 *
+	 * @param mixed $value The value to sanitize
+	 * @param int $depth Current recursion depth
+	 * @return mixed An encodable value
+	 */
+	private function sanitizeTraceValue($value, int $depth = 0)
+	{
+		if (is_object($value))
+		{
+			return $value::class;
+		}
+
+		if (is_resource($value))
+		{
+			return '[resource ' . get_resource_type($value) . ']';
+		}
+
+		if (is_array($value))
+		{
+			if ($depth >= 3)
+			{
+				return '[array(' . count($value) . ')]';
+			}
+
+			$result = [];
+			foreach ($value as $key => $item)
+			{
+				// Don't let a huge argument bloat the log entry
+				if (count($result) >= 10)
+				{
+					$result[] = '[...]';
+					break;
+				}
+
+				$result[is_int($key) ? $key : (string) $key] = $this->sanitizeTraceValue($item, $depth + 1);
+			}
+
+			return $result;
+		}
+
+		if (is_float($value) && !is_finite($value))
+		{
+			return (string) $value;
+		}
+
+		if (is_string($value) && strlen($value) > 100)
+		{
+			// Keep the log readable and the JSON under the column size
+			return substr($value, 0, 100) . '...';
+		}
+
+		if (is_scalar($value) || $value === null)
+		{
+			return $value;
+		}
+
+		return '[' . gettype($value) . ']';
 	}
 
 	/**
@@ -290,7 +408,7 @@ class Errors extends AbstractModel
 	 * @param string|bool $error_type
 	 * @param string $file
 	 * @param int $line
-	 * @param string|false $backtrace
+	 * @param string $backtrace
 	 */
 	private function insertLog($query_string, $error_message, $error_type, $file, $line, $backtrace): void
 	{
@@ -304,7 +422,7 @@ class Errors extends AbstractModel
 		$session_value = isset($_SESSION['session_value']) ? (string) $_SESSION['session_value'] : 'no_session_data';
 
 		// Don't log the same error countless times, as we can get in a cycle of depression...
-		$error_info = [$user_id, time(), $user_ip, $query_string, $error_message, $session_value,  $error_type, $file, $line, $backtrace];
+		$error_info = [$user_id, time(), $user_ip, $query_string, $error_message, $session_value, $error_type, $file, $line, $backtrace];
 		if (empty($last_error) || $last_error != $error_info)
 		{
 			// Insert the error into the database.

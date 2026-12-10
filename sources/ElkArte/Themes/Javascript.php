@@ -13,6 +13,7 @@
 namespace ElkArte\Themes;
 
 use ElkArte\Helper\SiteCombiner;
+use ElkArte\Http\Headers;
 
 /**
  * Class Javascript
@@ -94,6 +95,19 @@ class Javascript
 
 		// Load all the JavaScript files
 		$this->templateJavascriptFiles();
+
+		// Pages that must not be served from the back-forward cache (bfcache) still need to
+		// be refreshed, since browsers may restore them even when sent with no-store.
+		$cacheControl = Headers::instance()->getHeaders()['Cache-Control'] ?? '';
+		if (preg_match('~(?:^|,)\s*no-(?:store|cache)\b~i', $cacheControl) === 1)
+		{
+			$this->addInlineJavascript('
+		window.addEventListener("pageshow", function (event) {
+			if (event.persisted) {
+				window.location.reload();
+			}
+		});');
+		}
 
 		// Output any <head> level inline JS
 		$this->template_inline_javascript();

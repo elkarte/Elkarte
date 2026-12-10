@@ -1299,7 +1299,7 @@ function determineAvatar($profile)
 	}
 
 	$avatar_protocol = empty($profile['avatar']) ? '' : strtolower(substr($profile['avatar'], 0, 7));
-	$alt = Util::htmlspecialchars($profile['member_name'] ?? '', ENT_QUOTES, 'UTF-8', false);
+	$alt = Util::htmlspecialchars($profile['real_name'] ?? '', ENT_QUOTES, 'UTF-8', false);
 
 	// Build the gravatar request at once.
 	$gravatar = '//www.gravatar.com/avatar/' .

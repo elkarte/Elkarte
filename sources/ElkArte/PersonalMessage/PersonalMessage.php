@@ -28,6 +28,7 @@ use ElkArte\Exceptions\Exception;
 use ElkArte\Exceptions\PmErrorException;
 use ElkArte\Helper\Util;
 use ElkArte\Helper\ValuesContainer;
+use ElkArte\Http\Headers;
 use ElkArte\Languages\Txt;
 use ElkArte\MembersList;
 use ElkArte\MessagesCallback\BodyParser\Normal;
@@ -399,6 +400,9 @@ class PersonalMessage extends AbstractController
 	public function action_folder(): void
 	{
 		global $txt, $scripturl, $modSettings, $context, $subjects_request, $messages_request, $options;
+
+		// The PM listing shows unread state, so make sure it is not restored from the browser's back-forward cache.
+		Headers::instance()->header('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 		// Changing view?
 		if ($this->_req->isSet('view'))

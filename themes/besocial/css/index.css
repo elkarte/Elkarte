@@ -3515,9 +3515,12 @@ aside.poster, #quickreplybox .poster, #quicktopicbox .poster {
 
 /* Emoji and smiley icons in the post */
 .smiley, .emoji {
-	max-width: 2rem;
-	max-height: 2rem;
+	width: auto;
+	max-width: 6rem;;
+	height: 2rem;
 	vertical-align: bottom;
+	object-fit: contain;
+	object-position: center bottom;
 }
 
 .emoji {

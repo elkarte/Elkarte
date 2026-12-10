@@ -118,4 +118,78 @@ class LikeSubsTest extends TestCase
 		$likescount = messageLikeCount($this->id_topic);
 		$this->assertEquals(0, $likescount);
 	}
+
+	/**
+	 * Liking the same message twice (double click / concurrent request) must
+	 * add a single like and only increase the counters once
+	 */
+	public function testDoubleLikeTopic()
+	{
+		global $modSettings;
+
+		$modSettings['likeAllowSelf'] = 1;
+		$liked_message = basicMessageInfo($this->id_topic, true, true);
+		$likes_given = $this->likesGiven(1);
+
+		$changed = null;
+		$this->assertTrue(likePost(1, $liked_message, '+', $changed));
+		$this->assertTrue($changed);
+
+		// Second call is a no-op, the unique key already holds the like
+		$changed = null;
+		$this->assertTrue(likePost(1, $liked_message, '+', $changed));
+		$this->assertFalse($changed);
+
+		$this->assertEquals(1, messageLikeCount($this->id_topic));
+		$this->assertEquals($likes_given + 1, $this->likesGiven(1));
+	}
+
+	/**
+	 * Unliking the same message twice must only decrease the counters once
+	 */
+	public function testDoubleRemoveLikeTopic()
+	{
+		global $modSettings;
+
+		$modSettings['likeAllowSelf'] = 1;
+		$liked_message = basicMessageInfo($this->id_topic, true, true);
+		likePost(1, $liked_message, '+');
+		$likes_given = $this->likesGiven(1);
+
+		$changed = null;
+		likePost(1, $liked_message, '-', $changed);
+		$this->assertTrue($changed);
+
+		// Second call is a no-op, the like is already gone
+		$changed = null;
+		likePost(1, $liked_message, '-', $changed);
+		$this->assertFalse($changed);
+
+		$this->assertEquals(0, messageLikeCount($this->id_topic));
+		$this->assertEquals($likes_given - 1, $this->likesGiven(1));
+	}
+
+	/**
+	 * Reads the likes_given counter straight from the database
+	 *
+	 * @param int $memberID
+	 *
+	 * @return int
+	 */
+	private function likesGiven($memberID)
+	{
+		$db = database();
+		$request = $db->query('', '
+			SELECT likes_given
+			FROM {db_prefix}members
+			WHERE id_member = {int:id_member}',
+			[
+				'id_member' => $memberID,
+			]
+		);
+		list ($likes_given) = $request->fetch_row();
+		$request->free_result();
+
+		return (int) $likes_given;
+	}
 }

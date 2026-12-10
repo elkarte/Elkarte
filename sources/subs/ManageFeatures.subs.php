@@ -107,7 +107,7 @@ function getProfileField($id_field)
 
 	$field = [];
 
-	// The fully qualified name for rows is here because it's a reserved word in Mariadb 10.2.4+ and quoting would be different for MySQL/Mariadb and PSQL
+	// The fully qualified name for rows is here because it's a reserved word in MariaDB 10.2.4+ and quoting would be different for MySQL/MariaDB and PSQL
 	$db->fetchQuery('
 		SELECT
 			id_field, col_name, field_name, field_desc, field_type, field_length, field_options,
@@ -245,7 +245,7 @@ function updateProfileField($field_data)
 {
 	$db = database();
 
-	// The fully qualified name for rows is here because it's a reserved word in Mariadb 10.2.4+ and quoting would be different for MySQL/Mariadb and PSQL
+	// The fully qualified name for rows is here because it's a reserved word in MariaDB 10.2.4+ and quoting would be different for MySQL/MariaDB and PSQL
 	$db->query('', '
 		UPDATE {db_prefix}custom_fields
 		SET
@@ -511,58 +511,83 @@ function getMentionsModules($enabled_mentions)
 }
 
 /**
- * Loads available frontpage controllers for selection in the look/layout area of the ACP
+ * Loads available FrontPage controllers for selection in the look/layout area of the ACP
  *
  * What it does:
  *
- * - Scans controllerdir and addonsdir for .controller.php files
+ * - Scans the core controller directory and each addon's Controller directory
  * - Checks if found files have a static frontPageOptions method
  *
  * @return array
  */
 function getFrontPageControllers()
 {
-	global $txt;
+	global $txt, $modSettings;
 
 	$classes = [];
 
 	$glob = new GlobIterator(CONTROLLERDIR . '/*.php', FilesystemIterator::SKIP_DOTS);
-	$classes += scanFileSystemForControllers($glob, '\\ElkArte\\Controller\\');
+	$classes = array_merge($classes, scanFileSystemForControllers($glob, '\\ElkArte\\Controller\\'));
 
-	$glob = new GlobIterator(ADDONSDIR . '/*/controllers/*.php', FilesystemIterator::SKIP_DOTS);
-	$classes += scanFileSystemForControllers($glob, '\\ElkArte\\Addon\\');
-
-	$config_vars = [['select', 'front_page', $classes]];
-	array_unshift($config_vars[0][2], $txt['default']);
-
-	foreach (array_keys($classes) as $class_name)
+	// Addons follow PSR-4: Addons\{Addon}\Controller\{Controller}
+	foreach (glob(ADDONSDIR . '/*/Controller', GLOB_ONLYDIR) ?: [] as $controller_dir)
 	{
-		$options = $class_name::frontPageOptions();
-		if (!empty($options))
-		{
-			$config_vars = array_merge($config_vars, $options);
-		}
+		$addon = basename(dirname($controller_dir));
+		$glob = new GlobIterator($controller_dir . '/*.php', FilesystemIterator::SKIP_DOTS);
+		$classes = array_merge($classes, scanFileSystemForControllers($glob, '\\Addons\\' . $addon . '\\Controller\\'));
 	}
 
-	return $config_vars;
+	$front_pages = [];
+	$options = [];
+
+	foreach ($classes as $class_name)
+	{
+		// Let the controller load any language strings it needs and gather its options
+		$front_page_options = $class_name::frontPageOptions();
+		if (!empty($front_page_options))
+		{
+			$options = array_merge($options, $front_page_options);
+		}
+
+		// Core controllers use "<Name>_Controller", addons may use just "<Name>"
+		$class_parts = explode('\\', $class_name);
+		$fileName = end($class_parts);
+		$front_pages[$class_name] = $txt[$fileName . '_Controller'] ?? $txt[$fileName] ?? $fileName;
+	}
+
+	// Keep an already configured controller selectable even if it was not discovered,
+	// so saving the form cannot silently reset a front page provided by an addon.
+	if (!empty($modSettings['front_page'])
+		&& !isset($front_pages[$modSettings['front_page']])
+		&& class_exists($modSettings['front_page'])
+		&& in_array('frontPageHook', get_class_methods($modSettings['front_page'])))
+	{
+		$class_parts = explode('\\', $modSettings['front_page']);
+		$fileName = end($class_parts);
+		$front_pages[$modSettings['front_page']] = $txt[$fileName . '_Controller'] ?? $txt[$fileName] ?? $fileName;
+	}
+
+	$config_vars = [['select', 'front_page', $front_pages]];
+	array_unshift($config_vars[0][2], $txt['default']);
+
+	return array_merge($config_vars, $options);
 }
 
 /**
+ * Find controllers in a directory that can be used as the forum front page
  *
  * @param \GlobIterator $iterator
  * @param string $namespace
  *
- * @return array
+ * @return string[] Fully qualified controller class names
  */
 function scanFileSystemForControllers($iterator, $namespace = '')
 {
-	global $txt;
-
-	$types = [];
+	$controllers = [];
 
 	foreach ($iterator as $file)
 	{
-		$fileName =  $file->getBasename('.php');
+		$fileName = $file->getBasename('.php');
 		$className = $namespace . $fileName;
 
 		if (!class_exists($className))
@@ -572,16 +597,9 @@ function scanFileSystemForControllers($iterator, $namespace = '')
 
 		if (is_subclass_of($className, '\\ElkArte\\AbstractController') && $className::canFrontPage())
 		{
-			// Temporary
-			$txtString = $fileName . '_Controller';
-			if (!isset($txt[$txtString]))
-			{
-				continue;
-			}
-
-			$types[$className] = $txt[$txtString];
+			$controllers[] = $className;
 		}
 	}
 
-	return $types;
+	return $controllers;
 }

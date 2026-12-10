@@ -42,7 +42,25 @@ class Auth extends AbstractController
 	 */
 	public function needSecurity($action = '')
 	{
-		return $action !== 'action_keepalive' && $action !== 'keepalive';
+		return !$this->_isKeepalive($action);
+	}
+
+	/**
+	 * Determine if the current request is a background session keepalive ping.
+	 *
+	 * The dispatcher normally calls action_index and lets Auth select its sub-action.
+	 *
+	 * @param string $action The function name the dispatcher intends to call
+	 */
+	private function _isKeepalive($action): bool
+	{
+		if ($action === 'action_keepalive' || $action === 'keepalive')
+		{
+			return true;
+		}
+
+		$sa = $this->_req->getQuery('sa', 'trim|strval', '');
+		return ($action === 'action_index' || $action === '') && $sa === 'keepalive';
 	}
 
 	/**
@@ -54,6 +72,13 @@ class Auth extends AbstractController
 	 */
 	public function action_index()
 	{
+		// Dispatch the built-in ping directly since it runs without the security framework.
+		if ($this->_isKeepalive('action_index'))
+		{
+			$this->action_keepalive();
+			return;
+		}
+
 		// What can we do? login page!
 		$subActions = [
 			'keepalive' => [$this, 'action_keepalive'],
@@ -383,8 +408,8 @@ class Auth extends AbstractController
 
 			// Invalid code, or a code that was already used (the column is an int, so compare numerically)
 			if (empty($user_setting['otp_secret'])
-				|| !$ga->verifyCode($user_setting['otp_secret'], $otp_token, 2)
-				|| (int) $otp_token === (int) $user_setting['otp_used'])
+				|| (int) $otp_token === (int) $user_setting['otp_used']
+				|| !$ga->verifyCode($user_setting['otp_secret'], $otp_token, 2))
 			{
 				$context['login_errors'] = [$txt['invalid_otptoken']];
 
@@ -406,7 +431,7 @@ class Auth extends AbstractController
 				updateMemberData($user_setting['id_member'], ['otp_used' => (int) $otp_token]);
 			}
 
-			doLogin($user);
+			$this->doLogin($user);
 		}
 
 		return false;
@@ -754,154 +779,82 @@ class Auth extends AbstractController
 	{
 		dieGif();
 	}
-}
 
-/**
- * Check activation status of the current user.
- *
- * What it does:
- *
- * is_activated value key is as follows:
- *  - > 10 Banned with activation status as value - 10
- *  - 5 = Awaiting COPPA consent
- *  - 4 = Awaiting Deletion approval
- *  - 3 = Awaiting Admin approval
- *  - 2 = Awaiting reactivation from email change
- *  - 1 = Approved and active
- *  - 0 = Not active
- *
- * @package Authorization
- */
-function checkActivation()
-{
-	global $context, $txt, $modSettings;
-
-	if (!isset($context['login_errors']))
+	/**
+	 * This function performs the logging in.
+	 *
+	 * What it does:
+	 *  - It sets the cookie, it calls hooks, updates runtime settings for the user.
+	 *
+	 * @param UserSettingsLoader $user
+	 *
+	 * @throws Exception
+	 * @package Authorization
+	 */
+	private function doLogin(UserSettingsLoader $user): never
 	{
-		$context['login_errors'] = [];
-	}
+		global $maintenance, $modSettings, $context;
 
-	// What is the true activation status of this account?
-	$activation_status = User::$settings->getActivationStatus();
+		// Load authentication stuffs.
+		require_once(SUBSDIR . '/Auth.subs.php');
 
-	// Check if the account is activated - COPPA first...
-	if ($activation_status === 5)
-	{
-		$context['login_errors'][] = $txt['coppa_no_concent'] . ' <a href="' . getUrl('action', ['action' => 'register', 'sa' => 'coppa', 'member' => User::$settings['id_member']]) . '">' . $txt['coppa_need_more_details'] . '</a>';
+		User::reloadByUser($user, true);
 
-		return false;
-	}
+		// Call login integration functions.
+		call_integration_hook('integrate_login', [User::$settings['member_name'], $modSettings['cookieTime']]);
 
-	// Awaiting approval still?
-	if ($activation_status === 3)
-	{
-		throw new Exception('still_awaiting_approval', 'user');
-	}
+		// Bam!  Cookie set.  A session too, just in case.
+		setLoginCookie(60 * $modSettings['cookieTime'], User::$settings['id_member'], hash('sha256', (User::$settings['passwd'] . User::$settings['password_salt'])));
 
-	if ($activation_status === 4)
-	{
-		if (isset($_REQUEST['undelete']))
+		// Reset the login threshold.
+		if (isset($_SESSION['failed_login']))
 		{
-			require_once(SUBSDIR . '/Members.subs.php');
-			updateMemberData(User::$settings['id_member'], ['is_activated' => 1]);
-			updateSettings(['unapprovedMembers' => ($modSettings['unapprovedMembers'] > 0 ? $modSettings['unapprovedMembers'] - 1 : 0)]);
+			unset($_SESSION['failed_login']);
+		}
+
+		// Are you banned?
+		is_not_banned(true);
+
+		// Don't stick to the language or theme after this point.
+		unset($_SESSION['language'], $_SESSION['theme']);
+
+		// We want to know if this is the first login
+		if (User::$info->isFirstLogin())
+		{
+			$_SESSION['first_login'] = true;
 		}
 		else
 		{
-			$context['login_errors'][] = $txt['awaiting_delete_account'];
-			$context['login_show_undelete'] = true;
-
-			return false;
+			unset($_SESSION['first_login']);
 		}
-	}
-	// Awaiting deletion, changed their mind?
-	// Standard activation?
-	elseif ($activation_status !== 1)
-	{
-		Errors::instance()->log_error($txt['activate_not_completed1'] . ' - <span class="remove">' . User::$settings['member_name'] . '</span>', false);
 
-		$context['login_errors'][] = $txt['activate_not_completed1'] . ' <a class="linkbutton" href="' . getUrl('action', ['action' => 'register', 'sa' => 'activate', 'resend', 'u' => User::$settings['id_member']]) . '">' . $txt['activate_not_completed2'] . '</a>';
+		// You're one of us: need to know all about you now, IP, stuff.
+		$req = Request::instance();
 
-		return false;
-	}
+		// You've logged in, haven't you?
+		require_once(SUBSDIR . '/Members.subs.php');
+		updateMemberData(User::$info->id, ['last_login' => time(), 'member_ip' => User::$info->ip, 'member_ip2' => $req->ban_ip()]);
 
-	return true;
-}
+		// Get rid of the online entry for that old guest...
+		require_once(SUBSDIR . '/Logging.subs.php');
+		deleteOnline('ip' . User::$info->ip);
+		$_SESSION['log_time'] = 0;
 
-/**
- * This function performs the logging in.
- *
- * What it does:
- *  - It sets the cookie, it calls hooks, updates runtime settings for the user.
- *
- * @param UserSettingsLoader $user
- *
- * @throws Exception
- * @package Authorization
- */
-function doLogin(UserSettingsLoader $user)
-{
-	global $maintenance, $modSettings, $context;
+		// Log this entry only if we have it enabled.
+		if (!empty($modSettings['loginHistoryDays']))
+		{
+			logLoginHistory(User::$info->id, User::$info->ip, User::$info->ip2);
+		}
 
-	// Load authentication stuffs.
-	require_once(SUBSDIR . '/Auth.subs.php');
-
-	User::reloadByUser($user, true);
-
-	// Call login integration functions.
-	call_integration_hook('integrate_login', [User::$settings['member_name'], $modSettings['cookieTime']]);
-
-	// Bam!  Cookie set.  A session too, just in case.
-	setLoginCookie(60 * $modSettings['cookieTime'], User::$settings['id_member'], hash('sha256', (User::$settings['passwd'] . User::$settings['password_salt'])));
-
-	// Reset the login threshold.
-	if (isset($_SESSION['failed_login']))
-	{
-		unset($_SESSION['failed_login']);
-	}
-
-	// Are you banned?
-	is_not_banned(true);
-
-	// Don't stick to the language or theme after this point.
-	unset($_SESSION['language'], $_SESSION['theme']);
-
-	// We want to know if this is the first login
-	if (User::$info->isFirstLogin())
-	{
-		$_SESSION['first_login'] = true;
-	}
-	else
-	{
-		unset($_SESSION['first_login']);
-	}
-
-	// You're one of us: need to know all about you now, IP, stuff.
-	$req = Request::instance();
-
-	// You've logged in, haven't you?
-	require_once(SUBSDIR . '/Members.subs.php');
-	updateMemberData(User::$info->id, ['last_login' => time(), 'member_ip' => User::$info->ip, 'member_ip2' => $req->ban_ip()]);
-
-	// Get rid of the online entry for that old guest...
-	require_once(SUBSDIR . '/Logging.subs.php');
-	deleteOnline('ip' . User::$info->ip);
-	$_SESSION['log_time'] = 0;
-
-	// Log this entry only if we have it enabled.
-	if (!empty($modSettings['loginHistoryDays']))
-	{
-		logLoginHistory(User::$info->id, User::$info->ip, User::$info->ip2);
-	}
-
-	// Just log you back out if it's in maintenance mode, and you AREN'T an admin.
-	if (empty($maintenance) || allowedTo('admin_forum'))
-	{
-		redirectexit('action=auth;sa=check;member=' . User::$info->id);
-	}
-	else
-	{
-		redirectexit('action=auth;sa=logout;' . $context['session_var'] . '=' . $context['session_id']);
+		// Just log you back out if it's in maintenance mode, and you AREN'T an admin.
+		if (empty($maintenance) || allowedTo('admin_forum'))
+		{
+			redirectexit('action=auth;sa=check;member=' . User::$info->id);
+		}
+		else
+		{
+			redirectexit('action=auth;sa=logout;' . $context['session_var'] . '=' . $context['session_id']);
+		}
 	}
 }
 

@@ -397,7 +397,7 @@ class SearchHelpers
 	}
 
 	/**
-	 * Returns the default list of filler phrases, including any modifications
+	 * Returns the default list of filler phrases, including modifications
 	 * made via the `integrate_search_filler_phrases` hook.
 	 *
 	 * @return array
@@ -526,7 +526,10 @@ class SearchHelpers
 	}
 
 	/**
-	 * Extracts keywords and phrases intended for inclusion (useful for highlighting or term listing).
+	 * Extracts keywords and phrases intended for inclusion (useful for term listing).
+	 *
+	 * Note: negated terms are returned too. Use extractHighlightTerms() when the
+	 * terms are needed for highlighting search results.
 	 *
 	 * @param string $naturalQuery
 	 * @param array|null $fillerPhrases Optional filler phrases to filter
@@ -570,6 +573,147 @@ class SearchHelpers
 		}
 
 		return $keywords;
+	}
+
+	/**
+	 * Extracts the words and phrases that should be highlighted in search results.
+	 *
+	 * Works on a query in the normalised extended/boolean syntax produced by
+	 * textToSearchQuery() (e.g. `orwell "animal farm" !movie`), and returns only
+	 * the positive terms. Negated words, negated phrases and anything inside a
+	 * negated group are left out so that excluded results are never highlighted.
+	 *
+	 * @param string $query A query in the normalised extended syntax
+	 *
+	 * @return string[] Included words and phrases, in the order they appear
+	 */
+	public static function extractHighlightTerms(string $query): array
+	{
+		$tokens = self::tokenizeSearchQuery($query);
+		if (empty($tokens))
+		{
+			return [];
+		}
+
+		$terms = [];
+
+		// Track whether the current group is negated. 
+		$negated = false;
+		$stack = [];
+		$negateNext = false;
+
+		foreach ($tokens as $token)
+		{
+			if ($token['type'] === 'operator')
+			{
+				switch ($token['value'])
+				{
+					case '!':
+						$negateNext = true;
+						break;
+					case '(':
+						$stack[] = $negated;
+						if ($negateNext)
+						{
+							$negated = !$negated;
+						}
+						$negateNext = false;
+						break;
+					case ')':
+						$negated = $stack === [] ? false : array_pop($stack);
+						$negateNext = false;
+						break;
+					default:
+						// | and & do not negate anything
+						$negateNext = false;
+						break;
+				}
+
+				continue;
+			}
+
+			$exclude = $negateNext ? !$negated : $negated;
+			if (!$exclude)
+			{
+				$terms[] = $token['value'];
+			}
+
+			$negateNext = false;
+		}
+
+		return array_values(array_unique($terms));
+	}
+
+	/**
+	 * Splits a normalised search query into words, phrases and operators.
+	 *
+	 * Quoted phrases are kept together as a single token, whitespace is dropped,
+	 * and the boolean characters ( ) | & ! are returned as operators.
+	 *
+	 * @param string $query
+	 *
+	 * @return array[] Each token as ['type' => 'word'|'phrase'|'operator', 'value' => string]
+	 */
+	private static function tokenizeSearchQuery(string $query): array
+	{
+		$tokens = [];
+		$word = '';
+		$length = strlen($query);
+
+		for ($i = 0; $i < $length; $i++)
+		{
+			$char = $query[$i];
+
+			if ($char === '"')
+			{
+				if ($word !== '')
+				{
+					$tokens[] = ['type' => 'word', 'value' => $word];
+					$word = '';
+				}
+
+				$end = strpos($query, '"', $i + 1);
+				if ($end === false)
+				{
+					$end = $length;
+				}
+
+				$phrase = trim(substr($query, $i + 1, $end - $i - 1));
+				if ($phrase !== '')
+				{
+					$tokens[] = ['type' => 'phrase', 'value' => $phrase];
+				}
+
+				$i = $end;
+				continue;
+			}
+
+			$isWhitespace = $char === ' ' || $char === "\t" || $char === "\n" || $char === "\r";
+			if ($isWhitespace || $char === '(' || $char === ')' || $char === '|' || $char === '&' || $char === '!')
+			{
+				if ($word !== '')
+				{
+					$tokens[] = ['type' => 'word', 'value' => $word];
+					$word = '';
+				}
+
+				if (!$isWhitespace)
+				{
+					$tokens[] = ['type' => 'operator', 'value' => $char];
+				}
+
+				continue;
+			}
+
+			$word .= $char;
+		}
+
+		if ($word !== '')
+		{
+			$tokens[] = ['type' => 'word', 'value' => $word];
+		}
+
+		return $tokens;
 	}
 }
 

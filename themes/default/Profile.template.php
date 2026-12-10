@@ -79,7 +79,7 @@ function template_showDrafts()
 	if (empty($context['drafts']))
 	{
 		echo '
-			<div class="information centertext">
+			<div class="infobox">
 				', $txt['draft_none'], '
 			</div>';
 	}

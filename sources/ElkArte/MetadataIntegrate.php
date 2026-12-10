@@ -14,6 +14,7 @@
 namespace ElkArte;
 
 use ElkArte\Helper\Util;
+use ElkArte\Http\UrlValidator;
 
 /**
  * Class \ElkArte\MetadataIntegrate
@@ -30,6 +31,9 @@ class MetadataIntegrate
 
 	/** @var array ila data from AttachmentsDisplay Controller */
 	public $ila;
+
+	/** @var array|null cached logo data */
+	private ?array $logo = null;
 
 	/**
 	 * Register Metadata hooks to the system.
@@ -165,9 +169,6 @@ class MetadataIntegrate
 	{
 		global $context, $boardurl, $mbname, $settings;
 
-		// Snag us a site logo
-		$logo = $this->getLogo();
-
 		$slogan = empty($settings['site_slogan']) ? un_htmlspecialchars($mbname) : $settings['site_slogan'];
 
 		// The sites organizational card
@@ -175,51 +176,113 @@ class MetadataIntegrate
 			'@context' => 'https://schema.org',
 			'@type' => 'Organization',
 			'url' => empty($context['canonical_url']) ? $boardurl : $context['canonical_url'],
-			'logo' => [
-				'@type' => 'ImageObject',
-				'url' => $logo[2],
-				'width' => $logo[0],
-				'height' => $logo[1],
-			],
+			'logo' => $this->getLogo(),
 			'name' => un_htmlspecialchars($context['forum_name']),
 			'slogan' => $slogan,
 		];
 	}
 
 	/**
-	 * Function to return the sites logo url
-	 *
-	 * @return array width, height, and HTML safe logo url
+	 * Build the site logo metadata without fetching an image over HTTP.
 	 */
 	private function getLogo(): array
 	{
 		global $context, $boardurl;
-		static $logoCache = null;
 
-		// Return cached result if available
-		if ($logoCache !== null)
+		if ($this->logo !== null)
 		{
-			return $logoCache;
+			return $this->logo;
+		}
+		
+		$baseUrl = rtrim($boardurl, '/') . '/';
+		$fallback = $baseUrl . 'themes/default/images/logos/mobile.png';
+		$headerLogo = un_htmlspecialchars($context['header_logo_url_html_safe'] ?? '');
+		$url = $headerLogo === '' ? '' : UrlValidator::buildAbsoluteUrl($baseUrl, $headerLogo);
+		if ($url === '')
+		{
+			$url = $fallback;
 		}
 
-		// Set in ThemeLoader
-		if (!empty($context['header_logo_url_html_safe']))
+		// Encode characters that are invalid in URLs before embedding the URL in JSON-LD.
+		$url = strtr($url, [' ' => '%20', '"' => '%22', '<' => '%3C', '>' => '%3E']);
+
+		// Check the URL path so the PNG keeps the original query string and fragment.
+		$isSvg = str_ends_with(strtolower((string) parse_url($url, PHP_URL_PATH)), '.svg');
+		if ($isSvg)
 		{
-			$logo = $context['header_logo_url_html_safe'];
-		}
-		else
-		{
-			$logo = $boardurl . '/themes/default/images/logos/mobile.png';
+			$url = substr_replace($url, '.png', strcspn($url, '?#') - 4, 4);
 		}
 
-		// This will also cache these values for us
+		$size = $this->getLocalLogoSize($url);
+		if ($isSvg && ($size === false || $size[2] !== IMAGETYPE_PNG))
+		{
+			$url = $fallback;
+			$size = $this->getLocalLogoSize($url);
+		}
+
+		$this->logo = ['@type' => 'ImageObject', 'url' => $url];
+		if ($size !== false)
+		{
+			[$this->logo['width'], $this->logo['height']] = $size;
+		}
+
+		return $this->logo;
+	}
+
+	/**
+	 * Read the dimensions and image type from a local logo file.
+	 */
+	private function getLocalLogoSize(string $url): array|false
+	{
+		$file = $this->getLocalLogoPath($url);
+		if ($file === null)
+		{
+			return false;
+		}
+
 		require_once(SUBSDIR . '/Attachments.subs.php');
-		[$width, $height] = url_image_size(un_htmlspecialchars($logo));
+		$size = elk_getimagesize($file, false);
 
-		// Cache the result for subsequent calls
-		$logoCache = [$width, $height, $logo];
+		return $size !== false && $size[0] > 0 && $size[1] > 0 ? $size : false;
+	}
 
-		return $logoCache;
+	/**
+	 * Map an absolute, same-origin image URL under the forum URL to a file under BOARDDIR.
+	 */
+	private function getLocalLogoPath(string $url): ?string
+	{
+		global $boardurl;
+
+		$base = parse_url($boardurl);
+		$image = parse_url($url);
+		if (empty($base['host']) || empty($base['scheme']) || empty($image['host']) || empty($image['scheme']))
+		{
+			return null;
+		}
+
+		$scheme = strtolower($base['scheme']);
+		$port = $scheme === 'https' ? 443 : 80;
+		if (strtolower($image['scheme']) !== $scheme || strcasecmp($image['host'], $base['host']) !== 0
+			|| ($image['port'] ?? $port) !== ($base['port'] ?? $port))
+		{
+			return null;
+		}
+
+		$basePath = rtrim(rawurldecode($base['path'] ?? ''), '/') . '/';
+		$imagePath = rawurldecode($image['path'] ?? '');
+		if (!str_starts_with($imagePath, $basePath) || preg_match('~(?:^|/)\.\.(?:/|$)|[\x00\\\\]~', $imagePath))
+		{
+			return null;
+		}
+
+		$root = realpath(BOARDDIR);
+		$file = $root === false ? false : realpath($root . '/' . substr($imagePath, strlen($basePath)));
+		if ($file === false || !str_starts_with($file, rtrim($root, '/\\') . DIRECTORY_SEPARATOR) || !is_file($file))
+		{
+			return null;
+		}
+
+		return $file;
 	}
 
 	/**
@@ -238,7 +301,6 @@ class MetadataIntegrate
 			return $smd;
 		}
 
-		$logo = $this->getLogo();
 		$likes = $this->getLikeCount();
 		$smd = [
 			'@context' => 'https://schema.org',
@@ -281,12 +343,7 @@ class MetadataIntegrate
 				'publisher' => [
 					'@type' => 'Organization',
 					'name' => un_htmlspecialchars($mbname),
-					'logo' => [
-						'@type' => 'ImageObject',
-						'url' => $logo[2],
-						'width' => $logo[0],
-						'height' => $logo[1],
-					],
+					'logo' => $this->getLogo(),
 				],
 			]
 		];
@@ -456,24 +513,22 @@ class MetadataIntegrate
 
 		$description = strip_tags($this->getDescription());
 		$page_title = $this->getPageTitle();
-		$logo = $this->getLogo();
-		$attach = $this->getAttachment();
-
-		// If on a post page, with attachments, use it vs. a site logo
-		if (isset($attach['url']))
+		$image = $this->getAttachment();
+		if (!isset($image['url']))
 		{
-			$logo[2] = $attach['url'];
-			$logo[1] = $attach['height'];
-			$logo[0] = $attach['width'];
+			$image = $this->getLogo();
 		}
 
 		$metaOg = [];
 		$metaOg['title'] = '<meta property="og:title" content="' . $page_title . '" />';
 		$metaOg['type'] = '<meta property="og:type" content="' . (empty($topic) ? 'website' : 'article') . '" />';
 		$metaOg['url'] = '<meta property="og:url" content="' . (empty($context['canonical_url']) ? $boardurl : $context['canonical_url']) . '" />';
-		$metaOg['image'] = '<meta property="og:image" content="' . $logo[2] . '" />';
-		$metaOg['image_width'] = '<meta property="og:image:width" content="' . $logo[0] . '" />';
-		$metaOg['image_height'] = '<meta property="og:image:height" content="' . $logo[1] . '" />';
+		$metaOg['image'] = '<meta property="og:image" content="' . Util::htmlspecialchars($image['url']) . '" />';
+		if (isset($image['width'], $image['height']))
+		{
+			$metaOg['image_width'] = '<meta property="og:image:width" content="' . $image['width'] . '" />';
+			$metaOg['image_height'] = '<meta property="og:image:height" content="' . $image['height'] . '" />';
+		}
 		$metaOg['sitename'] = '<meta property="og:site_name" content="' . Util::htmlspecialchars($mbname) . '" />';
 		$metaOg['description'] = '<meta property="og:description" content="' . $description . '" />';
 

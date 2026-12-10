@@ -24,6 +24,7 @@ use ElkArte\BoardsList;
 use ElkArte\EventManager;
 use ElkArte\FrontpageInterface;
 use ElkArte\Helper\DataValidator;
+use ElkArte\Http\Headers;
 use ElkArte\MembersList;
 use ElkArte\TopicUtil;
 use ElkArte\User;
@@ -169,6 +170,9 @@ class MessageIndex extends AbstractController implements FrontpageInterface
 		{
 			$this->handleRedirectBoard();
 		}
+
+		// The topic listing shows unread/new indicators, so make sure it is not restored from the browser's back-forward cache.
+		Headers::instance()->header('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 		// Load any necessary resources
 		$this->loadSupportingResources();

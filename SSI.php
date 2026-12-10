@@ -482,7 +482,7 @@ function ssi_recentTopics($num_recent = 8, $exclude_boards = null, $include_boar
 		[
 			'include_boards' => empty($include_boards) ? '' : $include_boards,
 			'exclude_boards' => empty($exclude_boards) ? '' : $exclude_boards,
-			'min_message_id' => $modSettings['maxMsgID'] - 35 * min($num_recent, 5),
+			'min_message_id' => $modSettings['maxMsgID'] - 35 * min($num_recent, 15),
 			'is_approved' => 1,
 			'num_recent' => $num_recent,
 		]

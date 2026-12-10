@@ -1351,7 +1351,7 @@ sup.bbc_footnotes, sup.bbc_footnotes a {
 }
 
 /* Colors for background of posts requiring approval */
-.approvebg {
+.approvebg, .forumposts.approvebg {
 	background: var(--notice);
 }
 

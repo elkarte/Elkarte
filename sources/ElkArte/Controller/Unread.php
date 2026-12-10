@@ -19,6 +19,7 @@ namespace ElkArte\Controller;
 use ElkArte\AbstractController;
 use ElkArte\Action;
 use ElkArte\Exceptions\Exception;
+use ElkArte\Http\Headers;
 
 /**
  * Handles the finding of Unread posts and replies
@@ -64,6 +65,9 @@ class Unread extends AbstractController
 
 		// Guests can't have unread things, we don't know anything about them.
 		is_not_guest();
+
+		// The unread list reflects the user's read state, so make sure it is not restored from the browser's back-forward cache.
+		Headers::instance()->header('Cache-Control', 'no-store, no-cache, must-revalidate');
 
 		// Pre-fetching + lots of MySQL work = bad mojo.
 		stop_prefetching();

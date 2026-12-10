@@ -33,7 +33,7 @@ function template_display_child_boards_above()
 	<header class="category_header">
 		', $txt['parent_boards'], '
 	</header>
-	<section id="board_', $context['current_board'], '_childboards" class="forum_category">';
+	<section id="board_', $context['current_board'], '_childboards" class="forum_category', empty($context['no_topic_listing']) ? ' topic_childboards' : '', '">';
 
 	template_list_boards($context['boards'], 'board_' . $context['current_board'] . '_children');
 
@@ -56,7 +56,7 @@ function template_topic_listing_above()
 		return;
 	}
 
-	template_pagesection('normal_buttons');
+	template_pagesection('normal_buttons', '', ['class' => 'topic_index_actions']);
 
 	echo '
 		<header id="description_board">
@@ -318,7 +318,7 @@ function template_topic_listing()
 						<span>', $topic['last_post']['html_time'], '</span>
 						<span>', $txt['by'], ' ', $topic['last_post']['member']['link'], '</span>
 					</span>
-					<a class="topicicon i-last_post" href="', $topic['last_post']['href'], '" title="', $txt['last_post'], '"></a>
+					<a class="topicicon i-last_post" href="', $topic['last_post']['href'], '" aria-label="', $txt['last_post'], '" title="', $txt['last_post'], '"></a>
 				</div>';
 
 			// The topic_stats section
@@ -383,7 +383,7 @@ function template_topic_listing_below()
 		return;
 	}
 
-	template_pagesection('normal_buttons');
+	template_pagesection('normal_buttons', '', ['class' => 'topic_index_actions']);
 
 	// Show breadcrumbs at the bottom too.
 	theme_breadcrumbs();

@@ -635,7 +635,7 @@ class ThemeLoader
 		]);
 
 		// Just some mobile-friendly settings
-		if (strpos(Request::instance()->user_agent(), 'Mobi'))
+		if (str_contains(Request::instance()->user_agent(), 'Mobi'))
 		{
 			// Disable the search dropdown.
 			$modSettings['search_dropdown'] = false;

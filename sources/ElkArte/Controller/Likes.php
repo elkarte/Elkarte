@@ -146,10 +146,12 @@ class Likes extends AbstractController
 			if ($liked_message && empty($liked_message['locked']))
 			{
 				// Like it
-				$likeResult = likePost($this->user->id, $liked_message, $sign);
+				$changed = false;
+				$likeResult = likePost($this->user->id, $liked_message, $sign, $changed);
 
 				// Let's add in a mention to the member that just had their post liked/unliked
-				if (($likeResult === true) && !empty($modSettings['mentions_enabled']))
+				// (only when the like really happened, a repeated or concurrent click must not mention twice)
+				if (($likeResult === true) && $changed && !empty($modSettings['mentions_enabled']))
 				{
 					$notifier = Notifications::instance();
 					$notifier->add(new NotificationsTask(

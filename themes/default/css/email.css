@@ -18,13 +18,14 @@ img {
 }
 
 img.smiley.emoji {
-	max-width: 18px;
+	width: 20px;
+	height: auto;
 	vertical-align: text-bottom;
 }
 
 body {
 	font-family: sans-serif;
-	font-size: 15px;
+	font-size: 16px;
 	line-height: 1.5;
 	margin: 0;
 	padding: 0;

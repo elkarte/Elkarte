@@ -324,8 +324,25 @@ class SearchParams extends ValuesContainer
 		$validator = new DataValidator();
 
 		// Convert dates to days between now and ...
-		$params['minage'] = $this->daysBetween($params['minage'] ?? null, 0);
-		$params['maxage'] = $this->daysBetween($params['maxage'] ?? null, 9999);
+		// Date pickers submit "YYYY-MM-DD" strings. The form labels are "Date between [minage] and [maxage]"
+		// (from/to), but internally minage = minimum age (youngest allowed) and maxage = maximum age (oldest allowed).
+		// That means a "from" date is the oldest allowed (max age) and a "to" date is the youngest allowed (min age).
+		$minIsDate = isset($params['minage']) && $params['minage'] !== '' && !is_numeric($params['minage']);
+		$maxIsDate = isset($params['maxage']) && $params['maxage'] !== '' && !is_numeric($params['maxage']);
+
+		$minage = $this->daysBetween($params['minage'] ?? null, 0);
+		$maxage = $this->daysBetween($params['maxage'] ?? null, 9999);
+
+		if ($minIsDate || $maxIsDate)
+		{
+			$params['minage'] = $maxIsDate ? $maxage : 0;
+			$params['maxage'] = $minIsDate ? $minage : 9999;
+		}
+		else
+		{
+			$params['minage'] = $minage;
+			$params['maxage'] = $maxage;
+		}
 
 		$validator->sanitation_rules([
 			'advanced' => 'intval',
@@ -739,7 +756,7 @@ class SearchParams extends ValuesContainer
 		// Already a number, validate
 		if (is_numeric($date))
 		{
-			return (max(min(0, $date), 9999));
+			return min(max((int) $date, 0), 9999);
 		}
 
 		// Nothing, then full range

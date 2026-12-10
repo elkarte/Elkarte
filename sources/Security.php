@@ -24,6 +24,7 @@ use ElkArte\Helper\Util;
 use ElkArte\Http\Headers;
 use ElkArte\Languages\Txt;
 use ElkArte\Request;
+use ElkArte\UrlGenerator\ReturnUrl;
 use ElkArte\User;
 
 /**
@@ -181,7 +182,7 @@ function checkPassword($type)
  */
 function is_not_guest($message = '', $is_fatal = true)
 {
-	global $txt, $context, $scripturl;
+	global $txt, $context;
 
 	// Luckily, this person isn't a guest.
 	if (isset(User::$info->is_guest) && User::$info->is_guest === false)
@@ -219,7 +220,6 @@ function is_not_guest($message = '', $is_fatal = true)
 	// Apparently, we're not in a position to handle this now. Let's go to a safer location for now.
 	if (!theme()->getLayers()->hasLayers())
 	{
-		$_SESSION['login_url'] = $scripturl . '?' . $_SERVER['QUERY_STRING'];
 		redirectexit('action=auth;sa=login');
 	}
 	elseif (isset($_GET['api']))
@@ -2031,6 +2031,8 @@ function checkSecurityFiles()
  */
 function validLoginUrl($url, $match_board = false)
 {
+	global $scripturl;
+
 	if (empty($url))
 	{
 		return false;
@@ -2041,17 +2043,25 @@ function validLoginUrl($url, $match_board = false)
 		return false;
 	}
 
-	$invalid_strings = ['dlattach' => '~(board|topic)[=,]~', 'jslocale' => '', 'login' => ''];
+	// Keep the established hook keys and values so integrations can remove or replace them.
+	$defaults = ['dlattach' => '~(board|topic)[=,]~', 'jslocale' => '', 'login' => '', 'sa=login' => '']
+		+ array_fill_keys(array_diff(ReturnUrl::NON_PAGE_RULES, ['action=dlattach', 'action=jslocale']), '');
+	$invalid_strings = $defaults;
 	call_integration_hook('integrate_validLoginUrl', [&$invalid_strings]);
 
-	foreach ($invalid_strings as $invalid_string => $valid_match)
+	$returnUrl = new ReturnUrl($url, $scripturl ?? '');
+	foreach ($invalid_strings as $rule => $valid_match)
 	{
-		if (str_contains($url, $invalid_string)
-			|| ($match_board === true && !empty($valid_match) && preg_match($valid_match, $url) !== 1))
+		$invalid = isset($defaults[$rule]) && $defaults[$rule] === $valid_match
+			? $returnUrl->matchesRule($rule)
+			: str_contains($url, $rule)
+				|| ($match_board === true && !empty($valid_match) && preg_match($valid_match, $url) !== 1);
+
+		if ($invalid)
 		{
 			return false;
 		}
 	}
 
-	return true;
+	return $match_board !== true || $returnUrl->isBoardOrTopic();
 }

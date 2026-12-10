@@ -212,21 +212,24 @@ class Search extends AbstractController
 			$context['search_params']['searchtype'] = 2;
 		}
 
-		if (!empty($context['search_params']['minage']))
+		// Internal: minage = youngest-allowed age (days), maxage = oldest-allowed age (days).
+		// Form fields are "Date between [minage/from] and [maxage/to]" (date pickers), so they map inversely.
+		$rawMinAge = $context['search_params']['minage'] ?? 0;
+		$rawMaxAge = $context['search_params']['maxage'] ?? 9999;
+		if (is_numeric($rawMinAge) || is_numeric($rawMaxAge) || $rawMinAge === '' || $rawMaxAge === '')
 		{
-			$context['search_params']['minage'] = date("Y-m-d", strtotime('-' . $context['search_params']['minage'] . ' days'));
-		}
+			$internalMinAge = (int) $rawMinAge;
+			$internalMaxAge = (int) $rawMaxAge;
 
-		if (!empty($context['search_params']['maxage']))
-		{
-			if ($context['search_params']['maxage'] === 9999)
-			{
-				$context['search_params']['maxage'] = 0;
-			}
-			else
-			{
-				$context['search_params']['maxage'] = date("Y-m-d", strtotime('-' . $context['search_params']['maxage'] . ' days'));
-			}
+			// "From" (older date) corresponds to the oldest-allowed age (internal maxage).
+			$context['search_params']['minage'] = (!empty($internalMaxAge) && $internalMaxAge !== 9999)
+				? date('Y-m-d', strtotime('-' . $internalMaxAge . ' days'))
+				: '';
+
+			// "To" (newer date) corresponds to the youngest-allowed age (internal minage).
+			$context['search_params']['maxage'] = !empty($internalMinAge)
+				? date('Y-m-d', strtotime('-' . $internalMinAge . ' days'))
+				: '';
 		}
 
 		$context['search_params']['show_complete'] = !empty($context['search_params']['show_complete']);
@@ -574,13 +577,14 @@ class Search extends AbstractController
 
 		// Set the callback.  (do you REALIZE how much memory all the messages would take?!?)
 		// This will be called from the template.
+		$highlightArray = $this->_search->getHighlightArray();
 		if ($this->_search->isCompact())
 		{
-			$bodyParser = new Compact($this->_search->getSearchArray(), empty($modSettings['search_method']));
+			$bodyParser = new Compact($highlightArray, empty($modSettings['search_method']));
 		}
 		else
 		{
-			$bodyParser = new Normal($this->_search->getSearchArray(), empty($modSettings['search_method']));
+			$bodyParser = new Normal($highlightArray, empty($modSettings['search_method']));
 		}
 
 		$opt = new ValuesContainer([

@@ -4,136 +4,97 @@
  * @license   BSD http://opensource.org/licenses/BSD-3-Clause (see accompanying LICENSE.txt file)
  *
  * @version 2.0 Beta 2
- *
- * This registers the service worker for PWA and Push and provides interface functions
  */
 
 const elkPwa = (opt) => {
-	let defaults = {
-		isEnabled: null,
-		swUrl: 'elkServiceWorker.js',
-		swOpt: {}
-	};
+	const settings = Object.assign({swUrl: 'elkServiceWorker.js?v=2', swOpt: {}}, opt);
+	const boardPath = new URL(elk_board_url).pathname;
+	const scope = new URL(settings.swOpt.sw_scope || boardPath.replace(/\/?$/, '/'), location.origin);
+	const workerUrl = new URL(settings.swUrl, scope);
 
-	let settings = Object.assign({}, defaults, opt);
-
-	/**
-	 * Initializes the service worker.
-	 */
-	function init ()
+	for (const [key, value] of Object.entries(settings.swOpt))
 	{
-		if (!isEnabled())
+		workerUrl.searchParams.set(key, value);
+	}
+
+	async function init ()
+	{
+		if (!('serviceWorker' in navigator))
 		{
 			return;
 		}
 
-		// Pass swOpt as Query parameters to the service worker
-		let params = new URLSearchParams(settings.swOpt).toString();
-		let urlWithParams = settings.swUrl + '?' + params;
-		let scope = settings.swOpt.sw_scope || '/';
-
-		if ('serviceWorker' in navigator)
+		// Push.js can register its fallback worker itself. Use exactly the same URL and scope.
+		if (typeof Push !== 'undefined')
 		{
-			navigator.serviceWorker.getRegistration(scope)
-				.then((registration) => {
-					if (!registration)
-					{
-						navigator.serviceWorker.register(urlWithParams, { scope: scope })
-							.then(registration => {
-								if ('console' in window && console.info)
-								{
-									console.info('[Info] Service Worker Registered');
-								}
-							})
-							.catch(error => {
-								if ('console' in window && console.error)
-								{
-									console.error('[Error] Service worker registration failed:', error);
-								}
-							});
-					}
-				})
-				.catch((error) => {
-					if ('console' in window && console.error)
-					{
-						console.error('[Error] During getRegistration', error);
-					}
-				});
+			Push.config({serviceWorker: workerUrl.href});
+		}
+
+		try
+		{
+			const registration = await navigator.serviceWorker.register(workerUrl.href, {scope: scope.href});
+			const worker = registration.active;
+			if (workerUrl.searchParams.get('pwa_enabled') === '1' && worker && worker.scriptURL === workerUrl.href)
+			{
+				worker.postMessage({command: 'pruneCache'});
+			}
+		}
+		catch (error)
+		{
+			console.error('[Error] Service worker registration failed:', error);
 		}
 	}
 
-	/**
-	 * Get the scope of the service worker based on the provided URL or the current page URL.
-	 *
-	 * @param {string} checkUrl - The URL to check for the service worker scope. Defaults to the current page URL.
-	 * @returns {string} The scope of the service worker.
-	 */
-	function getScope (checkUrl = '')
+	async function removeServiceWorker ()
 	{
-		const url = new URL(checkUrl || elk_board_url);
-
-		return url.pathname === '' ? '/' : '/' + url.pathname.replace(/^\/|\/$/g, '');
-	}
-
-	/**
-	 * Checks if the service worker is enabled.
-	 *
-	 * @returns {boolean} True if the service worker is enabled, false otherwise.
-	 */
-	function isEnabled ()
-	{
-		if (settings.isEnabled === null)
+		if (!('serviceWorker' in navigator))
 		{
-			settings.isEnabled = !!('serviceWorker' in navigator && (settings.swUrl && settings.swUrl !== ''));
+			return;
 		}
 
-		return settings.isEnabled;
-	}
-
-	/**
-	 * Sends a message to the service worker.
-	 *
-	 * @param {string} command - The command to send.
-	 * @param {Object} opts - Additional options for the command.
-	 */
-	function sendMessage (command, opts = {})
-	{
-		if (navigator.serviceWorker.controller)
+		try
 		{
-			navigator.serviceWorker.controller.postMessage({command, opts});
+			const existing = await navigator.serviceWorker.getRegistration(scope.href);
+			if (!existing || existing.scope !== scope.href || ![existing.installing, existing.waiting, existing.active]
+				.some(worker => worker && new URL(worker.scriptURL).pathname === workerUrl.pathname))
+			{
+				// Older versions could leave page caches behind after unregistering.
+				const keys = await caches.keys();
+				await Promise.all(keys.filter(key => key.startsWith('elk_sw_cache_pages::')).map(key => caches.delete(key)));
+				return;
+			}
+
+			// Activating the disabled worker clears ElkArte caches and stops interception in open tabs.
+			workerUrl.searchParams.set('pwa_enabled', '0');
+			const registration = await navigator.serviceWorker.register(workerUrl.href, {scope: scope.href});
+			const worker = [registration.installing, registration.waiting, registration.active]
+				.find(candidate => candidate && candidate.scriptURL === workerUrl.href);
+			if (worker && await waitForActivation(worker))
+			{
+				await registration.unregister();
+			}
+		}
+		catch (error)
+		{
+			console.error('[Error] Service worker removal failed:', error);
 		}
 	}
 
-	/**
-	 * Removes the service worker.
-	 */
-	function removeServiceWorker()
+	function waitForActivation (worker)
 	{
-		// Remove service worker if found
-		if ('serviceWorker' in navigator)
-		{
-			navigator.serviceWorker.getRegistrations()
-				.then(allRegistrations => {
-					let scope = getScope();
+		return new Promise(resolve => {
+			const checkState = () => {
+				if (worker.state === 'activated' || worker.state === 'redundant')
+				{
+					worker.removeEventListener('statechange', checkState);
+					resolve(worker.state === 'activated');
+				}
+			};
 
-					Object.values(allRegistrations).forEach(async registration => {
-						if (getScope(registration.scope) === scope)
-						{
-							sendMessage('clearAllCache');
-							await registration.unregister();
-							if ('console' in window && console.info)
-							{
-								console.info('[Info] Service worker removed: ', registration.scope);
-							}
-						}
-					});
-				});
-		}
+			worker.addEventListener('statechange', checkState);
+			checkState();
+		});
 	}
 
-	return {
-		init,
-		sendMessage,
-		removeServiceWorker
-	};
+	return {init, removeServiceWorker};
 };
