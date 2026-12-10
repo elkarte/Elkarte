@@ -2844,8 +2844,9 @@ button[type="submit"].quick_quote_button.hide {
 }
 
 .topic_avatar .avatar {
-	width: 6rem;
-	max-height: 6rem;
+	height: 6rem;
+	width: auto;
+	max-width: 6rem;
 	object-fit: scale-down;
 	padding-top: .4rem;
 }
@@ -7206,6 +7207,7 @@ div.labels {
 
 	.quickbuttons .linklevel1 {
 		padding: 0 1rem 0 .4rem;
+		font-size: var(--font14);
 	}
 
 	.pagesection .pagelinks {
@@ -7768,7 +7770,11 @@ div.labels {
 	}
 
 	.pagesection {
-		padding: .6rem 0 .4rem 0;
+		padding: 0 0 .4rem 0;
+	}
+
+	.pagesection .topic_index_actions {
+		margin-top: 0;
 	}
 
 	.quickbuttons {
@@ -7799,10 +7805,12 @@ div.labels {
 
 	.category_boards .board_info {
 		grid-area: info;
+		margin-block-end: 0;
+		padding-block: .4rem;
 	}
 
 	.category_boards .board_latest {
-		padding: 1rem;
+		padding: .4rem .8rem .6rem;
 		border-top: 1px solid;
 		grid-area: latest;
 	}
@@ -7816,40 +7824,27 @@ div.labels {
 		font-size: var(--font18);
 	}
 
-	.lastpost_link > a, .category_boards .board_lastposter {
-		display: block;
-		overflow: hidden;
-		max-width: 90%;
-		white-space: nowrap;
-		text-overflow: ellipsis;
+	.category_boards .lastpost_link > a {
+		display: flex;
+		align-items: center;
+		width: 100%;
+		min-height: 4rem;
+		padding-block: .4rem;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
 	}
 
 	.category_boards .board_lastposter {
-		max-width: 85%;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 .6rem;
+		margin: 0;
+		line-height: 1.4;
+		overflow-wrap: anywhere;
 	}
 
-	/* Board rows: the same masked icons, coloured by the text around them. */
-	.category_boards .board_lastposter > span:first-child::before,
-	.category_boards .board_lasttime::before {
-		display: inline-block;
-		width: 1.4rem;
-		height: 1.4rem;
-		content: "";
-		vertical-align: center;
-		background-color: currentColor;
-	}
-
-	.category_boards .board_lastposter > span:first-child::before {
-		margin-inline-end: .4rem;
-		-webkit-mask: var(--icon_lastpost_member) no-repeat center / contain;
-		mask: var(--icon_lastpost_member) no-repeat center / contain;
-	}
-
-	/* Timestamp wraps to its own line here */
-	.category_boards .board_lasttime::before {
-		margin-inline-end: .4rem;
-		-webkit-mask: var(--icon_lastpost_time) no-repeat center / contain;
-		mask: var(--icon_lastpost_time) no-repeat center / contain;
+	.category_boards .board_lasttime {
+		display: inline;
 	}
 
 	.childboard_row {
@@ -7860,9 +7855,83 @@ div.labels {
 		margin: 0 .5rem;
 	}
 
+	/* Sub-boards on a topic listing only need a link and their unread indicator. */
+	.topic_childboards .category_boards {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .2rem .1rem;
+	}
+
+	.topic_childboards .category_boards .board_row {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+		max-width: 100%;
+		min-height: 0;
+		padding: 0;
+	}
+
+	.topic_childboards .category_boards .board_info {
+		height: auto;
+		padding: 0;
+		border: 0;
+	}
+
+	.topic_childboards .board_name {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0 .4rem;
+	}
+
+	.topic_childboards .board_name a,
+	.topic_childboards .board_icon .icon_anchor {
+		display: inline-flex;
+		align-items: center;
+		min-height: 4rem;
+		padding-inline: .4rem;
+		font-size: var(--font13);
+	}
+
+	.topic_childboards .category_boards .board_icon,
+	.topic_childboards .board_row:not(.board_row_new, .board_row_redirect) .board_icon,
+	.topic_childboards .board_description, .topic_childboards .moderators,
+	.topic_childboards .category_boards .board_latest, .topic_childboards .childboard_row {
+		display: none;
+	}
+
+	.topic_listing .topic_starter {
+		min-height: 0;
+	}
+
+	#description_board .generalinfo {
+		display: none;
+	}
+
+	#sort_by {
+		display: none;
+	}
+
+	.topic_latest .i-last_post {
+		display: inline-flex;
+		min-width: 4rem;
+		min-height: 4rem;
+		margin-inline: auto 0;
+	}
+
+	#forumposts .post_wrapper .poster_avatar .avatar {
+		display: block;
+		max-width: 4rem;
+		max-height: 4rem;
+	}
+
+	#forumposts article .messageContent {
+		min-height: 0;
+	}
+
 	/* info center */
 	#upshrinkHeaderIC .basic_row {
-		padding: .8rem .4rem;
+		padding: .4rem .2rem;
 	}
 
 	#ic_recentposts, #ps_recentposts, #ps_recenttopics {
@@ -7886,6 +7955,44 @@ div.labels {
 	}
 
 	/* Posting */
+	:is(#postmodify, #quickreplybox, #quicktopicbox) .sceditor-toolbar:not(.sceditor-toolbar-expanded)
+		.sceditor-group:has(> .sceditor-button-expand) > .sceditor-button:not(
+			.sceditor-button-bold, .sceditor-button-italic, .sceditor-button-link, .sceditor-button-expand, .sceditor-button-giphy, .sceditor-button-klipy
+		) {
+		display: none;
+	}
+
+	.sceditor-button-expand:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: -2px;
+	}
+
+	#post_confirm_buttons {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: .6rem;
+	}
+
+	#post_confirm_buttons > .shortcuts,
+	#post_confirm_buttons > input[name="deleteevent"],
+	#post_confirm_buttons:not(:has(> input[name="preview"])) > input[name="post"] {
+		grid-column: 1 / -1;
+	}
+
+	#post_confirm_buttons > .shortcuts:empty {
+		display: none;
+	}
+
+	#post_confirm_buttons.submitbutton > input:is([type="submit"], [type="button"]) {
+		min-width: 0;
+		min-height: 4rem;
+		margin: 0;
+		padding: .4rem .8rem;
+		border-radius: .4rem;
+		line-height: 1.25;
+		white-space: normal;
+	}
+
 	ul.post_options li {
 		width: 50%;
 	}
