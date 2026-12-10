@@ -677,4 +677,49 @@ Should be an empty line in between.',
 			$this->assertEquals($expected, $result, $name);
 		}
 	}
+
+	/**
+	 * Parsers supplied by addons through the per area hooks must be the ones actually used
+	 */
+	public function testAreaParserHooks()
+	{
+		global $modSettings;
+
+		$modSettings['enablePostMarkdown'] = 1;
+		add_integration_function('integrate_message_markdown_parser', self::class . '::provideMarkdownParser', '', false);
+
+		$result = '';
+		try
+		{
+			// A fresh wrapper, otherwise the parser cache would hide the hook
+			$wrapper = new ParserWrapper();
+			$result = $wrapper->parseMessage('**bold** text', false);
+		}
+		finally
+		{
+			remove_integration_function('integrate_message_markdown_parser', self::class . '::provideMarkdownParser');
+			unset($modSettings['enablePostMarkdown']);
+		}
+
+		$this->assertStringContainsString('<md>', $result);
+		$this->assertStringContainsString('<strong class="bbc_strong">bold</strong>', $result);
+	}
+
+	/**
+	 * Replaces the message markdown parser with a wrapper that tags the parsed fragments
+	 *
+	 * @param \BBC\MarkdownParser $parser
+	 */
+	public static function provideMarkdownParser(&$parser)
+	{
+		$parser = new AreaMarkdownParser();
+	}
+}
+
+class AreaMarkdownParser extends \BBC\MarkdownParser
+{
+	public function parse($data): string
+	{
+		return '<md>' . parent::parse($data) . '</md>';
+	}
 }
