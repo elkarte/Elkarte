@@ -49,8 +49,8 @@ self.addEventListener('activate', event => {
 		const current = PWA_ENABLED ? [STATIC_CACHE_NAME, IMAGES_CACHE_NAME] : [];
 		const obsolete = keys.filter(key =>
 			// Legacy caches lack a scope and may contain personalized responses.
-			/^elk_sw_cache_(static|pages|images)::/.test(key)
-			|| (key.startsWith(CACHE_PREFIX) && !current.includes(key))
+			/^elk_sw_cache_(static|pages|images)::/.test(key) ||
+			(key.startsWith(CACHE_PREFIX) && !current.includes(key))
 		);
 		await Promise.all(obsolete.map(key => caches.delete(key)));
 		await self.clients.claim();
@@ -94,7 +94,7 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('message', event => {
-	if (PWA_ENABLED && event.data?.command === 'pruneCache')
+	if (PWA_ENABLED && event.data && event.data.command === 'pruneCache')
 	{
 		event.waitUntil(Promise.all([
 			pruneCache(25, STATIC_CACHE_NAME),
@@ -210,9 +210,9 @@ async function fetchAndCacheAsset (request, cache)
 	const type = response.headers.get('Content-Type') || '';
 	const cacheControl = response.headers.get('Cache-Control') || '';
 
-	if (response.ok && !response.redirected
-		&& /^(image\/|text\/css\b|(?:text|application)\/(?:java|ecma)script\b)/i.test(type)
-		&& !/(?:^|,)\s*(?:no-store|private)\b/i.test(cacheControl))
+	if (response.ok && !response.redirected &&
+		/^(image\/|text\/css\b|(?:text|application)\/(?:java|ecma)script\b)/i.test(type) &&
+		!/(?:^|,)\s*(?:no-store|private)\b/i.test(cacheControl))
 	{
 		await cache.put(request, response.clone()).catch(() => {});
 	}

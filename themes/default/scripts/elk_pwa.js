@@ -33,9 +33,10 @@ const elkPwa = (opt) => {
 		try
 		{
 			const registration = await navigator.serviceWorker.register(workerUrl.href, {scope: scope.href});
-			if (workerUrl.searchParams.get('pwa_enabled') === '1' && registration.active?.scriptURL === workerUrl.href)
+			const worker = registration.active;
+			if (workerUrl.searchParams.get('pwa_enabled') === '1' && worker && worker.scriptURL === workerUrl.href)
 			{
-				registration.active.postMessage({command: 'pruneCache'});
+				worker.postMessage({command: 'pruneCache'});
 			}
 		}
 		catch (error)
@@ -67,7 +68,7 @@ const elkPwa = (opt) => {
 			workerUrl.searchParams.set('pwa_enabled', '0');
 			const registration = await navigator.serviceWorker.register(workerUrl.href, {scope: scope.href});
 			const worker = [registration.installing, registration.waiting, registration.active]
-				.find(candidate => candidate?.scriptURL === workerUrl.href);
+				.find(candidate => candidate && candidate.scriptURL === workerUrl.href);
 			if (worker && await waitForActivation(worker))
 			{
 				await registration.unregister();
