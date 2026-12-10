@@ -153,6 +153,17 @@ class UrlValidator
 		$portSuffix = ($port !== $defaultPort) ? ':' . $port : '';
 		$normalizedUrl = $scheme . '://' . $host . $portSuffix . $path . $query;
 
+		// Prefer an IPv4 address, a server without IPv6 connectivity can not reach an AAAA record
+		$validIp = $ips[0] ?? null;
+		foreach ($ips as $ip)
+		{
+			if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4))
+			{
+				$validIp = $ip;
+				break;
+			}
+		}
+
 		return [
 			'scheme' => $scheme,
 			'host' => $host,
@@ -162,7 +173,7 @@ class UrlValidator
 			'path_only' => $path,
 			'query' => $parsed['query'] ?? '',
 			'ips' => $ips,
-			'valid_ip' => $ips[0] ?? null,
+			'valid_ip' => $validIp,
 			'url' => $normalizedUrl,
 		];
 	}
