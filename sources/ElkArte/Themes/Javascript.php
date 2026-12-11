@@ -101,7 +101,7 @@ class Javascript
 		$cacheControl = Headers::instance()->getHeaders()['Cache-Control'] ?? '';
 		if (preg_match('~(?:^|,)\s*no-(?:store|cache)\b~i', $cacheControl) === 1)
 		{
-				$this->addInlineJavascript('
+			$this->addInlineJavascript('
 			window.addEventListener("pageshow", function (event) {
 				if (event.persisted) {
 					const main = document.getElementById("main_content_section");
