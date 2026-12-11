@@ -97,16 +97,18 @@ class Javascript
 		$this->templateJavascriptFiles();
 
 		// Pages that must not be served from the back-forward cache (bfcache) still need to
-		// be refreshed, since browsers may restore them even when sent with no-store.
+		// be refreshed, since browsers restore them even when sent with no-store.
 		$cacheControl = Headers::instance()->getHeaders()['Cache-Control'] ?? '';
 		if (preg_match('~(?:^|,)\s*no-(?:store|cache)\b~i', $cacheControl) === 1)
 		{
 			$this->addInlineJavascript('
-		window.addEventListener("pageshow", function (event) {
-			if (event.persisted) {
-				window.location.reload();
-			}
-		});');
+			window.addEventListener("pageshow", function (event) {
+				if (event.persisted) {
+					const main = document.getElementById("main_content_section");
+					main.style.visibility = "hidden";
+					window.location.reload();
+				}
+			});');
 		}
 
 		// Output any <head> level inline JS

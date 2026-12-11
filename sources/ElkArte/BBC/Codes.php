@@ -1161,14 +1161,12 @@ class Codes
 		$this->disable('iurl');
 		$this->disable('email');
 
-		// @todo Change maybe?
 		if (!isset($_GET['images']))
 		{
 			$this->disable('img');
 			$this->disable('attach');
 		}
 
-		// @todo Interface/setting to add more?
 		call_integration_hook('integrate_bbc_set_printing', [$this]);
 
 		return $this;

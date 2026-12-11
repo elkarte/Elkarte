@@ -3,13 +3,10 @@
 
 global $forum_copyright;
 
-// Locale (strftime, pspell_new) and spelling.
+// Locale (strftime).
 // For more information see:
-//   - https://www.php.net/function.pspell-new
 //   - https://www.php.net/function.setlocale
 $txt['lang_locale'] = 'en_US';
-$txt['lang_dictionary'] = 'en';
-$txt['lang_spelling'] = 'american';
 
 // Ensure you remember to use uppercase for character set strings.
 $txt['lang_character_set'] = 'UTF-8';
@@ -941,6 +938,3 @@ $txt['otp_generate'] = 'Generate';
 $txt['otp_show_qr'] = 'Show QR-Code';
 
 $txt['other'] = 'Other';
-
-$txt['retry'] = 'RETRY';
-$txt['check_connection'] = 'Please check your internet connection';
