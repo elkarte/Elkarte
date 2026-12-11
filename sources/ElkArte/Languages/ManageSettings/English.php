@@ -423,9 +423,6 @@ $txt['add_language_elk_version'] = 'Version';
 $txt['edit_language_entries_primary'] = 'Below are the primary language settings for this language pack.';
 $txt['edit_language_entries'] = 'Edit Language Entries';
 $txt['edit_language_entries_file'] = 'Select entries to edit';
-$txt['languages_dictionary'] = 'Dictionary';
-$txt['languages_spelling'] = 'Spelling';
-$txt['languages_for_pspell'] = 'This is for <a href="http://www.php.net/function.pspell-new" target="_blank" class="new_win">pSpell</a> - if installed';
 $txt['languages_rtl'] = 'Is &quot;Right to Left&quot;';
 
 $txt['lang_file_desc_index'] = 'General Strings';
