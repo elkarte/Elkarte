@@ -739,8 +739,7 @@ legend::before, .i-caret-down::before {
 .i-external-link::before, .i-phone::before,
 .i-sort-alpha-up::before, .i-sort-alpha-down::before,
 .i-sort-numeric-up::before, .i-sort-numeric-down::before,
-.i-cust_gender_0::before, .i-undisclosed::before,
-.i-instagram::before {
+.i-cust_gender_0::before, .i-undisclosed::before {
 	filter: invert(0%) sepia(0%) saturate(0%) hue-rotate(324deg) brightness(96%) contrast(104%);
 	--hexcode: #000000;
 }
@@ -762,7 +761,6 @@ legend::before, .i-caret-down::before {
 .i-bell-blank::before, .i-view::before,
 .i-register::before, .i-cog::before, .i-gear::before,
 .i-comments-blank::before, .i-comments::before,
-.i-share::before,
 .i-sign-in::before, .i-sign-out::before,
 .i-bug::before, .i-download::before,
 .i-spinner::before,
@@ -773,9 +771,7 @@ legend::before, .i-caret-down::before {
 	--hexcode: #555555;
 }
 
-.i-warning::before, .i-warning-watch::before,
-.i-warning-moderate::before, .i-post_moderation_moderate::before,
-.i-warning-mute::before, .i-post_moderation_deny::before, .i-fail::before {
+.i-warning::before {
 	filter: invert(44%) sepia(66%) saturate(4148%) hue-rotate(11deg) brightness(98%) contrast(107%);
 	--hexcode: #E86100;
 }
@@ -789,7 +785,7 @@ legend::before, .i-caret-down::before {
 }
 
 .i-warning-moderate::before, .i-post_moderation_moderate::before,
-.i-warn::before, .i-exclamation::before {
+.i-warn::before {
 	filter: invert(67%) sepia(60%) saturate(3280%) hue-rotate(358deg) brightness(101%) contrast(107%);
 	--hexcode: #FF9800;
 }
@@ -857,12 +853,6 @@ legend::before, .i-caret-down::before {
 .i-puzzle::before {
 	filter: invert(82%) sepia(17%) saturate(4518%) hue-rotate(350deg) brightness(93%) contrast(83%);
 	--hexcode: #DAA520;
-}
-
-.i-oval::before, .i-puff::before, .i-tailspin::before, .i-concentric::before,
-.i-chase::before, .i-balls::before, .i-mystic::before {
-	filter: invert(32%) sepia(97%) saturate(2124%) hue-rotate(196deg) brightness(100%) contrast(111%);
-	--hexcode: #0080FF;
 }
 
 .i-oval::before, .i-puff::before, .i-tailspin::before, .i-concentric::before,
