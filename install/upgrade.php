@@ -1408,7 +1408,7 @@ function action_deleteUpgrade()
 	$CACHEDIR_temp = defined('CACHEDIR') ? CACHEDIR : BOARDDIR . '/cache';
 	if (!defined('CACHE_STALE'))
 	{
-		define('CACHE_STALE', '?R200');
+		define('CACHE_STALE', '?R20B2');
 	}
 	$combiner = new SiteCombiner($CACHEDIR_temp, $boardurl . '/cache');
 	$combiner->removeCssHives();

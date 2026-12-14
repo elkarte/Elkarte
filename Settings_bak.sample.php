@@ -194,6 +194,13 @@ $languagedir = __DIR__ . '/sources/ElkArte/Languages';
 $url_format = 'standard';
 
 /**
+ * Browser cache stale value, appended to CSS and JavaScript URLs.
+ * Change this to force browsers to fetch updated theme assets.
+ * @global string $cache_stale
+ */
+$cache_stale = '?R20B2';
+
+/**
  * If extra debugging information should be shown on the screen. False for production.
  * @global bool $db_show_debug
  */
