@@ -245,7 +245,11 @@ function loadBoard()
 		// Remember redirection is the key to avoiding fallout from your bosses.
 		if (!empty($topic))
 		{
-			redirectexit('topic=' . $topic . '.msg' . $_REQUEST['msg'] . '#msg' . $_REQUEST['msg']);
+			$url = getUrl('topic', [
+				'topic' => $topic, 
+				'start' => 'msg' . $_REQUEST['msg'],
+			]);
+			redirectexit($url . '#msg' . $_REQUEST['msg']);
 		}
 		else
 		{

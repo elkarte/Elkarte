@@ -162,7 +162,7 @@ class Poll extends AbstractController
 			// Redirect back to the topic so the user can vote again!
 			if (empty($this->_req->post->options))
 			{
-				redirectexit('topic=' . $topic . '.' . $this->_req->post->start);
+				redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $this->_req->post->start]));
 			}
 		}
 
@@ -216,7 +216,7 @@ class Poll extends AbstractController
 		call_integration_hook('integrate_poll_vote', [&$row['id_poll'], &$pollOptions]);
 
 		// Return to the post...
-		redirectexit('topic=' . $topic . '.' . $this->_req->post->start);
+		redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $this->_req->post->start]));
 	}
 
 	/**
@@ -282,7 +282,7 @@ class Poll extends AbstractController
 		// Lock!  *Poof* - no one can vote.
 		lockPoll($poll['id_poll'], $poll['voting_locked']);
 
-		redirectexit('topic=' . $topic . '.' . $this->_req->post->start);
+		redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $this->_req->post->start]));
 	}
 
 	/**
@@ -531,7 +531,7 @@ class Poll extends AbstractController
 		call_integration_hook('integrate_poll_add_edit', [$bcinfo['id_poll'], $isEdit]);
 
 		// Off we go.
-		redirectexit('topic=' . $topic . '.' . $this->_req->post->start);
+		redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $this->_req->post->start]));
 	}
 
 	/**
@@ -884,7 +884,7 @@ class Poll extends AbstractController
 		call_integration_hook('integrate_poll_remove', [$pollID]);
 
 		// Take the moderator back to the topic.
-		redirectexit('topic=' . $topic . '.' . $this->_req->post->start);
+		redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $this->_req->post->start]));
 	}
 
 	/**

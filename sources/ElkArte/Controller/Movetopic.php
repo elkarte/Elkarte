@@ -293,11 +293,11 @@ class Movetopic extends AbstractController
 		// Why not go back to the original board in case they want to keep moving?
 		if (!$this->_req->hasPost('goback'))
 		{
-			redirectexit('board=' . $source_board . '.0');
+			redirectexit(getUrl('board', ['board' => $source_board]));
 		}
 		else
 		{
-			redirectexit('topic=' . $this->_topic . '.0');
+			redirectexit(getUrl('topic', ['topic' => $this->_topic]));
 		}
 	}
 

@@ -1078,7 +1078,7 @@ class MessageIndex extends AbstractController implements FrontpageInterface
 			];
 
 			$start = $this->_req->getQuery('start', 'intval', 0);
-			$redirect_url = 'board=' . $board . '.' . $start;
+			$redirect_url = getUrl('board', ['board' => $board, 'start' => $start]);
 		}
 		else
 		{

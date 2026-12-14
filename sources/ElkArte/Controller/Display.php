@@ -507,7 +507,10 @@ class Display extends AbstractController
 		if (!empty($this->topicinfo['id_redirect_topic']) && !$this->_req->hasQuery('noredir'))
 		{
 			markTopicsRead([$this->user->id, $this->topicinfo['id_topic'], $this->topicinfo['id_last_msg'], 0], $this->topicinfo['new_from'] !== 0);
-			redirectexit('topic=' . $this->topicinfo['id_redirect_topic'] . '.0;redirfrom=' . $this->topicinfo['id_topic']);
+			redirectexit(getUrl('topic', [
+				'topic' => $this->topicinfo['id_redirect_topic'],
+				'redirfrom' => $this->topicinfo['id_topic'],
+			]));
 		}
 
 		// Or are we here because we were redirected?
@@ -1099,7 +1102,10 @@ class Display extends AbstractController
 
 		if (empty($this->_req->post->msgs))
 		{
-			redirectexit('topic=' . $topic . '.' . $this->_req->getQuery('start', 'intval'));
+			redirectexit(getUrl('topic', [
+				'topic' => $topic,
+				'start' => $this->_req->getQuery('start', 'intval'),
+			]));
 		}
 
 		$messages = array_map('intval', $this->_req->post->msgs);
@@ -1164,7 +1170,9 @@ class Display extends AbstractController
 			$remover->removeMessage($message);
 		}
 
-		redirectexit(empty($topicGone) ? 'topic=' . $topic . '.' . (int) $this->_req->query->start : 'board=' . $board);
+		redirectexit(empty($topicGone)
+			? getUrl('topic', ['topic' => $topic, 'start' => (int) $this->_req->query->start])
+			: getUrl('board', ['board' => $board]));
 	}
 
 	/**

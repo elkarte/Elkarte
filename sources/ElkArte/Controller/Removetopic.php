@@ -129,7 +129,7 @@ class Removetopic extends AbstractController
 		}
 
 		// Back to the board where the topic was removed from
-		redirectexit('board=' . $topic_board . '.0');
+		redirectexit(getUrl('board', ['board' => $topic_board]));
 	}
 
 	/**
@@ -231,13 +231,13 @@ class Removetopic extends AbstractController
 		// Back to the board if the topic was removed
 		elseif ($full_topic)
 		{
-			redirectexit('board=' . $board_id . '.0');
+			redirectexit(getUrl('board', ['board' => $board_id]));
 		}
 		// Back to the topic where the message was removed
 		else
 		{
 			$start = $this->_req->getQuery('start', 'intval', 0);
-			redirectexit('topic=' . $topic . '.' . $start);
+			redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $start]));
 		}
 	}
 
@@ -293,11 +293,11 @@ class Removetopic extends AbstractController
 		// Let's send them back somewhere that may make sense
 		if (isset($actioned_messages) && count($actioned_messages) === 1 && empty($topics_to_restore))
 		{
-			redirectexit('topic=' . array_key_first($actioned_messages));
+			redirectexit(getUrl('topic', ['topic' => array_key_first($actioned_messages)]));
 		}
 		elseif (count($topics_to_restore) === 1)
 		{
-			redirectexit('topic=' . $topics_to_restore[0]);
+			redirectexit(getUrl('topic', ['topic' => $topics_to_restore[0]]));
 		}
 		else
 		{

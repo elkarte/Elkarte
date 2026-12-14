@@ -140,7 +140,7 @@ class Topic extends AbstractController
 		sendNotifications($topic, empty($locked) ? 'unlock' : 'lock');
 
 		// Back to the topic!
-		redirectexit('topic=' . $topic . '.' . $this->_req->post->start);
+		redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $this->_req->post->start]));
 	}
 
 	/**
@@ -198,7 +198,7 @@ class Topic extends AbstractController
 		}
 
 		// Take them back to the now stickied topic.
-		redirectexit('topic=' . $topic . '.' . $this->_req->post->start);
+		redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $this->_req->post->start]));
 	}
 
 	/**
