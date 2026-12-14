@@ -237,17 +237,42 @@ function loadBoard()
 			// So did it find anything?
 			if ($topic !== false)
 			{
+				require_once(SUBSDIR . '/Topic.subs.php');
+
+				$topic = [
+					'id_topic' => (int) $topic,
+					'subject' => '',
+				];
+
+				try
+				{
+					$topic['subject'] = censor(getSubject($topic['id_topic']));
+				}
+				catch (\ElkArte\Exceptions\Exception $e)
+				{
+					// Use the URL generator's default subject fallback.
+				}
+
 				// Save save save.
-				$cache->put('msg_topic-' . $_REQUEST['msg'], $topic);
+				$cache->put('msg_topic-' . $_REQUEST['msg'], $topic, 240);
 			}
+		}
+		elseif (!is_array($topic))
+		{
+			// Cached by a previous version as a plain topic id.
+			$topic = [
+				'id_topic' => (int) $topic,
+				'subject' => '',
+			];
 		}
 
 		// Remember redirection is the key to avoiding fallout from your bosses.
 		if (!empty($topic))
 		{
 			$url = getUrl('topic', [
-				'topic' => $topic, 
+				'topic' => $topic['id_topic'],
 				'start' => 'msg' . $_REQUEST['msg'],
+				'subject' => $topic['subject'] ?? '',
 			]);
 			redirectexit($url . '#msg' . $_REQUEST['msg']);
 		}
