@@ -17,6 +17,7 @@
 namespace ElkArte\Controller;
 
 use ElkArte\AbstractController;
+use ElkArte\Action;
 use ElkArte\Errors\Errors;
 use ElkArte\Exceptions\Exception;
 use ElkArte\Languages\Txt;
@@ -49,6 +50,30 @@ class Reminder extends AbstractController
 	 * @uses template_reminder() sub template
 	 */
 	public function action_index()
+	{
+		// Add the sub-action array to dispatch accordingly
+		$subActions = [
+			'reminder' => [$this, 'action_reminder'],
+			'picktype' => [$this, 'action_picktype'],
+			'setpassword' => [$this, 'action_setpassword'],
+			'setpassword2' => [$this, 'action_setpassword2'],
+			'secret2' => [$this, 'action_secret2'],
+		];
+
+		// Set up the action handler
+		$action = new Action('reminder');
+		$subAction = $action->initialize($subActions, 'reminder');
+
+		// Call the action
+		$action->dispatch($subAction);
+	}
+
+	/**
+	 * Show the password reminder form.
+	 *
+	 * @uses template_reminder() sub template
+	 */
+	public function action_reminder(): void
 	{
 		global $context;
 
