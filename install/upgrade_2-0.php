@@ -1088,7 +1088,7 @@ class UpgradeInstructions_upgrade_2_0
 			array(
 				'debug_title' => 'Removing / Changing misc modSetting data ...',
 				'function' => static function () {
-					global $modSettings;
+					global $modSettings, $boardurl;
 
 					// custom_avatar_enabled controlled storage, not whether uploads were
 					// allowed.  2.0 uses avatar_upload_enabled for that; keep 1.1's value.
@@ -1111,11 +1111,12 @@ class UpgradeInstructions_upgrade_2_0
 					));
 
 					updateSettings(array(
-						'pwa_small_icon' => '{BOARDDIR}/themes/default/images/logos/icon_pwa_small.png',
-						'pwa_large_icon' => '{BOARDDIR}/themes/default/images/logos/icon_pwa_large.png',
-						'apple_touch_icon' => '{BOARDDIR}/themes/default/images/logos/apple-touch-icon.png',
+						'pwa_small_icon' => $boardurl . '/themes/default/images/logos/icon_pwa_small.png',
+						'pwa_large_icon' => $boardurl . '/themes/default/images/logos/icon_pwa_large.png',
+						'apple_touch_icon' => $boardurl . '/themes/default/images/logos/apple-touch-icon.png',
 						'url_format' => 'standard',
 						'emoji_selection' => 'no-emoji',
+						'smtp_ssl_verify' => '0',
 					));
 				}
 			)
@@ -1133,7 +1134,7 @@ class UpgradeInstructions_upgrade_2_0
 			array(
 				'debug_title' => 'Seeding settings that did not exist in 1.1...',
 				'function' => static function () {
-					global $modSettings;
+					global $modSettings, $boardurl;
 
 					$new_settings = array(
 						'likeWaitTime' => '1',
@@ -1165,9 +1166,9 @@ class UpgradeInstructions_upgrade_2_0
 						'pm_posts_verification' => '1',
 						'max_pm_recipients' => '10',
 						'pm_posts_per_hour' => '6',
-						'pwa_desktop_screenshot' => '{BOARDDIR}/themes/default/images/logos/screenshot_desktop.png',
-						'pwa_mobile_screenshot' => '{BOARDDIR}/themes/default/images/logos/screenshot_mobile.png',
-						'favicon_icon' => '{BOARDDIR}/favicon.ico',
+						'pwa_desktop_screenshot' => $boardurl . '/themes/default/images/logos/screenshot_desktop.png',
+						'pwa_mobile_screenshot' => $boardurl . '/themes/default/images/logos/screenshot_mobile.png',
+						'favicon_icon' => $boardurl . '/favicon.ico',
 						'usernotif_favicon_enable' => '1',
 						'loginHistoryDays' => '30',
 						'maillist_key_active' => '21',

@@ -2713,12 +2713,12 @@ class InstallInstructions_install_2_0
 				array('pm_posts_verification', '1'),
 				array('max_pm_recipients', '10'),
 				array('pm_posts_per_hour', '6'),
-				array('pwa_small_icon', '{BOARDDIR}/themes/default/images/logos/icon_pwa_small.png'),
-				array('pwa_large_icon', '{BOARDDIR}/themes/default/images/logos/icon_pwa_large.png'),
-				array('pwa_desktop_screenshot', '{BOARDDIR}/themes/default/images/logos/screenshot_desktop.png'),
-				array('pwa_mobile_screenshot', '{BOARDDIR}/themes/default/images/logos/screenshot_mobile.png'),
-				array('favicon_icon', '{BOARDDIR}/favicon.ico'),
-				array('apple_touch_icon', '{BOARDDIR}/themes/default/images/logos/apple-touch-icon.png'),
+				array('pwa_small_icon', '{$boardurl}/themes/default/images/logos/icon_pwa_small.png'),
+				array('pwa_large_icon', '{$boardurl}/themes/default/images/logos/icon_pwa_large.png'),
+				array('pwa_desktop_screenshot', '{$boardurl}/themes/default/images/logos/screenshot_desktop.png'),
+				array('pwa_mobile_screenshot', '{$boardurl}/themes/default/images/logos/screenshot_mobile.png'),
+				array('favicon_icon', '{$boardurl}/favicon.ico'),
+				array('apple_touch_icon', '{$boardurl}/themes/default/images/logos/apple-touch-icon.png'),
 				array('usernotif_favicon_enable', '1'),
 				array('displayMemberNames', '1'),
 				array('url_format', 'semantic'),
@@ -2735,6 +2735,7 @@ class InstallInstructions_install_2_0
 				array('maillist_sig_keys', 'best|regard|thank'),
 				array('pbe_no_mod_notices', '1'),
 				array('show_spider_online', '0'),
+				array('smtp_ssl_verify', '0')
 			),
 			array('variable')
 		);
