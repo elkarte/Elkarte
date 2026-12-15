@@ -26,6 +26,6 @@ class Topic extends Standard
 		$url = 'topic,' . $params['topic'] . (empty($params['start']) ? '.0' : '.' . $params['start']) . '.html';
 		unset($params['subject'], $params['topic'], $params['start']);
 
-		return $url . (!empty($params) ? $this->_separator . $this->generateQuery($params) : '');
+		return $url . $this->generateQuery($params);
 	}
 }

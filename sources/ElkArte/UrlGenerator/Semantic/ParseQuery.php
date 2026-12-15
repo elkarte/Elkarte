@@ -98,6 +98,9 @@ class ParseQuery extends AbstractParseQuery
 			$real_query = substr($split_query[0], strrpos($split_query[0], '-') + 1);
 		}
 
+		// Repair legacy links where topicseen was glued to the start value (e.g. t/title-1.10topicseen).
+		$real_query = preg_replace('~^(\d+(?:\.\d+)?)topicseen$~', '$1;topicseen', $real_query);
+
 		return $real_query . ($this->separator . ($split_query[1] ?? ''));
 	}
 

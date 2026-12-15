@@ -79,7 +79,14 @@ class ParseQuery extends AbstractParseQuery
 	{
 		preg_match('~(?!board|topic),(\d+)\.([^\.]+)\.html(.*)~', $query, $parts);
 
-		return $parts[1] . '.' . $parts[2] . (empty($parts[3]) ? '' : $parts[3]);
+		// Repair legacy links where extra parameters were glued to the .html suffix.
+		$extra = $parts[3] ?? '';
+		if ($extra !== '' && $extra[0] !== ';')
+		{
+			$extra = ';' . $extra;
+		}
+
+		return $parts[1] . '.' . $parts[2] . $extra;
 	}
 
 	/**

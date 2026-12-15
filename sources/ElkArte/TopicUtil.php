@@ -52,6 +52,7 @@ class TopicUtil
 
 		$messages_per_page = empty($modSettings['disableCustomPerPage']) && !empty($options['messages_per_page']) ? $options['messages_per_page'] : $modSettings['defaultMaxMessages'];
 		$topicseen = $topic_seen ? 'topicseen' : '';
+		$topicseen_suffix = $topic_seen ? ';topicseen' : '';
 
 		$icon_sources = new MessageTopicIcons(!empty($modSettings['messageIconChecks_enable']), $settings['theme_dir']);
 
@@ -124,13 +125,13 @@ class TopicUtil
 
 				if ($url_format === 'queryless')
 				{
-					$pages = constructPageIndex('{scripturl}?topic,' . $row['id_topic'] . '.%1$d.html' . $topicseen, $start, $topic_length, $messages_per_page, true, ['prev_next' => false, 'all' => $show_all]);
+					$pages = constructPageIndex('{scripturl}?topic,' . $row['id_topic'] . '.%1$d.html' . $topicseen_suffix, $start, $topic_length, $messages_per_page, true, ['prev_next' => false, 'all' => $show_all]);
 				}
 				else
 				{
 					$base_url = getUrl('topic', ['topic' => $row['id_topic'], 'subject' => $row['first_subject']]);
 					$base_url = str_replace('%', '%%', $base_url);
-					$pages = constructPageIndex($base_url . '.%1$d' . $topicseen, $start, $topic_length, $messages_per_page, true, ['prev_next' => false, 'all' => $show_all]);
+					$pages = constructPageIndex($base_url . '.%1$d' . $topicseen_suffix, $start, $topic_length, $messages_per_page, true, ['prev_next' => false, 'all' => $show_all]);
 				}
 			}
 
