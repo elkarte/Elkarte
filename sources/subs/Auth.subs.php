@@ -388,12 +388,14 @@ function findMembers($names, $use_wildcards = false, $buddies_only = false, $max
 	$results = [];
 
 	// This ensures you can't search someone's email address if you can't see it.
-	$email_condition = allowedTo('moderate_forum') ? '' : '1=0 AND ';
-
-	if ($use_wildcards || $maybe_email)
+	$email_condition = '';
+	if (($use_wildcards || $maybe_email) && allowedTo('moderate_forum'))
 	{
 		$email_condition = '
-			OR (' . $email_condition . 'email_address ' . $comparison . ' ' . implode(') OR (' . $email_condition . ' email_address ' . $comparison . ' ', $names) . ')';
+			OR (' . implode(') OR (', array_map(
+				static fn($name) => 'email_address ' . $comparison . ' ' . $name,
+				$names
+			)) . ')';
 	}
 
 	// Get the case of the columns right - but only if we need to as things like MySQL will go slow needlessly otherwise.
