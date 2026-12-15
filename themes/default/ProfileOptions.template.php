@@ -366,8 +366,9 @@ function template_edit_options()
 
 	if (!empty($context['load_google_authenticator']))
 	{
-		$otp_issuer = json_encode((string) $context['forum_name'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-		$otp_account = json_encode((string) ($context['member']['username'] ?? $context['member']['name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		// Forum and member names are stored HTML-safe, decode entities before putting them in the otpauth URI
+		$otp_issuer = json_encode(un_htmlspecialchars((string) $context['forum_name']), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		$otp_account = json_encode(un_htmlspecialchars((string) ($context['member']['username'] ?? $context['member']['name'] ?? '')), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 		echo '
 			/**

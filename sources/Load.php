@@ -302,7 +302,6 @@ function loadBoard()
 
 	if ($cache->isEnabled() && (empty($topic) || $cache->levelHigherThan(2)))
 	{
-		// @todo SLOW?
 		$temp = empty($topic) ? $cache->get('board-' . $board) : $cache->get('topic_board-' . $topic);
 
 		if (!empty($temp))
