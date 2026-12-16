@@ -358,7 +358,7 @@ function template_keyinfo($message, $ignoring, $above = false)
  */
 function template_messages_informations_below()
 {
-	global $context, $txt;
+	global $context, $options, $txt, $modSettings;
 
 	echo '
 			</form>
@@ -371,6 +371,89 @@ function template_messages_informations_below()
 		theme()->addInlineJavascript('
 			ignore_toggles([' . implode(', ', $context['ignoredMsgs']) . '], ' . JavaScriptEscape($txt['show_ignore_user_post']) . ');', true);
 	}
+
+	// Quick moderation options
+	if (!empty($options['display_quick_mod']) && $context['can_remove_post'])
+	{
+		theme()->addInlineJavascript('
+			let oInTopicModeration = new InTopicModeration({
+				sCheckboxContainerMask: "in_topic_mod_check_",
+				aMessageIds: [' . (implode(', ', $context['quick_reply_removableMessageIDs'])) . '],
+				sSessionId: elk_session_id,
+				sSessionVar: elk_session_var,
+				sButtonStrip: "moderationbuttons",
+				sButtonStripDisplay: "moderationbuttons_strip",
+				sButtonStripClass: "menuitem",
+				bUseImageButton: true,
+				bCanRemove: ' . ($context['can_remove_post'] ? 'true' : 'false') . ',
+				sRemoveButtonLabel: "' . $txt['quickmod_delete_selected'] . '",
+				sRemoveButtonImage: "i-delete",
+				sRemoveButtonConfirm: "' . $txt['quickmod_confirm'] . '",
+				bCanRestore: ' . ($context['can_restore_msg'] ? 'true' : 'false') . ',
+				sRestoreButtonLabel: "' . $txt['quick_mod_restore'] . '",
+				sRestoreButtonImage: "i-recycle",
+				sRestoreButtonConfirm: "' . $txt['quickmod_confirm'] . '",
+				bCanSplit: ' . ($context['can_split'] ? 'true' : 'false') . ',
+				sSplitButtonLabel: "' . $txt['quickmod_split_selected'] . '",
+				sSplitButtonImage: "i-split",
+				sSplitButtonConfirm: "' . $txt['quickmod_confirm'] . '",
+				sFormId: "quickModForm"
+			});', true);
+	}
+
+	// Quick modify can be used
+	theme()->addInlineJavascript('
+		let oQuickModify = new QuickModify({
+			sIconHide: "xx.png",
+			sScriptUrl: elk_scripturl,
+			sClassName: "quick_edit",
+			sIDSubject: "post_subject_",
+			sIDInfo: "info_",
+			bShowModify: ' . (empty($modSettings['show_modify']) ? 'false' : 'true') . ',
+			iTopicId: ' . $context['current_topic'] . ',
+			sTemplateBodyEdit: ' . JavaScriptEscape('
+				<div id="quick_edit_body_container">
+					<div id="error_box" class="errorbox hide"></div>
+					<textarea class="editor" name="message" rows="12" tabindex="' . ($context['tabindex']++) . '">%body%</textarea><br />
+					<div class="submitbutton">
+						<input type="hidden" name="' . $context['session_var'] . '" value="' . $context['session_id'] . '" />
+						<input type="hidden" name="topic" value="' . $context['current_topic'] . '" />
+						<input type="hidden" name="msg" value="%msg_id%" />
+						<input type="submit" name="post" value="' . $txt['save'] . '" tabindex="' . ($context['tabindex']++) . '" onclick="return oQuickModify.modifySave();" accesskey="s" />
+						<input type="submit" name="cancel" value="' . $txt['modify_cancel'] . '" tabindex="' . ($context['tabindex']++) . '" onclick="return oQuickModify.modifyCancel();" />
+					</div>
+				</div>') . ',
+			sTemplateBodyNormal: ' . JavaScriptEscape('%body%') . ',
+			sTemplateSubjectEdit: ' . JavaScriptEscape('<input type="text" style="width: 85%;" name="subject" value="%subject%" size="80" maxlength="80" tabindex="' . ($context['tabindex']++) . '" class="input_text" />') . ',
+			sTemplateSubjectNormal: ' . JavaScriptEscape('%subject%') .
+			(($context['can_reply'] && !empty($options['display_quick_reply'])) ? ',
+			sFormRemoveAccessKeys: "postmodify"' : '') . ',
+			funcOnAfterCreate: function () {
+				// Attach AtWho to the quick edit box when mentions are enabled
+				if (typeof elk_mentions === "undefined")
+				{
+					return;
+				}
+
+				add_elk_mention("#quick_edit_body_container textarea");
+				let i = all_elk_mentions.length - 1;
+				all_elk_mentions[i].oMention = new elk_mentions(all_elk_mentions[i].oOptions);
+			}
+		});
+
+		aIconLists[aIconLists.length] = new IconList({
+			sBackReference: "aIconLists[" + aIconLists.length + "]",
+			sIconIdPrefix: "msg_icon_",
+			sScriptUrl: elk_scripturl,
+			bShowModify: ' . (empty($modSettings['show_modify']) ? 'false' : 'true') . ',
+			iBoardId: ' . $context['current_board'] . ',
+			iTopicId: ' . $context['current_topic'] . ',
+			sSessionId: elk_session_id,
+			sSessionVar: elk_session_var,
+			bRTL: ' . (!empty($context['right_to_left']) ? 'true' : 'false') . ',
+			sAction: "messageicons;board=' . $context['current_board'] . '" ,
+			sLabelIconList: "' . $txt['message_icon'] . '",
+		});', true);
 }
 
 /**
@@ -448,7 +531,7 @@ function template_quickreply_below()
 
 		echo '
 						', $context['is_locked'] ? '<p class="warningbox smalltext">' . $txt['quick_reply_warning'] . '</p>' : '',
-						$context['oldTopicError'] ? '<p class="warningbox smalltext"></i>' . sprintf($txt['error_old_topic'], $modSettings['oldTopicDays']) . '</p>' : '', '
+						$context['oldTopicError'] ? '<p class="warningbox smalltext">' . sprintf($txt['error_old_topic'], $modSettings['oldTopicDays']) . '</p>' : '', '
 						', $context['can_reply_approved'] ? '' : '<p class="infobox">' . $txt['wait_for_approval'] . '</p>';
 
 		echo '
@@ -501,84 +584,6 @@ function template_quickreply_below()
 				bUseCookie: ' . ($context['user']['is_guest'] ? 'true' : 'false') . ',
 				sCookieName: "elk_qreply"
 			}
-		});', true);
-
-	// Quick moderation options
-	if (!empty($options['display_quick_mod']) && $context['can_remove_post'])
-	{
-		theme()->addInlineJavascript('
-			let oInTopicModeration = new InTopicModeration({
-				sCheckboxContainerMask: "in_topic_mod_check_",
-				aMessageIds: [' . (implode(', ', $context['quick_reply_removableMessageIDs'])) . '],
-				sSessionId: elk_session_id,
-				sSessionVar: elk_session_var,
-				sButtonStrip: "moderationbuttons",
-				sButtonStripDisplay: "moderationbuttons_strip",
-				sButtonStripClass: "menuitem",
-				bUseImageButton: true,
-				bCanRemove: ' . ($context['can_remove_post'] ? 'true' : 'false') . ',
-				sRemoveButtonLabel: "' . $txt['quickmod_delete_selected'] . '",
-				sRemoveButtonImage: "i-delete",
-				sRemoveButtonConfirm: "' . $txt['quickmod_confirm'] . '",
-				bCanRestore: ' . ($context['can_restore_msg'] ? 'true' : 'false') . ',
-				sRestoreButtonLabel: "' . $txt['quick_mod_restore'] . '",
-				sRestoreButtonImage: "i-recycle",
-				sRestoreButtonConfirm: "' . $txt['quickmod_confirm'] . '",
-				bCanSplit: ' . ($context['can_split'] ? 'true' : 'false') . ',
-				sSplitButtonLabel: "' . $txt['quickmod_split_selected'] . '",
-				sSplitButtonImage: "i-split",
-				sSplitButtonConfirm: "' . $txt['quickmod_confirm'] . '",
-				sFormId: "quickModForm"
-			});', true);
-	}
-
-	// Quick modify can be used
-	theme()->addInlineJavascript('
-		let oQuickModify = new QuickModify({
-			sIconHide: "xx.png",
-			sScriptUrl: elk_scripturl,
-			sClassName: "quick_edit",
-			sIDSubject: "post_subject_",
-			sIDInfo: "info_",
-			bShowModify: ' . (empty($modSettings['show_modify']) ? 'false' : 'true') . ',
-			iTopicId: ' . $context['current_topic'] . ',
-			sTemplateBodyEdit: ' . JavaScriptEscape('
-				<div id="quick_edit_body_container">
-					<div id="error_box" class="errorbox hide"></div>
-					<textarea class="editor" name="message" rows="12" tabindex="' . ($context['tabindex']++) . '">%body%</textarea><br />
-					<div class="submitbutton">
-						<input type="hidden" name="' . $context['session_var'] . '" value="' . $context['session_id'] . '" />
-						<input type="hidden" name="topic" value="' . $context['current_topic'] . '" />
-						<input type="hidden" name="msg" value="%msg_id%" />
-						<input type="submit" name="post" value="' . $txt['save'] . '" tabindex="' . ($context['tabindex']++) . '" onclick="return oQuickModify.modifySave();" accesskey="s" />
-						<input type="submit" name="cancel" value="' . $txt['modify_cancel'] . '" tabindex="' . ($context['tabindex']++) . '" onclick="return oQuickModify.modifyCancel();" />
-					</div>
-				</div>') . ',
-			sTemplateBodyNormal: ' . JavaScriptEscape('%body%') . ',
-			sTemplateSubjectEdit: ' . JavaScriptEscape('<input type="text" style="width: 85%;" name="subject" value="%subject%" size="80" maxlength="80" tabindex="' . ($context['tabindex']++) . '" class="input_text" />') . ',
-			sTemplateSubjectNormal: ' . JavaScriptEscape('%subject%') .
-			(($context['can_reply'] && !empty($options['display_quick_reply'])) ? ',
-			sFormRemoveAccessKeys: "postmodify"' : '') . ',
-			funcOnAfterCreate: function () {
-				// Attach AtWho to the quick edit box
-				add_elk_mention("#quick_edit_body_container textarea");
-				let i = all_elk_mentions.length - 1;
-				all_elk_mentions[i].oMention = new elk_mentions(all_elk_mentions[i].oOptions);
-			}
-		});
-
-		aIconLists[aIconLists.length] = new IconList({
-			sBackReference: "aIconLists[" + aIconLists.length + "]",
-			sIconIdPrefix: "msg_icon_",
-			sScriptUrl: elk_scripturl,
-			bShowModify: ' . (empty($modSettings['show_modify']) ? 'false' : 'true') . ',
-			iBoardId: ' . $context['current_board'] . ',
-			iTopicId: ' . $context['current_topic'] . ',
-			sSessionId: elk_session_id,
-			sSessionVar: elk_session_var,
-			bRTL: ' . (!empty($context['right_to_left']) ? 'true' : 'false') . ',
-			sAction: "messageicons;board=' . $context['current_board'] . '" ,
-			sLabelIconList: "' . $txt['message_icon'] . '",
 		});', true);
 }
 

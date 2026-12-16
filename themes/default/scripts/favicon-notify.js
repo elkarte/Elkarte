@@ -27,16 +27,24 @@
 
 			if (opt.mentions > 0)
 			{
-				// Set the mentions menu badge indicator on startup
-				document.querySelector('#button_mentions .pm_indicator').innerHTML = opt.mentions;
-				document.querySelector('#button_mentions .pm_indicator').style.display = 'block';
+				// Set the mentions menu badge indicator on startup if the menu item exists
+				const mentionEl = document.querySelector('#button_mentions .pm_indicator');
+				if (mentionEl)
+				{
+					mentionEl.innerHTML = opt.mentions;
+					mentionEl.style.display = 'block';
+				}
 			}
 
 			if (opt.pm_unread > 0)
 			{
-				// Set the personal messages menu badge indicator on startup
-				document.querySelector('#button_pm .pm_indicator').innerHTML = opt.pm_unread;
-				document.querySelector('#button_pm .pm_indicator').style.display = 'block';
+				// Set the personal messages menu badge indicator on startup if the menu item exists
+				const pmEl = document.querySelector('#button_pm .pm_indicator');
+				if (pmEl)
+				{
+					pmEl.innerHTML = opt.pm_unread;
+					pmEl.style.display = 'block';
+				}
 			}
 		};
 

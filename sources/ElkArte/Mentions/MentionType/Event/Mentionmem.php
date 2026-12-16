@@ -88,6 +88,7 @@ class Mentionmem extends AbstractEventBoardAccess
 	protected function _setup_editor(): void
 	{
 		loadCSSFile('jquery.atwho.css');
+		loadJavascriptFile(['editor/atwho.min.js', 'editor/mentioning.js'], ['defer' => true]);
 
 		theme()->addInlineJavascript('
 			document.addEventListener("DOMContentLoaded", function () {
