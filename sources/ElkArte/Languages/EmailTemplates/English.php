@@ -362,17 +362,20 @@ Should you have any problems with activation, please visit {ACTIVATIONLINKWITHOU
 		MEMBERNAME:
 	@description:
 */
-$txt['forgot_password_subject'] = 'New password for {FORUMNAME}';
-$txt['forgot_password_body'] = 'Dear {REALNAME},
+$txt['forgot_password_subject'] = 'Reset Your Password at {FORUMNAME}';
+$txt['forgot_password_body'] = 'Hi {REALNAME},
 
-This mail was sent because the \'forgot password\' function has been applied to your account. To set a new password, click the following link:
+We received a request to reset the password for your account at {FORUMNAME}. To set a new password, click this link:
+
 {REMINDLINK}
 
-IP: {IP}
-Username: {MEMBERNAME}
+This request was made for the username {MEMBERNAME} from IP address {IP}.
 
-If you\'ve received this password-assistance email and you didn\'t request one, it\'s likely that another user entered your email address by mistake.  If you didn\'t initiate the request, don\'t worry - your account is secure, and there\'s no need for you to take any further action.
-Your privacy and security aren\'t compromised by this email.
+If you received this email but did not request a password reset, there\'s no need to worry. Someone may have accidentally entered your email address when requesting a password reset.
+
+Your account remains secure, and no action is required. Your existing password will remain unchanged unless the reset link is used to create a new one.
+
+If you did not request this change, you can safely disregard this email.
 
 {REGARDS}';
 

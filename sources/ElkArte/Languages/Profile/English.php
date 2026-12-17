@@ -275,12 +275,14 @@ $txt['send_email'] = 'Send an email to';
 $txt['to_ask_password'] = 'to ask for your authentication details';
 
 $txt['user_email'] = 'Username -or- Email';
+$txt['reminder_username_required'] = 'Please enter your username or email address.';
 
 // Use numeric entities in the below two strings.
-$txt['reminder_sent'] = 'A mail has been sent to your email address. Click the link in that mail to set a new password.';
+$txt['reminder_sent'] = 'If an account matches the details you entered, an email has been sent with further instructions.';
 $txt['reminder_set_password'] = 'Set Password';
 $txt['reminder_password_set'] = 'Password successfully set';
 $txt['reminder_error'] = '%1$s failed to answer their secret question correctly when attempting to change a forgotten password.';
+$txt['invalid_reset_request'] = 'This password reset request is invalid or has expired. Please start again.';
 
 $txt['registration_not_approved'] = 'Sorry, this account has not yet been approved. If you need to change your email address please click';
 $txt['registration_not_activated'] = 'Sorry, this account has not yet been activated. If you need to resend the activation email please click';
