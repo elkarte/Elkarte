@@ -133,7 +133,7 @@ class Reminder extends AbstractController
 		$context['account_type'] = 'password';
 
 		// If the user isn't activated/approved, give them some feedback on what to do next.
-		if ($member['is_activated'] != 1)
+		if ($member['is_activated'] !== 1)
 		{
 			// Awaiting approval...
 			if (trim($member['validation_code']) === '')
@@ -156,6 +156,13 @@ class Reminder extends AbstractController
 		{
 			// Randomly generate a new password, with only alphanumeric characters that is a max length of 14 chars.
 			$password = generateValidationCode(14);
+
+			// Store the reset token hash before sending the link so it can be verified.
+			require_once(SUBSDIR . '/Members.subs.php');
+			updateMemberData($member['id_member'], [
+				'validation_code' => substr(hash('sha256', $password), 0, 10),
+			]);
+
 			require_once(SUBSDIR . '/Mail.subs.php');
 			$replacements = [
 				'REALNAME' => $member['real_name'],
