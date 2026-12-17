@@ -594,6 +594,25 @@ class ProfileFields
 				'subtext' => $txt['otp_enabled_help'],
 				'label' => $txt['otp_enabled'],
 				'permission' => 'profile_identity',
+				'input_validate' => static function (&$value) {
+					global $cur_profile;
+
+					// Never leave OTP enabled without a secret to verify against
+					if (!empty($value))
+					{
+						$req = HttpReq::instance();
+						$secret = $req->hasPost('otp_secret')
+							? $req->post->otp_secret
+							: ($cur_profile['otp_secret'] ?? '');
+
+						if (trim((string) $secret) === '')
+						{
+							$value = 0;
+						}
+					}
+
+					return true;
+				},
 			],
 			'otp_secret' => [
 				'type' => 'text',
