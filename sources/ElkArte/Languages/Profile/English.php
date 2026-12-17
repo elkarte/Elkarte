@@ -67,19 +67,8 @@ $txt['required_security_reasons'] = 'For security reasons, your current password
 
 $txt['timeoffset_autodetect'] = 'auto detect';
 
-$txt['secret_question'] = 'Secret Question';
-$txt['secret_desc'] = 'To help retrieve your password, enter a question here with an answer that <strong>only</strong> you know.';
-$txt['secret_desc2'] = 'Choose carefully, you wouldn\'t want someone guessing your answer!';
-$txt['secret_answer'] = 'Answer';
-$txt['incorrect_answer'] = 'Sorry, but you did not specify a valid combination of Secret Question and Answer in your profile.  Please click on the back button, and use the default method of obtaining your password.';
-$txt['enter_new_password'] = 'Please enter the answer to your question, and the password you would like to use.  Your password will be changed to the one you select provided you answer the question correctly.';
-$txt['secret_why_blank'] = 'why is this blank?';
-
 $txt['authentication_reminder'] = 'Authentication Reminder';
 $txt['password_reminder_desc'] = 'If you\'ve forgotten your login details, don\'t worry, they can be retrieved. To start this process please enter your username or email address below.';
-$txt['authentication_options'] = 'Please select one of the two options below';
-$txt['authentication_password_email'] = 'Email me a new password';
-$txt['authentication_password_secret'] = 'Let me set a new password by answering my &quot;secret question&quot;';
 $txt['reminder_continue'] = 'Continue';
 
 $txt['accept_agreement_title'] = 'Accept agreement';
@@ -281,7 +270,6 @@ $txt['reminder_username_required'] = 'Please enter your username or email addres
 $txt['reminder_sent'] = 'If an account matches the details you entered, an email has been sent with further instructions.';
 $txt['reminder_set_password'] = 'Set Password';
 $txt['reminder_password_set'] = 'Password successfully set';
-$txt['reminder_error'] = '%1$s failed to answer their secret question correctly when attempting to change a forgotten password.';
 $txt['invalid_reset_request'] = 'This password reset request is invalid or has expired. Please start again.';
 
 $txt['registration_not_approved'] = 'Sorry, this account has not yet been approved. If you need to change your email address please click';

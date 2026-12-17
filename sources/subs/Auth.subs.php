@@ -854,7 +854,7 @@ function findUser($where, $where_params, $fatal = true)
 	$request = $db->fetchQuery('
 		SELECT 
 			id_member, real_name, member_name, email_address, is_activated, validation_code, 
-			lngfile, secret_question, passwd
+			lngfile, passwd
 		FROM {db_prefix}members
 		WHERE ' . $where . '
 		LIMIT 1',
@@ -869,7 +869,7 @@ function findUser($where, $where_params, $fatal = true)
 		$request = $db->fetchQuery('
 			SELECT 
 				id_member, real_name, member_name, email_address, is_activated, validation_code, 
-				lngfile, secret_question
+				lngfile
 			FROM {db_prefix}members
 			WHERE email_address = {string:email_address}
 			LIMIT 1',

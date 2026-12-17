@@ -722,47 +722,6 @@ class ProfileFields
 					return true;
 				},
 			],
-			'secret_question' => [
-				'type' => 'text',
-				'label' => $txt['secret_question'],
-				'subtext' => $txt['secret_desc'],
-				'size' => 50,
-				'permission' => 'profile_identity',
-			],
-			'secret_answer' => [
-				'type' => 'text',
-				'label' => $txt['secret_answer'],
-				'subtext' => $txt['secret_desc2'],
-				'size' => 20,
-				'postinput' => '<span class="smalltext" style="margin-left: 4ex;">[<a href="' . $scripturl . '?action=quickhelp;help=secret_why_blank" onclick="return reqOverlayDiv(this.href);">' . $txt['secret_why_blank'] . '</a>]</span>',
-				'value' => '',
-				'permission' => 'profile_identity',
-				'input_validate' => static function (&$value) {
-					global $cur_profile;
-
-					if (empty($value))
-					{
-						require_once(SUBSDIR . '/Members.subs.php');
-						$member = getBasicMemberData($cur_profile['id_member'], ['authentication' => true]);
-
-						// No previous answer was saved, so that\'s all good
-						if (empty($member['secret_answer']))
-						{
-							return true;
-						}
-
-						// There is a previous secret answer to the secret question, so let\'s put it back in the db...
-						$value = $member['secret_answer'];
-
-						// We have to tell the code is an error, otherwise an empty value will go into the db
-						return false;
-					}
-
-					$value = $value !== '' ? md5($value) : '';
-
-					return true;
-				},
-			],
 			'signature' => [
 				'type' => 'callback',
 				'callback_func' => 'signature_modify',

@@ -1812,8 +1812,6 @@ class InstallInstructions_install_2_0
 				array('name' => 'notify_from', 'type' => 'tinyint', 'size' => 4, 'default' => 0),
 				array('name' => 'member_ip', 'type' => 'varchar', 'size' => 255, 'default' => ''),
 				array('name' => 'member_ip2', 'type' => 'varchar', 'size' => 255, 'default' => ''),
-				array('name' => 'secret_question', 'type' => 'varchar', 'size' => 255, 'default' => ''),
-				array('name' => 'secret_answer', 'type' => 'varchar', 'size' => 64, 'default' => ''),
 				array('name' => 'id_theme', 'type' => 'tinyint', 'size' => 4, 'unsigned' => true, 'default' => 0),
 				array('name' => 'is_activated', 'type' => 'tinyint', 'size' => 3, 'unsigned' => true, 'default' => 1),
 				array('name' => 'validation_code', 'type' => 'varchar', 'size' => 10, 'default' => ''),

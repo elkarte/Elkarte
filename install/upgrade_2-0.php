@@ -1917,4 +1917,29 @@ class UpgradeInstructions_upgrade_2_0
 			)
 		);
 	}
+
+	public function drop_secret_question_columns_title()
+	{
+		return 'Removing obsolete secret question columns...';
+	}
+
+	public function drop_secret_question_columns()
+	{
+		return array(
+			array(
+				'debug_title' => 'Dropping members.secret_question and members.secret_answer...',
+				'function' => function () {
+					if ($this->table->column_exists('{db_prefix}members', 'secret_question') !== false)
+					{
+						$this->table->remove_column('{db_prefix}members', 'secret_question');
+					}
+
+					if ($this->table->column_exists('{db_prefix}members', 'secret_answer') !== false)
+					{
+						$this->table->remove_column('{db_prefix}members', 'secret_answer');
+					}
+				}
+			)
+		);
+	}
 }

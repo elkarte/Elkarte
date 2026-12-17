@@ -308,12 +308,11 @@ class Reminder extends AbstractController
 	}
 
 	/**
-	 * Verify the answer to the secret question.
+	 * Secret question resets are no longer supported.
 	 * Accessed with sa=secret2
 	 */
 	public function action_secret2(): void
 	{
-		// Secret-question resets are disabled until they are gated behind an email link.
 		throw new Exception('invalid_reset_request', false);
 	}
 }
