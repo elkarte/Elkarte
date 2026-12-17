@@ -886,6 +886,17 @@ function findUser($where, $where_params, $fatal = true)
 		}
 	}
 
+	// No user matched the supplied criteria.
+	if ($request->num_rows() === 0)
+	{
+		if ($fatal)
+		{
+			throw new \ElkArte\Exceptions\Exception('no_user_with_email', false);
+		}
+
+		return false;
+	}
+
 	$member = $request->fetch_assoc();
 	$member['id_member'] = (int) $member['id_member'];
 	$member['is_activated'] = (int) $member['is_activated'];

@@ -319,7 +319,29 @@ class Auth extends AbstractController
 		// Let them try again, it didn't match anything...
 		if (empty($member_found))
 		{
-			$context['login_errors'] = [$txt['username_no_exist']];
+			// Log the exact submitted username to diagnose lookup mismatches.
+			Errors::instance()->log_error(
+				'Login username lookup failed: raw=' . json_encode($_POST['user'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)
+				. ', length=' . strlen($_POST['user'])
+				. ', hex=' . bin2hex($_POST['user']),
+				'user'
+			);
+
+			// Verify with a dummy hash so response timing doesn't reveal whether the account exists.
+			$dummy_password = strlen($_POST['passwrd']) === 64
+				? $_POST['passwrd']
+				: hash('sha256', 'elkarte-dummy-user' . un_htmlspecialchars($_POST['passwrd']));
+			password_verify($dummy_password, '$2y$12$bi8gJlTN7o7Ap.f2ZKUwTe8vA/8VtXYf3c.t7NHmDEDB7dw6kW56W');
+
+			// Count the failure the same way as a wrong password for an existing account.
+			$_SESSION['failed_login'] = isset($_SESSION['failed_login']) ? ($_SESSION['failed_login'] + 1) : 1;
+			if ($_SESSION['failed_login'] >= $modSettings['failed_login_threshold'])
+			{
+				redirectexit('action=reminder');
+			}
+
+			Errors::instance()->log_error($txt['incorrect_password'] . ' - <span class="remove">' . Util::htmlspecialchars($_POST['user']) . '</span>', 'user');
+			$context['login_errors'] = [$txt['incorrect_password']];
 
 			return false;
 		}
@@ -392,8 +414,11 @@ class Auth extends AbstractController
 		}
 
 		// The password is good, so now (and only now) check the second factor for members using 2FA.
+		// A member flagged for OTP without a stored secret cannot verify a code, so treat it as disabled.
 		$otp_token = '';
-		if (!empty($modSettings['enableOTP']) && !empty($user_setting['enable_otp']))
+		if (!empty($modSettings['enableOTP'])
+			&& !empty($user_setting['enable_otp'])
+			&& !empty($user_setting['otp_secret']))
 		{
 			$otp_token = preg_replace('~\D~', '', trim((string) ($_POST['otp_token'] ?? '')));
 			if ($otp_token === '')
@@ -407,8 +432,7 @@ class Auth extends AbstractController
 			$ga = new \GoogleAuthenticator();
 
 			// Invalid code, or a code that was already used (the column is an int, so compare numerically)
-			if (empty($user_setting['otp_secret'])
-				|| (int) $otp_token === (int) $user_setting['otp_used']
+			if ((int) $otp_token === (int) $user_setting['otp_used']
 				|| !$ga->verifyCode($user_setting['otp_secret'], $otp_token, 2))
 			{
 				$context['login_errors'] = [$txt['invalid_otptoken']];

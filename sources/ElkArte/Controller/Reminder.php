@@ -18,13 +18,11 @@ namespace ElkArte\Controller;
 
 use ElkArte\AbstractController;
 use ElkArte\Action;
-use ElkArte\Errors\Errors;
 use ElkArte\Exceptions\Exception;
 use ElkArte\Languages\Txt;
-use ElkArte\Profile\Profile;
 
 /**
- * Handles sending out reminders and checking the secret answer and question.
+ * Handles sending out password reminders.
  */
 class Reminder extends AbstractController
 {
@@ -84,118 +82,104 @@ class Reminder extends AbstractController
 	}
 
 	/**
-	 * Pick a reminder type.
+	 * Send a password or activation reminder.
 	 *
 	 * Accessed by sa=picktype
 	 */
 	public function action_picktype()
 	{
-		global $context, $txt, $webmaster_email, $language, $modSettings;
+		global $context, $txt, $language, $modSettings;
 
 		// Security
 		checkSession();
 		validateToken('remind');
 		require_once(SUBSDIR . '/Auth.subs.php');
 
-		// No where params just yet
-		$where_params = [];
-		$where = '';
-
-		// Coming with a known ID?
-		if ($this->_req->hasPost('uid'))
-		{
-			$where = 'id_member = {int:id_member}';
-			$where_params['id_member'] = $this->_req->getPost('uid', 'intval', -1);
-		}
-		elseif ($this->_req->getPost('user', 'trim') !== '')
-		{
-			$where = 'member_name = {string:member_name}';
-			$where_params['member_name'] = $this->_req->getPost('user', 'trim|Util::htmlspecialchars[ENT_QUOTES]');
-			$where_params['email_address'] = $this->_req->getPost('user', 'trim|Util::htmlspecialchars[ENT_QUOTES]');
-		}
-
 		// You must enter a username/email address.
-		if (empty($where) || (!empty($where_params) && count(array_filter($where_params, static fn($val) => $val !== null)) === 0))
+		$lookup = $this->_req->getPost('user', 'trim', '');
+		if ($lookup === '')
 		{
-			throw new Exception('username_no_exist', false);
+			throw new Exception('reminder_username_required', false);
 		}
 
 		// Make sure we are not being slammed
-		// Don't call this if you're coming from the "Choose a reminder type" page - otherwise you'll likely get an error
-		if (!isset($this->_req->post->reminder_type) || !in_array($this->_req->post->reminder_type, ['email', 'secret']))
+		spamProtection('remind');
+
+		// Find this member.  Do not reveal whether the lookup matched an account.
+		$member = findUser(
+			'member_name = {string:member_name} OR email_address = {string:email_address}',
+			[
+				'member_name' => $lookup,
+				'email_address' => $lookup,
+			],
+			false
+		);
+
+		// Always show the same response, whether or not an account was found.
+		$context['description'] = $txt['reminder_sent'];
+		$context['sub_template'] = 'sent';
+
+		if (empty($member))
 		{
-			spamProtection('remind');
-		}
-
-		// Find this member
-		$member = findUser($where, $where_params);
-
-		$context['account_type'] = 'password';
-
-		// If the user isn't activated/approved, give them some feedback on what to do next.
-		if ($member['is_activated'] !== 1)
-		{
-			// Awaiting approval...
-			if (trim($member['validation_code']) === '')
-			{
-				throw new Exception($txt['registration_not_approved'] . ' <a class="linkbutton" href="' . getUrl('action', ['action' => 'register', 'sa' => 'activate', 'user' => $this->_req->post->user]) . '">' . $txt['here'] . '</a>.', false);
-			}
-
-			throw new Exception($txt['registration_not_activated'] . ' <a class="linkbutton" href="' . getUrl('action', ['action' => 'register', 'sa' => 'activate', 'user' => $this->_req->post->user]) . '">' . $txt['here'] . '</a>.', false);
-		}
-
-		// You can't get emailed if you have no email address.
-		$member['email_address'] = trim($member['email_address']);
-		if ($member['email_address'] === '')
-		{
-			throw new Exception($txt['no_reminder_email'] . '<br />' . $txt['send_email'] . ' <a href="mailto:' . $webmaster_email . '">webmaster</a> ' . $txt['to_ask_password'] . '.');
-		}
-
-		// If they have no secret question, then they can only get emailed the item, or they are requesting the email, send them an email.
-		if (empty($member['secret_question']) || ($this->_req->getPost('reminder_type') === 'email'))
-		{
-			// Randomly generate a new password, with only alphanumeric characters that is a max length of 14 chars.
-			$password = generateValidationCode(14);
-
-			// Store the reset token hash before sending the link so it can be verified.
-			require_once(SUBSDIR . '/Members.subs.php');
-			updateMemberData($member['id_member'], [
-				'validation_code' => substr(hash('sha256', $password), 0, 10),
-			]);
-
-			require_once(SUBSDIR . '/Mail.subs.php');
-			$replacements = [
-				'REALNAME' => $member['real_name'],
-				'REMINDLINK' => getUrl('action', ['action' => 'reminder', 'sa' => 'setpassword', 'u' => $member['id_member'], 'code' => $password]),
-				'IP' => $this->user->ip,
-				'MEMBERNAME' => $member['member_name'],
-			];
-
-			// Email them their new password
-			$emaildata = loadEmailTemplate('forgot_' . $context['account_type'], $replacements, empty($member['lngfile']) || empty($modSettings['userLanguage']) ? $language : $member['lngfile']);
-			sendmail($member['email_address'], $emaildata['subject'], $emaildata['body'], null, null, false, 1);
-
-			// Set up the template.
-			$context['description'] = $txt['reminder_sent'];
-			$context['sub_template'] = 'sent';
-
-			// Don't really.
 			return null;
 		}
 
-		// Otherwise are ready to answer the question?
-		if (isset($this->_req->post->reminder_type) && $this->_req->post->reminder_type === 'secret')
+		// You can't get emailed if you have no email address.
+		$member['email_address'] = trim((string) $member['email_address']);
+		if ($member['email_address'] === '')
 		{
-			return secretAnswerInput();
+			return null;
 		}
 
-		// No, we're here to set up the context for template number 2!
-		createToken('remind');
-		$context['sub_template'] = 'reminder_pick';
-		$context['current_member'] = [
-			'id' => $member['id_member'],
-			'name' => $member['member_name'],
+		$language_to_use = empty($member['lngfile']) || empty($modSettings['userLanguage']) ? $language : $member['lngfile'];
+
+		require_once(SUBSDIR . '/Members.subs.php');
+		require_once(SUBSDIR . '/Mail.subs.php');
+
+		// Inactive accounts get an activation reminder instead of a password reset.
+		if ((int) $member['is_activated'] !== 1)
+		{
+			if (in_array((int) $member['is_activated'], [0, 2], true) && trim((string) $member['validation_code']) !== '')
+			{
+				$validation_code = generateValidationCode(14);
+				updateMemberData($member['id_member'], [
+					'validation_code' => substr(hash('sha256', $validation_code), 0, 10),
+				]);
+
+				$replacements = [
+					'REALNAME' => $member['real_name'],
+					'USERNAME' => $member['member_name'],
+					'ACTIVATIONLINK' => getUrl('action', ['action' => 'register', 'sa' => 'activate', 'u' => $member['id_member'], 'code' => $validation_code]),
+					'ACTIVATIONLINKWITHOUTCODE' => getUrl('action', ['action' => 'register', 'sa' => 'activate', 'u' => $member['id_member']]),
+					'ACTIVATIONCODE' => $validation_code,
+					'FORGOTPASSWORDLINK' => getUrl('action', ['action' => 'reminder']),
+				];
+
+				$emaildata = loadEmailTemplate('resend_activate_message', $replacements, $language_to_use);
+				sendmail($member['email_address'], $emaildata['subject'], $emaildata['body'], null, null, false, 0);
+			}
+
+			return null;
+		}
+
+		// Randomly generate a new password, with only alphanumeric characters that is a max length of 14 chars.
+		$password = generateValidationCode(14);
+
+		// Store the reset token hash before sending the link so it can be verified.
+		updateMemberData($member['id_member'], [
+			'validation_code' => substr(hash('sha256', $password), 0, 10),
+		]);
+
+		$replacements = [
+			'REALNAME' => $member['real_name'],
+			'REMINDLINK' => getUrl('action', ['action' => 'reminder', 'sa' => 'setpassword', 'u' => $member['id_member'], 'code' => $password]),
+			'IP' => $this->user->ip,
+			'MEMBERNAME' => $member['member_name'],
 		];
+
+		// Email them their new password
+		$emaildata = loadEmailTemplate('forgot_password', $replacements, $language_to_use);
+		sendmail($member['email_address'], $emaildata['subject'], $emaildata['body'], null, null, false, 1);
 
 		return null;
 	}
@@ -271,7 +255,16 @@ class Reminder extends AbstractController
 		// Does this user exist at all? Is he activated? Does he have a validation code?
 		if (empty($member) || $member['is_activated'] != 1 || $member['validation_code'] === '')
 		{
-			throw new Exception('invalid_userid', false);
+			throw new Exception('invalid_reset_request', false);
+		}
+
+		// Quit if this code is not right.
+		if (empty($code) || !str_starts_with(hash('sha256', $code), $member['validation_code']))
+		{
+			// Stop brute force attacks like this.
+			validatePasswordFlood($member_id, $member['passwd_flood']);
+
+			throw new Exception('invalid_reset_request', false);
 		}
 
 		// Is the password actually valid to the forums rules?
@@ -282,15 +275,6 @@ class Reminder extends AbstractController
 		if ($passwordError !== null)
 		{
 			throw new Exception('profile_error_password_' . $passwordError, false);
-		}
-
-		// Quit if this code is not right.
-		if (empty($code) || !str_starts_with(hash('sha256', $code), $member['validation_code']))
-		{
-			// Stop brute force attacks like this.
-			validatePasswordFlood($member_id, $member['passwd_flood']);
-
-			throw new Exception($txt['invalid_activation_code'], false);
 		}
 
 		// Just in case, flood control.
@@ -329,122 +313,7 @@ class Reminder extends AbstractController
 	 */
 	public function action_secret2(): void
 	{
-		global $txt, $context;
-
-		checkSession();
-		validateToken('remind-sai');
-
-		// Hacker?  How did you get this far without an email or username?
-		if (empty($this->_req->post->uid))
-		{
-			throw new Exception('username_no_exist', false);
-		}
-
-		Txt::load('Login');
-
-		// Get the information from the database.
-		require_once(SUBSDIR . '/Members.subs.php');
-		$member = getBasicMemberData((int) $this->_req->post->uid, ['authentication' => true]);
-		if (empty($member))
-		{
-			throw new Exception('username_no_exist', false);
-		}
-
-		// Check if the secret answer is correct.
-		if ($member['secret_question'] === '' || $member['secret_answer'] === '' || md5($this->_req->post->secret_answer) !== $member['secret_answer'])
-		{
-			Errors::instance()->log_error(sprintf($txt['reminder_error'], $member['member_name']), 'user');
-			throw new Exception('incorrect_answer', false);
-		}
-
-		// You can't use a blank one!
-		if (trim($this->_req->post->passwrd1) === '')
-		{
-			throw new Exception('no_password', false);
-		}
-
-		// They have to be the same too.
-		if ($this->_req->post->passwrd1 !== $this->_req->post->passwrd2)
-		{
-			throw new Exception('passwords_dont_match', false);
-		}
-
-		// Make sure they have a strong enough password.
-		require_once(SUBSDIR . '/Auth.subs.php');
-		$passwordError = validatePassword($this->_req->post->passwrd1, $member['member_name'], [$member['email_address']]);
-
-		// Invalid?
-		if ($passwordError !== null)
-		{
-			throw new Exception('profile_error_password_' . $passwordError, false);
-		}
-
-		// Alright, so long as 'yer sure.
-		require_once(SUBSDIR . '/Auth.subs.php');
-		$sha_passwd = $this->_req->post->passwrd1;
-		require_once(SUBSDIR . '/Members.subs.php');
-		updateMemberData($member['id_member'], ['passwd' => validateLoginPassword($sha_passwd, '', $member['member_name'], true)]);
-
-		call_integration_hook('integrate_reset_pass', [$member['member_name'], $member['member_name'], $this->_req->post->passwrd1]);
-
-		// Tell them it went fine.
-		theme()->getTemplates()->load('Login');
-		$context += [
-			'page_title' => $txt['reminder_password_set'],
-			'sub_template' => 'login',
-			'default_username' => $member['member_name'],
-			'default_password' => $this->_req->post->passwrd1,
-			'never_expire' => false,
-			'description' => $txt['reminder_password_set']
-		];
-
-		createToken('login');
+		// Secret-question resets are disabled until they are gated behind an email link.
+		throw new Exception('invalid_reset_request', false);
 	}
-}
-
-/**
- * Get the secret answer.
- */
-function secretAnswerInput()
-{
-	global $context;
-
-	checkSession();
-
-	// Strings for the register auto JavaScript clever stuffy wuffy.
-	Txt::load('Login');
-
-	// Check they entered something...
-	if (empty($_POST['uid']))
-	{
-		throw new Exception('username_no_exist', false);
-	}
-
-	// Get the stuff....
-	require_once(SUBSDIR . '/Members.subs.php');
-	$member = getBasicMemberData((int) $_POST['uid'], ['authentication' => true]);
-	if (empty($member))
-	{
-		throw new Exception('username_no_exist', false);
-	}
-
-	$context['account_type'] = 'password';
-
-	// If there is NO secret question - then throw an error.
-	if (trim($member['secret_question']) === '')
-	{
-		throw new Exception('registration_no_secret_question', false);
-	}
-
-	// Ask for the answer...
-	$context['remind_user'] = $member['id_member'];
-	$context['remind_type'] = '';
-	$context['secret_question'] = $member['secret_question'];
-	$context['sub_template'] = 'ask';
-
-	loadJavascriptFile('register.js');
-
-	createToken('remind-sai');
-
-	return true;
 }
