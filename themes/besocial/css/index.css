@@ -4747,7 +4747,7 @@ ul.cf_icons li:not(:first-child)::before {
 #recentposts article {
 	display: grid;
 	grid-template-columns: 1fr;
-	grid-template-rows: [header] 6rem [article] auto [nav] auto;
+	grid-template-rows: [header] minmax(6rem, auto) [article] auto [nav] auto;
 	grid-template-areas:
 		"header"
 		"article"
