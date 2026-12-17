@@ -26,7 +26,7 @@ function template_reminder()
 			<div class="well">
 				<p class="description">', $txt['password_reminder_desc'], '</p>
 				<div class="form_field">
-					<input type="text" id="user" name="user" size="30" class="input_text" placeholder="', $txt['user_email'], '"/>
+					<input type="text" id="user" name="user" size="30" class="input_text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="', $txt['user_email'], '"/>
 					<label for="user">', $txt['user_email'], '</label>
 				</div>
 				<div class="submitbutton">

@@ -181,7 +181,7 @@ function template_registration_form()
 			<div class="content">
 				<div class="form_container">
 					<div class="form_field w_icon">
-						<input type="text" name="user" id="elk_autov_username" size="30" tabindex="', $context['tabindex']++, '" maxlength="25" value="', $context['username'] ?? '', '" class="input_text" placeholder="', $txt['username'], '" required="required" autofocus="autofocus" />
+						<input type="text" name="user" id="elk_autov_username" size="30" tabindex="', $context['tabindex']++, '" maxlength="25" value="', $context['username'] ?? '', '" class="input_text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="', $txt['username'], '" required="required" autofocus="autofocus" />
 						<label for="elk_autov_username">', $txt['username'], '</label>
 						<span id="elk_autov_username_div" class="hide">
 							<a id="elk_autov_username_link" href="#">
@@ -433,7 +433,7 @@ function template_admin_register()
 							<span class="smalltext">', $txt['admin_register_username_desc'], '</span>
 						</dt>
 						<dd>
-							<input type="text" name="user" id="user_input" tabindex="', $context['tabindex']++, '" size="30" maxlength="25" class="input_text" />
+							<input type="text" name="user" id="user_input" tabindex="', $context['tabindex']++, '" size="30" maxlength="25" class="input_text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
 						</dd>
 						<dt>
 							<label for="email_input">', $txt['admin_register_email'], ':</label>
