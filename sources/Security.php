@@ -584,29 +584,36 @@ function banPermissions()
 
 	// @todo Find a better place to call this? Needs to be after permissions loaded!
 	// Finally, some bits we cache in the session because it saves queries.
-	if (isset($_SESSION['mc']) && $_SESSION['mc']['time'] > $modSettings['settings_updated'] && $_SESSION['mc']['id'] == User::$info->id)
+	if (!User::$info->is_guest)
 	{
-		User::$info->mod_cache = $_SESSION['mc'];
-	}
-	else
-	{
-		require_once(SUBSDIR . '/Auth.subs.php');
-		rebuildModCache();
-	}
-
-	// Now that we have the mod cache taken care of, let's set up a cache for the number of mod reports still open
-	if (isset($_SESSION['rc']) && $_SESSION['rc']['time'] > $modSettings['last_mod_report_action'] && $_SESSION['rc']['id'] == User::$info->id)
-	{
-		$context['open_mod_reports'] = $_SESSION['rc']['reports'];
-		if (allowedTo('admin_forum'))
+		if (isset($_SESSION['mc']) && $_SESSION['mc']['time'] > $modSettings['settings_updated'] && $_SESSION['mc']['id'] == User::$info->id)
 		{
-			$context['open_pm_reports'] = $_SESSION['rc']['pm_reports'];
+			User::$info->mod_cache = $_SESSION['mc'];
 		}
-	}
-	elseif ($_SESSION['mc']['bq'] !== '0=1')
-	{
-		require_once(SUBSDIR . '/Moderation.subs.php');
-		recountOpenReports(true, allowedTo('admin_forum'));
+		else
+		{
+			require_once(SUBSDIR . '/Auth.subs.php');
+			rebuildModCache();
+		}
+
+		// Now that we have the mod cache taken care of, let's set up a cache for the number of mod reports still open
+		if (isset($_SESSION['rc']) && $_SESSION['rc']['time'] > $modSettings['last_mod_report_action'] && $_SESSION['rc']['id'] == User::$info->id)
+		{
+			$context['open_mod_reports'] = $_SESSION['rc']['reports'];
+			if (allowedTo('admin_forum'))
+			{
+				$context['open_pm_reports'] = $_SESSION['rc']['pm_reports'];
+			}
+		}
+		elseif (($_SESSION['mc']['bq'] ?? '0=1') !== '0=1')
+		{
+			require_once(SUBSDIR . '/Moderation.subs.php');
+			recountOpenReports(true, allowedTo('admin_forum'));
+		}
+		else
+		{
+			$context['open_mod_reports'] = 0;
+		}
 	}
 	else
 	{

@@ -691,7 +691,7 @@ function loadPermissions()
 	banPermissions();
 
 	// Load the mod cache, so we can know what additional boards they should see, but no sense in doing it for guests
-	if (User::$info->is_guest === false)
+	if (!User::$info->is_guest)
 	{
 		User::$info->is_moderator = User::$info->is_mod || allowedTo('moderate_board');
 		if (!isset($_SESSION['mc']) || $_SESSION['mc']['time'] <= $modSettings['settings_updated'])
