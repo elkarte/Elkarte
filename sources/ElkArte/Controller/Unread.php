@@ -76,7 +76,7 @@ class Unread extends AbstractController
 		require_once(SUBSDIR . '/Boards.subs.php');
 
 		// Determine the action, unreadreplies or unread
-		$this->_action = $this->_req->getQuery('action') === 'unreadreplies' ? 'unreadreplies' : 'unread';
+		$this->_action = $this->_resolveAction();
 		$this->_action_unread = $this->_action === 'unread';
 		$this->_action_unreadreplies = $this->_action !== 'unread';
 
@@ -307,6 +307,26 @@ class Unread extends AbstractController
 	}
 
 	/**
+	 * Determines the action to perform, unreadreplies or unread.
+	 *
+	 * A valid sa can override the default sub-action in action_index(), so
+	 * account for it here to keep pre_dispatch and dispatch consistent.
+	 *
+	 * @return string
+	 */
+	private function _resolveAction(): string
+	{
+		$sub_action = $this->_req->getRequest('sa', 'trim|strval', '');
+
+		if (in_array($sub_action, ['unread', 'unreadreplies'], true))
+		{
+			return $sub_action;
+		}
+
+		return $this->_req->getQuery('action') === 'unreadreplies' ? 'unreadreplies' : 'unread';
+	}
+
+	/**
 	 * Intended entry point for unread controller class.
 	 *
 	 * @see AbstractController::action_index
@@ -320,8 +340,7 @@ class Unread extends AbstractController
 
 		// Set up the action handler
 		$action = new Action('unread');
-		$default = $this->_req->getQuery('action') === 'unreadreplies' ? 'unreadreplies' : 'unread';
-		$subAction = $action->initialize($subActions, $default);
+		$subAction = $action->initialize($subActions, $this->_resolveAction());
 
 		// Call the action
 		$action->dispatch($subAction);
@@ -332,7 +351,7 @@ class Unread extends AbstractController
 	 *
 	 * Accessed by action=unread
 	 */
-	public function action_unread(): ?bool
+	public function action_unread(): void
 	{
 		global $context, $settings;
 
@@ -340,26 +359,16 @@ class Unread extends AbstractController
 		$this->_grabber->setEarliestMsg($context['showing_all_topics'] ? earliest_msg() : 0);
 
 		// @todo Add modified_time in for log_time check?
-		if ($this->_is_topics)
-		{
-			$this->_num_topics = $this->_grabber->numUnreads(empty($_SESSION['first_login']), $_SESSION['id_msg_last_visit']);
-			$type = 'topics';
-		}
-		// Does it make sense?... Dunno.
-		else
-		{
-			$this->action_unreadreplies();
-			return null;
-		}
+		$this->_num_topics = (int) $this->_grabber->numUnreads(empty($_SESSION['first_login']), $_SESSION['id_msg_last_visit']);
 
-		if ($this->_num_topics == 0)
+		$this->_redirectToValidStart($this->_num_topics);
+
+		if ($this->_num_topics === 0)
 		{
-			// Messages mark always, topics only if this is an all topics query
-			if ($type === 'message' || ($type === 'topics' && $context['showing_all_topics']))
+			// Topics are only marked as read when this is an all topics query
+			if ($context['showing_all_topics'])
 			{
 				// Since there are no unread topics, mark the boards as read!
-				// @todo look at this... there are no more unread topics already.
-				// If clearing of log_topics is still needed, perhaps do it separately.
 				markBoardsRead($this->_boards, false, true);
 			}
 
@@ -376,12 +385,10 @@ class Unread extends AbstractController
 		}
 		else
 		{
-			$context['topics'] = $this->_grabber->getUnreads($type, $context['start'], $context['topics_per_page'], $settings['avatars_on_indexes']);
+			$context['topics'] = $this->_grabber->getUnreads('topics', $context['start'], $context['topics_per_page'], $settings['avatars_on_indexes']);
 		}
 
 		$this->_exiting_unread();
-
-		return true;
 	}
 
 	/**
@@ -395,9 +402,11 @@ class Unread extends AbstractController
 
 		$this->_grabber->setAction(\ElkArte\Unread::UNREADREPLIES);
 
-		$this->_num_topics = $this->_grabber->numUnreads();
+		$this->_num_topics = (int) $this->_grabber->numUnreads();
 
-		if ($this->_num_topics == 0)
+		$this->_redirectToValidStart($this->_num_topics);
+
+		if ($this->_num_topics === 0)
 		{
 			$context['topics'] = [];
 			if ($context['querystring_board_limits'] === ';start=%1$d')
@@ -436,6 +445,46 @@ class Unread extends AbstractController
 		}
 
 		$this->_exiting_unread();
+	}
+
+	/**
+	 * Redirects to the last valid page when the requested start is out of
+	 * range for the current number of unread topics.
+	 *
+	 * @param int $num_topics - Number of currently unread topics
+	 */
+	private function _redirectToValidStart(int $num_topics): void
+	{
+		global $context;
+
+		if ($num_topics <= 0)
+		{
+			return;
+		}
+
+		$start = (int) $context['start'];
+
+		if ($start >= 0 && $start < $num_topics)
+		{
+			return;
+		}
+
+		if ($start < 0)
+		{
+			$valid_start = 0;
+		}
+		else
+		{
+			$per_page = max(1, (int) $context['topics_per_page']);
+			$valid_start = (int) (floor(($num_topics - 1) / $per_page) * $per_page);
+		}
+
+		if ($valid_start === $start)
+		{
+			return;
+		}
+
+		redirectexit('action=' . $this->_action . ($context['showing_all_topics'] ? ';all' : '') . sprintf($context['querystring_board_limits'], $valid_start) . $context['querystring_sort_limits']);
 	}
 
 	/**
