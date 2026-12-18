@@ -319,15 +319,7 @@ class Auth extends AbstractController
 		// Let them try again, it didn't match anything...
 		if (empty($member_found))
 		{
-			// Log the exact submitted username to diagnose lookup mismatches.
-			Errors::instance()->log_error(
-				'Login username lookup failed: raw=' . json_encode($_POST['user'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)
-				. ', length=' . strlen($_POST['user'])
-				. ', hex=' . bin2hex($_POST['user']),
-				'user'
-			);
-
-			// Verify with a dummy hash so response timing doesn't reveal whether the account exists.
+			// Use a dummy hash so response timing doesn't reveal whether the account exists.
 			$dummy_password = strlen($_POST['passwrd']) === 64
 				? $_POST['passwrd']
 				: hash('sha256', 'elkarte-dummy-user' . un_htmlspecialchars($_POST['passwrd']));
@@ -340,7 +332,7 @@ class Auth extends AbstractController
 				redirectexit('action=reminder');
 			}
 
-			Errors::instance()->log_error($txt['incorrect_password'] . ' - <span class="remove">' . Util::htmlspecialchars($_POST['user']) . '</span>', 'user');
+			Errors::instance()->log_error($txt['error_incorrect_userid'] . ' - ' . Util::htmlspecialchars($_POST['user']), 'user');
 			$context['login_errors'] = [$txt['incorrect_password']];
 
 			return false;
@@ -378,14 +370,14 @@ class Auth extends AbstractController
 				// Hmm... don't remember it, do you?  Here, try the password reminder ;).
 				if ($_SESSION['failed_login'] >= $modSettings['failed_login_threshold'])
 				{
+					// Log an error so we know someone is poking and that it didn't go well.
+					Errors::instance()->log_error($txt['error_incorrect_password'] . ' - ' . $user_setting['member_name'], 'user');
+
 					redirectexit('action=reminder');
 				}
 				// We'll give you another chance...
 				else
 				{
-					// Log an error so we know that it didn't go well in the error log.
-					Errors::instance()->log_error($txt['incorrect_password'] . ' - <span class="remove">' . $user_setting['member_name'] . '</span>', 'user');
-
 					$context['login_errors'] = [$txt['incorrect_password']];
 
 					return false;
@@ -416,9 +408,7 @@ class Auth extends AbstractController
 		// The password is good, so now (and only now) check the second factor for members using 2FA.
 		// A member flagged for OTP without a stored secret cannot verify a code, so treat it as disabled.
 		$otp_token = '';
-		if (!empty($modSettings['enableOTP'])
-			&& !empty($user_setting['enable_otp'])
-			&& !empty($user_setting['otp_secret']))
+		if (!empty($modSettings['enableOTP']) && !empty($user_setting['enable_otp']) && !empty(trim($user_setting['otp_secret'])))
 		{
 			$otp_token = preg_replace('~\D~', '', trim((string) ($_POST['otp_token'] ?? '')));
 			if ($otp_token === '')
@@ -435,7 +425,9 @@ class Auth extends AbstractController
 			if ((int) $otp_token === (int) $user_setting['otp_used']
 				|| !$ga->verifyCode($user_setting['otp_secret'], $otp_token, 2))
 			{
-				$context['login_errors'] = [$txt['invalid_otptoken']];
+				Errors::instance()->log_error($txt['error_incorrect_2fa'] . ' - ' . $user_setting['member_name'], 'user');
+
+				$context['login_errors'] = [$txt['otp_token_invalid']];
 
 				return false;
 			}
