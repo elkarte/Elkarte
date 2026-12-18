@@ -23,8 +23,8 @@ function template_reminder()
 	<form action="', $scripturl, '?action=reminder;sa=picktype" method="post" accept-charset="UTF-8">
 		<div class="login">
 			<h2 class="category_header">', $txt['authentication_reminder'], '</h2>
+			<p class="infobox">', $txt['password_reminder_desc'], '</p>
 			<div class="well">
-				<p class="description">', $txt['password_reminder_desc'], '</p>
 				<div class="form_field">
 					<input type="text" id="user" name="user" size="30" class="input_text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="', $txt['user_email'], '"/>
 					<label for="user">', $txt['user_email'], '</label>
@@ -64,8 +64,8 @@ function template_set_password()
 	<form id="reminder_form" action="', $scripturl, '?action=reminder;sa=setpassword2" name="reminder_form" method="post" accept-charset="UTF-8">
 		<div class="login">
 			<h2 class="category_header">', $context['page_title'], '</h2>
-			<div class="well">
-				<dl>
+			<div class="content">
+				<dl class="settings">
 					<dt>
 						<label for="elk_autov_pwmain">', $txt['choose_pass'], ':</label>
  					</dt>
