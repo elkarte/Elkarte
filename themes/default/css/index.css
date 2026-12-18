@@ -4993,7 +4993,11 @@ ul.cf_icons li:not(:first-child)::before {
 }
 
 /* Other tweaks */
+/* Reserve the QR code area so generating it does not shift fields below
+   (password manager icons are positioned against the current field position). */
 #qrcode {
+	min-width: 177px;
+	min-height: 177px;
 	margin-top: .67em;
 }
 

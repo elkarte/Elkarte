@@ -185,6 +185,33 @@ class UpgradeInstructions_upgrade_2_0
 		);
 	}
 
+	public function widen_otp_secret_title()
+	{
+		return 'Widening two-factor authentication secret storage...';
+	}
+
+	public function widen_otp_secret()
+	{
+		return array(
+			array(
+				'debug_title' => 'Changing members.otp_secret to varchar(32)...',
+				'function' => function () {
+					if ($this->table->column_exists('{db_prefix}members', 'otp_secret') !== false)
+					{
+						$this->table->change_column('{db_prefix}members',
+							'otp_secret',
+							array(
+								'type' => 'varchar',
+								'size' => 32,
+								'default' => '',
+							)
+						);
+					}
+				}
+			)
+		);
+	}
+
 	public function tweak_modules_support_title()
 	{
 		return 'Update autoloaded modules...';

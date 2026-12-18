@@ -68,7 +68,7 @@ $txt['required_security_reasons'] = 'For security reasons, your current password
 $txt['timeoffset_autodetect'] = 'auto detect';
 
 $txt['authentication_reminder'] = 'Authentication Reminder';
-$txt['password_reminder_desc'] = 'If you\'ve forgotten your login details, don\'t worry, they can be retrieved. To start this process please enter your username or email address below.';
+$txt['password_reminder_desc'] = 'If you\'ve forgotten your login details, don\'t worry, they can be reset. To start this process please enter your username or email address below.';
 $txt['reminder_continue'] = 'Continue';
 
 $txt['accept_agreement_title'] = 'Accept agreement';
@@ -329,12 +329,12 @@ $txt['display_quick_topic'] = 'Use quick topic on message index: ';
 $txt['display_quick_mod'] = 'Show quick-moderation checkboxes';
 
 $txt['whois_title'] = 'Look up IP on a regional whois-server';
-$txt['whois_afrinic'] = 'AfriNIC (Africa)';
 $txt['whois_apnic'] = 'APNIC (Asia Pacific region)';
 $txt['whois_arin'] = 'ARIN (North America, a portion of the Caribbean and sub-Saharan Africa)';
 $txt['whois_lacnic'] = 'LACNIC (Latin American and Caribbean region)';
 $txt['whois_ripe'] = 'RIPE (Europe, the Middle East and parts of Africa and Asia)';
-$txt['whois_iplocation'] = 'IPLOCATION (Worldwide)';
+$txt['whois_ipinfo'] = 'IPinfo (location and network)';
+$txt['whois_abuseipdb'] = 'AbuseIPDB (abuse reports)';
 
 $txt['moderator_why_missing'] = 'why isn\'t moderator here?';
 $txt['username_change'] = 'change';
@@ -524,5 +524,5 @@ $txt['trackEdit_action_email_address'] = 'Email Address';
 $txt['trackEdit_action_id_group'] = 'Primary Membergroup';
 $txt['trackEdit_action_additional_groups'] = 'Additional Membergroups';
 
-$txt['otp_enabled_help'] = 'Enabling this will add a second factor (one-time password) for authentication.';
-$txt['otp_token_help'] = 'This generates a secret token for time-based one-time password  apps such as Authy or Google Authenticator. Once the secret was generated use your favorite authenticator app and scan the qrcode.<ul><li><a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&hl=en">Google Authenticator for Android</a></li><li><a href="https://itunes.apple.com/us/app/google-authenticator/id388497605?mt=8">Google Authenticator for IOS (Apple)</a></li></ul>';
+$txt['otp_enabled_help'] = 'Adds a second step to logging in: a one-time password from an authenticator app.';
+$txt['otp_token_help'] = 'Generate a secret key, then scan the QR code with a time-based one-time password (TOTP) app such as Google Authenticator. Keep your secret key private, since anyone with it can generate your one-time passwords.<ul><li><a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2">Google Authenticator for Android</a></li><li><a href="https://apps.apple.com/app/google-authenticator/id388497605">Google Authenticator for iOS</a></li></ul>';

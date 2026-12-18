@@ -335,6 +335,8 @@ $txt['profile_error_already_requested_group'] = 'You already have an outstanding
 $txt['profile_error_signature_not_yet_saved'] = 'The signature has not been saved.';
 $txt['profile_error_personal_text_too_long'] = 'The personal text is too long.';
 $txt['profile_error_user_title_too_long'] = 'The custom title is too long.';
+$txt['profile_error_otp_secret_required'] = 'Generate a secret key before enabling two-factor authentication.';
+$txt['profile_error_otp_secret_invalid'] = 'The two-factor authentication secret key is invalid. Generate a new secret key and try again.';
 
 $txt['mysql_error_space'] = ' - check database storage space or contact the server administrator.';
 

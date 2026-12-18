@@ -387,8 +387,9 @@ function template_edit_options()
 			{
 				var qrcode = new QRCode("qrcode", {
 					text: otpAuthUri(secret),
-					width: 100,
-					height: 100,
+					correctLevel: QRCode.CorrectLevel.M,
+					width: 177,
+					height: 177,
 					colorDark : "#000000",
 					colorLight : "#ffffff",
 				});
@@ -401,11 +402,11 @@ function template_edit_options()
 				var text = "",
 					possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
 					qr = document.getElementById("qrcode"),
-					random = new Uint8Array(16);
+					random = new Uint8Array(32);
 
 				// 32 symbols, so the low 5 bits of a random byte map to the alphabet without bias
 				window.crypto.getRandomValues(random);
-				for (var i = 0; i < 16; i++)
+				for (var i = 0; i < 32; i++)
 					text += possible.charAt(random[i] & 31);
 
 				document.getElementById("otp_secret").value = text;
@@ -416,8 +417,9 @@ function template_edit_options()
 
 				var qrcode = new QRCode("qrcode", {
 					text: otpAuthUri(text),
-					width: 100,
-					height: 100,
+					correctLevel: QRCode.CorrectLevel.M,
+					width: 177,
+					height: 177,
 					colorDark: "#000000",
 					colorLight: "#ffffff",
 				});
@@ -510,13 +512,14 @@ function template_profile_options()
 			elseif (in_array($field['type'], ['url', 'search', 'date', 'email', 'color']))
 			{
 				echo '
-						<input type="', $field['type'], '" name="', $key, '" id="', $key, '" size="', empty($field['size']) ? 30 : $field['size'], '" value="', $field['value'], '" ', $field['input_attr'], ' class="input_', $field['type'] == 'password' ? 'password' : 'text', '" />';
+						<input type="', $field['type'], '" name="', $key, '" id="', $key, '" size="', empty($field['size']) ? 30 : $field['size'], '" value="', $field['value'], '" ', $field['input_attr'], ' class="input_text" />';
 			}
 			// You "checking" me out? ;)
 			elseif ($field['type'] === 'check')
 			{
 				echo '
-				<input type="hidden" name="', $key, '" value="0" /><input type="checkbox" name="', $key, '" id="', $key, '" ', empty($field['value']) ? '' : ' checked="checked"', ' value="1" tabindex="', $context['tabindex']++, '" ', $field['input_attr'], ' />';
+				<input type="hidden" name="', $key, '" value="0" />
+				<input type="checkbox" name="', $key, '" id="', $key, '" ', empty($field['value']) ? '' : ' checked="checked"', ' value="1" tabindex="', $context['tabindex']++, '" ', $field['input_attr'], ' />';
 			}
 			// Always fun - select boxes!
 			elseif ($field['type'] === 'select')

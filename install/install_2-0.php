@@ -1824,7 +1824,7 @@ class InstallInstructions_install_2_0
 				array('name' => 'warning', 'type' => 'tinyint', 'size' => 4, 'default' => 0),
 				array('name' => 'passwd_flood', 'type' => 'varchar', 'size' => 12, 'default' => ''),
 				array('name' => 'receive_from', 'type' => 'tinyint', 'size' => 4, 'unsigned' => true, 'default' => 1),
-				array('name' => 'otp_secret', 'type' => 'varchar', 'size' => 16, 'default' => ''),
+				array('name' => 'otp_secret', 'type' => 'varchar', 'size' => 32, 'default' => ''),
 				array('name' => 'enable_otp', 'type' => 'tinyint', 'size' => 1, 'default' => 0),
 				array('name' => 'otp_used', 'type' => 'int', 'size' => 6, 'default' => 0),
 			),

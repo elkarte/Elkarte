@@ -930,11 +930,11 @@ $txt['via'] = 'via';
 
 $txt['like_post_stats'] = 'Like Stats';
 
-$txt['otp_token'] = 'One-time Password';
-$txt['otp_enabled'] = 'Enable two factor authentication';
-$txt['invalid_otptoken'] = 'Time-based One-time Password is invalid';
-$txt['otp_used'] = 'Time-based One-time Password already used.<br /> Please wait a moment and use the next code.';
-$txt['otp_generate'] = 'Generate';
-$txt['otp_show_qr'] = 'Show QR-Code';
+$txt['otp_token'] = 'One-time password';
+$txt['otp_enabled'] = 'Enable two-factor authentication';
+$txt['otp_token_invalid'] = 'The one-time password is invalid or has expired. Please try again.';
+$txt['otp_used'] = 'This one-time password has already been used. Please wait for the next code and try again.';
+$txt['otp_generate'] = 'Generate secret key';
+$txt['otp_show_qr'] = 'Show QR code';
 
 $txt['other'] = 'Other';

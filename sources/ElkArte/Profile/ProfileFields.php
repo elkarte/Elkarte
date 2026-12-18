@@ -593,6 +593,7 @@ class ProfileFields
 				'value' => !empty($cur_profile['enable_otp']),
 				'subtext' => $txt['otp_enabled_help'],
 				'label' => $txt['otp_enabled'],
+				'enabled' => self::canManageOtp(),
 				'permission' => 'profile_identity',
 				'input_validate' => static function (&$value) {
 					global $cur_profile;
@@ -605,9 +606,9 @@ class ProfileFields
 							? $req->post->otp_secret
 							: ($cur_profile['otp_secret'] ?? '');
 
-						if (trim((string) $secret) === '')
+						if (!is_scalar($secret) || trim((string) $secret) === '')
 						{
-							$value = 0;
+							return 'otp_secret_required';
 						}
 					}
 
@@ -616,14 +617,25 @@ class ProfileFields
 			],
 			'otp_secret' => [
 				'type' => 'text',
-				'label' => ucwords($txt['otp_token']),
+				'label' => $txt['otp_token'],
 				'subtext' => $txt['otp_token_help'],
-				'enabled' => true,
-				'size' => 20,
-				'input_attr' => ['maxlength="16"', 'autocomplete="off"', 'autocapitalize="characters"', 'spellcheck="false"', 'data-lpignore="true"', 'data-1p-ignore="true"', 'data-bwignore="true"', 'data-form-type="other"'],
+				'enabled' => self::canManageOtp(),
+				'size' => 40,
+				'input_attr' => ['maxlength="32"', 'readonly="readonly"', 'autocomplete="off"', 'autocapitalize="characters"', 'spellcheck="false"', 'data-lpignore="true"', 'data-1p-ignore="true"', 'data-bwignore="true"', 'data-form-type="other"'],
 				'value' => empty($cur_profile['otp_secret']) ? '' : $cur_profile['otp_secret'],
 				'postinput' => '<div style="display: inline-block;"><input type="button" value="' . $txt['otp_generate'] . '" onclick="generateSecret();"></div><div id="qrcode"></div>',
 				'permission' => 'profile_identity',
+				'input_validate' => static function (&$value) {
+					$secret = self::normalizeOtpSecret($value);
+					if ($secret === null)
+					{
+						return 'otp_secret_invalid';
+					}
+
+					$value = $secret;
+
+					return true;
+				},
 			],
 			// This does contact-related settings
 			'receive_from' => [
@@ -1069,6 +1081,48 @@ class ProfileFields
 
 		// Free memory!
 		unset($profile_fields);
+	}
+
+	/**
+	 * Checks if the current user can view and change OTP settings.
+	 *
+	 * OTP settings are only available when the feature is enabled and the
+	 * profile belongs to the member or is being edited by an administrator.
+	 *
+	 * @return bool
+	 */
+	public static function canManageOtp(): bool
+	{
+		global $context, $modSettings;
+
+		return !empty($modSettings['enableOTP'])
+			&& (!empty($context['user']['is_owner']) || !empty($context['user']['is_admin']));
+	}
+
+	/**
+	 * Normalizes and validates a TOTP secret.
+	 *
+	 * Existing 16 character (80-bit) secrets remain valid, while new secrets
+	 * are generated with 32 characters (160-bit).
+	 *
+	 * @param mixed $secret
+	 *
+	 * @return string|null The normalized secret, an empty string, or null if invalid
+	 */
+	private static function normalizeOtpSecret($secret): ?string
+	{
+		if (!is_scalar($secret))
+		{
+			return null;
+		}
+
+		$secret = strtoupper(trim((string) $secret));
+		if ($secret === '')
+		{
+			return '';
+		}
+
+		return preg_match('~^(?:[A-Z2-7]{16}|[A-Z2-7]{32})$~', $secret) === 1 ? $secret : null;
 	}
 
 	/**
