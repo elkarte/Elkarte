@@ -58,6 +58,8 @@ class PreparseMail extends BaseMail
 
 		$message = str_replace('<br />', "\n", $message);
 		$message = $preparse->tokenizeCodeBlocks($message);
+		$code_blocks = $preparse->code_blocks;
+		$preparse->code_blocks = [];
 
 		// Convert :emoji: tags to HTML versions, done separately as we don't have smiley parsing enabled in parseBBC
 		$emoji = Emoji::instance();
@@ -83,9 +85,11 @@ class PreparseMail extends BaseMail
 		// Allow addons to account for their own unique bbc additions e.g., gallery's etc.
 		call_integration_hook('integrate_mailist_pre_markdown', [&$message]);
 
-		// Restore code blocks
-		$message = $preparse->restoreCodeBlocks($message);
-		$preparse->code_blocks = [];
+		// Restore code blocks from our saved tokens; nested BBC parsing may reset the shared PreparseCode instance
+		if (!empty($code_blocks))
+		{
+			$message = strtr($message, $code_blocks);
+		}
 		$message = str_replace("\n", '<br />', $message);
 
 		// Markdown code tags are a bit different, so convert them now
@@ -156,7 +160,7 @@ class PreparseMail extends BaseMail
 
 				// Insert it in to the table tag
 				$table_header = '<tr>' . $table_header . '</tr>';
-				$new_table = str_replace('<table class="bbc_table">', '<br /><table>' . $table_header, $table_temp[0]);
+				$new_table = str_replace('<table class="bbc_table">', '<br /><table class="bbc_table">' . $table_header, $table_temp[0]);
 
 				// Replace the old table with the new th enabled one
 				$message = str_replace($table_temp[0], $new_table, $message);
