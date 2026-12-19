@@ -1004,20 +1004,22 @@ $txt['notify_html_email_body'] = '<!DOCTYPE html>
 <head>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<meta name="color-scheme" content="light only" />
+	<meta name="supported-color-schemes" content="light only" />
 	<title>{TOPICSUBJECT}</title>
 	<style>
 		{EMAILCSS}
 	</style>
 </head>
 <body>
-<table role="presentation" border="0" cellpadding="0" cellspacing="0" class="body">
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="body layout">
 	<tr>
-		<td class="container">
+		<td class="container" width="800">
 			<div class="content">
-				<table role="presentation" class="main">
+				<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="main layout">
 					<tr>
 						<td class="wrapper">
-							<table role="presentation" border="0" cellpadding="0" cellspacing="0">
+							<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="layout">
 								<tr>
 									<td>
 										<p>{MESSAGE}</p>
@@ -1028,7 +1030,7 @@ $txt['notify_html_email_body'] = '<!DOCTYPE html>
 					</tr>
 				</table>
 				<div class="footer">
-					<table role="presentation" border="0" cellpadding="0" cellspacing="0">
+					<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="layout">
 						<tr>
 							<td class="content-block">
 								<span class="apple-link">{FORUMNAMESHORT}</span>

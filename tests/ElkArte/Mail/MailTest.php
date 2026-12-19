@@ -127,7 +127,8 @@ class MailTest extends ElkArteCommonSetupTest
 
 		// Sniff HTML Quoted Printable Section
 		$this->assertStringContainsString('Content-Type: text/html; charset=UTF-8', $email['body']);
-		$this->assertStringContainsString('s=3D"bbc_strong">some</strong> cruft&#x1f604;here so we can <span class=3D"=', $email['body']);
+		$decoded = quoted_printable_decode($email['body']);
+		$this->assertStringContainsString('s="bbc_strong">some</strong> cruft&#x1f604;here so we can <span class="', $decoded);
 
 		// Cleanup queue item
 		deleteMailQueueItems($id);
