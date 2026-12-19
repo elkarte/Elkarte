@@ -232,7 +232,7 @@ class Headers
 	 * @param string $fileName That would be the name
 	 * @param string $disposition 'inline' or 'attachment'
 	 */
-	private function setDownloadFileNameHeader($fileName, $disposition = false): void
+	public function setDownloadFileNameHeader($fileName, $disposition = false): void
 	{
 		$type = ($disposition === true || $disposition === 'inline') ? 'inline' : 'attachment';
 
