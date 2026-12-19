@@ -54,7 +54,7 @@ class MaillistPostSubsTest extends ElkArteCommonSetupTest
 				'* item
     * sub item
 *item',
-				'[list][li]item[/li][li]sub item*item[/li][/list]',
+				'[list][li]item[/li][li]sub item *item[/li][/list]',
 			],
 		];
 
@@ -187,6 +187,7 @@ class MaillistPostSubsTest extends ElkArteCommonSetupTest
 	{
 		// The filters are cached per request, drop them so the next test sees its own rows
 		pbe_load_filters('filter', true);
+		pbe_load_filters('parser', true);
 		// Cleanup created filters
 		if (!empty($this->created_filter_ids))
 		{
@@ -240,6 +241,148 @@ class MaillistPostSubsTest extends ElkArteCommonSetupTest
 		$this->assertSame($body3, $result3);
 	}
 
+	public function testRunParsersRetriesRegexWithDotall()
+	{
+		$db = database();
+		$db->insert('insert', '{db_prefix}postby_emails_filters',
+			[
+				'filter_style' => 'string',
+				'filter_from' => 'string',
+				'filter_to' => 'string',
+				'filter_type' => 'string',
+				'filter_order' => 'int',
+				'filter_name' => 'string',
+			],
+			[
+				'parser',
+				'/StartQuote \d{4}.*?EndQuote:/',
+				'',
+				'regex',
+				999,
+				'multiline_parser',
+			],
+			['id_filter']
+		);
+		$request = $db->query('', 'SELECT id_filter FROM {db_prefix}postby_emails_filters WHERE filter_name = {string:n}', ['n' => 'multiline_parser']);
+		[$id] = $request->fetch_row();
+		$request->free_result();
+		$this->created_filter_ids[] = (int) $id;
+
+		pbe_load_filters('parser', true);
+
+		$body = "Reply\nStartQuote 2026\n    line EndQuote:\nquoted";
+		$this->assertSame("Reply\n", pbe_run_parsers($body));
+	}
+
+	public function testFallbackQuoteHeaderParser()
+	{
+		$html = '<div class="moz-cite-prefix">Reply text</div>'
+			. '<div class="moz-cite-prefix">On someday someone wrote:<br></div>'
+			. '<blockquote type="cite">quoted text</blockquote>';
+
+		$result = pbe_run_parsers($html);
+
+		$this->assertStringContainsString('Reply text', $result);
+		$this->assertStringNotContainsString('quoted text', $result);
+	}
+
+	public function testRegexAddModifier()
+	{
+		$this->assertSame('~foo.*bar~is', pbe_regex_add_modifier('~foo.*bar~i', 's'));
+		$this->assertSame('~foo.*bar~si', pbe_regex_add_modifier('~foo.*bar~si', 's'));
+		$this->assertSame('/foo.*bar/s', pbe_regex_add_modifier('/foo.*bar/', 's'));
+		$this->assertSame('not a regex', pbe_regex_add_modifier('not a regex', 's'));
+	}
+
+	public function testHtmlReplyQuoteHeaderAndWhitespace()
+	{
+		$html = '<html><body>'
+			. '<div class="moz-cite-prefix">Well it says I can reply ... test see' . "\n"
+			. '      it this works!</div>'
+			. '<div class="moz-cite-prefix">On 12/19/2026 10:41 AM, steve via' . "\n"
+			. '      ForeForums wrote:<br></div>'
+			. '<blockquote type="cite"><meta name="viewport" content="width=device-width">'
+			. '<title>[ForeForums] Email Testing</title><p>Quoted original message</p></blockquote>'
+			. '</body></html>';
+
+		$result = pbe_email_to_bbc($html, true);
+
+		$this->assertSame('Well it says I can reply ... test see it this works!', trim($result));
+		$this->assertStringNotContainsString('Quoted original message', $result);
+	}
+
+	public function testEmailFormatClosesUnclosedQuote()
+	{
+		global $modSettings;
+
+		$oldShort = $modSettings['maillist_short_line'] ?? null;
+		$oldLeftover = $modSettings['maillist_leftover_remove'] ?? null;
+		$oldSig = $modSettings['maillist_sig_keys'] ?? null;
+
+		$modSettings['maillist_short_line'] = 33;
+		$modSettings['maillist_leftover_remove'] = '';
+		$modSettings['maillist_sig_keys'] = '';
+
+		try
+		{
+			$out = (new \ElkArte\Maillist\EmailFormat())->reflow("[quote]\nHello\nWorld");
+			$this->assertSame(substr_count($out, '[quote]'), substr_count($out, '[/quote]'));
+			$this->assertStringContainsString('[/quote]', $out);
+		}
+		finally
+		{
+			if ($oldShort === null) { unset($modSettings['maillist_short_line']); } else { $modSettings['maillist_short_line'] = $oldShort; }
+			if ($oldLeftover === null) { unset($modSettings['maillist_leftover_remove']); } else { $modSettings['maillist_leftover_remove'] = $oldLeftover; }
+			if ($oldSig === null) { unset($modSettings['maillist_sig_keys']); } else { $modSettings['maillist_sig_keys'] = $oldSig; }
+		}
+	}
+
+	public function testFixClientQuotesConvertsSlashDateHeader()
+	{
+		global $txt;
+
+		$oldOn = $txt['email_on'] ?? null;
+		$oldWrote = $txt['email_wrote'] ?? null;
+		$oldAt = $txt['email_at'] ?? null;
+		$oldQuoting = $txt['email_quoting'] ?? null;
+		$oldQuoteFrom = $txt['email_quotefrom'] ?? null;
+		$txt['email_on'] = 'On';
+		$txt['email_wrote'] = 'Wrote';
+		$txt['email_at'] = 'at';
+		$txt['email_quoting'] = 'Quoting';
+		$txt['email_quotefrom'] = 'Quote from';
+
+		try
+		{
+			$body = "On 12/19/2026 10:41 AM, steve via ForeForums wrote:\n\n[quote]quoted[/quote]";
+			$result = pbe_fix_client_quotes($body);
+
+			$this->assertStringContainsString('[quote author=steve via ForeForums]', $result);
+			$this->assertStringContainsString('quoted', $result);
+		}
+		finally
+		{
+			$values = [
+				'email_on' => $oldOn,
+				'email_wrote' => $oldWrote,
+				'email_at' => $oldAt,
+				'email_quoting' => $oldQuoting,
+				'email_quotefrom' => $oldQuoteFrom,
+			];
+			foreach ($values as $key => $value)
+			{
+				if ($value === null)
+				{
+					unset($txt[$key]);
+				}
+				else
+				{
+					$txt[$key] = $value;
+				}
+			}
+		}
+	}
+
 	public function testFilterEmailMessageAppliesRegexAndString()
 	{
 		$text = "Hello foo\n-- Sent from MyPhone";
@@ -271,6 +414,7 @@ class MaillistPostSubsTest extends ElkArteCommonSetupTest
 		// Contains nested quotes and closes properly
 		$this->assertStringContainsString('[quote]', $out);
 		$this->assertStringContainsString('[/quote]', $out);
+		$this->assertSame(substr_count($out, '[quote]'), substr_count($out, '[/quote]'));
 		$this->assertStringContainsString('a', $out);
 		$this->assertStringContainsString('b', $out);
 

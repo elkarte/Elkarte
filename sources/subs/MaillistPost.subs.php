@@ -169,9 +169,9 @@ function pbe_fix_email_body($body, $real_name = '', $charset = 'UTF-8')
 	// Any old school email john smith wrote: etc. style quotes that we need to update
 	$body = pbe_fix_client_quotes($body);
 
-	// Attempt to remove any exposed email addresses that are in the reply
+	// Remove any exposed email addresses that are in the reply
 	$body = preg_replace('~>' . $txt['to'] . '(.*)@(.*?)(?:\n|\[br])~i', '', $body);
-	$body = preg_replace('~\b\s?[a-z0-9._%+-]+@[a-zZ0-9.-]+\.[a-z]{2,4}\b.?' . $txt['email_wrote'] . ':\s?~i', '', $body);
+	$body = preg_replace('~\b\s?[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,4}\b.?' . $txt['email_wrote'] . ':\s?~i', '', $body);
 	$body = preg_replace('~<(.*?)>(.*@.*?)(?:\n|\[br])~', '$1' . "\n", $body);
 	$body = preg_replace('~' . $txt['email_quoting'] . ' (.*) (?:<|&lt;|\[email]).*?@.*?(?:>|&gt;|\[/email]):~i', '', $body);
 
@@ -179,7 +179,7 @@ function pbe_fix_email_body($body, $real_name = '', $charset = 'UTF-8')
 	$body = preg_replace('~(\n\s?){3,}~i', "\n\n", $body);
 
 	// Check and remove any blank quotes
-	$body = preg_replace('~(\[quote\s?([a-zA-Z0-9"=]*)?]\s*(\[br]s*)?\[\/quote])~', '', $body);
+	$body = preg_replace('~\[quote(?:\s[^\]]*)?\]\s*(?:\[br\]\s*)*\[/quote]~i', '', $body);
 
 	// Reflow and Cleanup this message to something that looks normal-er
 	return (new EmailFormat())->reflow($body, $real_name, $charset);
@@ -295,13 +295,17 @@ function pbe_fix_email_quotes($body, $html)
 	}
 
 	// No more lines, let's just make sure we did not leave ourselves any open quotes
-	while (!empty($current_quote))
+	if (!empty($current_quote))
 	{
-		$quote_done .= '[/quote]' . "\n";
-		$current_quote--;
-	}
+		$quote_done = '';
+		while (!empty($current_quote))
+		{
+			$quote_done .= '[/quote]' . "\n";
+			$current_quote--;
+		}
 
-	$body_array[$i] = $quote_done;
+		$body_array[$i] = $quote_done;
+	}
 
 	// Join the array back together while dropping null index's
 	return implode("\n", array_values($body_array));
@@ -413,6 +417,43 @@ function pbe_load_filters($style, $reset = false)
 }
 
 /**
+ * Adds a modifier to a delimited PCRE pattern if it is not already present
+ *
+ * @param string $pattern
+ * @param string $modifier
+ *
+ * @return string
+ * @package Maillist
+ */
+function pbe_regex_add_modifier($pattern, $modifier)
+{
+	if (!is_string($pattern) || $pattern === '' || strlen($pattern) < 2)
+	{
+		return $pattern;
+	}
+
+	// Delimiter characters that have paired closing forms
+	$delimiter = $pattern[0];
+	$closers = ['(' => ')', '[' => ']', '{' => '}', '<' => '>'];
+	$closer = $closers[$delimiter] ?? $delimiter;
+
+	// Find the closing delimiter from the end, keeping any modifiers
+	$end = strrpos($pattern, $closer);
+	if ($end === false || $end === 0)
+	{
+		return $pattern;
+	}
+
+	$modifiers = substr($pattern, $end + 1);
+	if (!preg_match('~^[a-zA-Z]*$~', $modifiers) || str_contains($modifiers, $modifier))
+	{
+		return $pattern;
+	}
+
+	return substr($pattern, 0, $end + 1) . $modifiers . $modifier;
+}
+
+/**
  * Splits a message at a given string, returning only the upper portion
  *
  * - Intended to split off the 'replied to' portion that often follows the reply
@@ -431,14 +472,46 @@ function pbe_parse_email_message(&$body)
 	// Look for the markers, **stop** after the first successful one, good hunting!
 	foreach ($expressions as $expression)
 	{
-		$split = $expression['type'] === 'regex'
-			? preg_split($expression['parser'], $body)
-			: explode($expression['parser'], $body, 2);
+		if ($expression['type'] === 'regex')
+		{
+			$split = @preg_split($expression['parser'], $body);
+
+			// HTML replies often split quote headers across lines/tags, retry with DOTALL
+			if (($split === false || count($split) < 2))
+			{
+				$dotall = pbe_regex_add_modifier($expression['parser'], 's');
+				if ($dotall !== $expression['parser'])
+				{
+					$split = @preg_split($dotall, $body);
+				}
+			}
+		}
+		else
+		{
+			$split = explode($expression['parser'], $body, 2);
+		}
 
 		// If an expression was matched, our fine work is done
-		if (!empty($split[1]))
+		if (is_array($split) && count($split) > 1)
 		{
 			// If we had a hit, then we clip off the mail and return above the split text
+			$body = $split[0];
+			return true;
+		}
+	}
+
+	// Last resort, catch common reply attribution formats even if an ACP parser is missing
+	$fallbacks = [
+		'~<div[^>]*class=["\'][^"\']*\b(?:moz-cite-prefix|gmail_attr|gmail_quote)\b[^"\']*["\'][^>]*>\s*On\s+.{1,300}?\bwrote:\s*(?:<br\s*/?>|</div>)?~is',
+		'~On\s+(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s+)?(?:[A-Z][a-z]{2}\s+\d{1,2},\s+\d{4}|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4})(?:,?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AP]\.?M\.?)?)?,?\s+.{1,300}?\bwrote:\s*~is',
+		'~(?:-{2,}\s*(?:Original|Reply)\s+Message\s*-{2,}|<blockquote[^>]*\btype=["\']?cite\b)~i',
+	];
+
+	foreach ($fallbacks as $pattern)
+	{
+		$split = @preg_split($pattern, $body);
+		if (is_array($split) && count($split) > 1)
+		{
 			$body = $split[0];
 			return true;
 		}
@@ -479,7 +552,7 @@ function pbe_filter_email_message($text)
 			}
 
 			// Test the regex and if good use, else skip, don't want a bad regex to empty the message!
-			$temp = preg_replace($row['filter_from'], $row['filter_to'], $text);
+			$temp = @preg_replace($row['filter_from'], $row['filter_to'], $text);
 			if ($temp !== null)
 			{
 				$text = $temp;
@@ -598,6 +671,8 @@ function pbe_fix_client_quotes($body)
 	$regex[] = '~---\s.*?\b[A-Z0-9._%+-]+@[A-Z0-9][.]{3}, [A-Z0-9._%+\-"]+\b(.*?)\s' . $txt['email_wrote'] . ':?~iu';
 	// --- In [email]something[/email] "someone" wrote:
 	$regex[] = '~---\s.*?\[email=.*?/email\],?\s"?(.*?)"?\s' . $txt['email_wrote'] . ':?~iu';
+	// On 12/19/2026 10:41 AM, John Smith wrote: [quote]
+	$regex[] = '~' . $txt['email_on'] . ' \d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4},?\s+(?:' . $txt['email_at'] . '\s+)?\d{1,2}:\d{1,2}(?::\d{1,2})?\s?(?:[AP]\.?M\.?)?,?\s*(.{1,300}?)\s*' . $txt['email_wrote'] . ':\s*(?:\[br\]\s*)*(?=\[quote\])~is';
 
 	// For each one see if we can do nice [quote author=john smith]
 	foreach ($regex as $reg)

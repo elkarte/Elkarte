@@ -121,7 +121,7 @@ abstract class AbstractDomParser
 	 */
 	public function getBodyText($text): string
 	{
-		if (preg_match_all('~<body[^>]*?>(.*?)</body>~su', $text, $bodies))
+		if (preg_match_all('~<body[^>]*?>(.*)</body>~su', $text, $bodies))
 		{
 			return implode("\n", $bodies[1]);
 		}
