@@ -454,12 +454,159 @@ function pbe_regex_add_modifier($pattern, $modifier)
 }
 
 /**
- * Splits a message at a given string, returning only the upper portion
+ * Finds the span of the quoted original message that starts at a parser match
+ *
+ * - Keeps reply text above and below the quoted block
+ * - Handles HTML blockquote wrappers (including nested quotes) and plain text > quotes
+ *
+ * @param string $body
+ * @param int $start offset where the quote header was matched
+ * @param int $matchLength length of the matched quote header
+ *
+ * @return int[]|null [start, end) offsets of the quoted block, null if the end can not be found
+ * @package Maillist
+ */
+function pbe_quote_removal_span($body, $start, $matchLength)
+{
+	$looks_html = preg_match('~<[a-z][^>]*>~i', $body) === 1;
+
+	// Include the quote attribution wrapper div in the removal when present
+	if ($looks_html
+		&& preg_match('~<div\b[^>]*\bclass\s*=\s*(["\'])[^"\']*\b(?:moz-cite-prefix|gmail_attr|OutlookMessageHeader)\b[^"\']*\1[^>]*>\s*$~i', substr($body, 0, $start), $wrapper, PREG_OFFSET_CAPTURE))
+	{
+		$start = $wrapper[0][1];
+	}
+
+	$tail = substr($body, $start);
+
+	if ($looks_html)
+	{
+		// Find the first blockquote at or after the match, then its matching close
+		if (preg_match('~<blockquote\b~i', $tail, $block, PREG_OFFSET_CAPTURE)
+			&& preg_match_all('~</?blockquote\b[^>]*>~i', $tail, $tags, PREG_OFFSET_CAPTURE))
+		{
+			$block_start = $block[0][1];
+			$depth = 0;
+			foreach ($tags[0] as $tag)
+			{
+				if ($tag[1] < $block_start)
+				{
+					continue;
+				}
+
+				$depth += str_starts_with(strtolower($tag[0]), '</') ? -1 : 1;
+				if ($depth === 0)
+				{
+					return [$start, $start + $tag[1] + strlen($tag[0])];
+				}
+			}
+		}
+
+		return null;
+	}
+
+	// Plain text: remove the attribution line and the following quoted '>' lines,
+	// but leave any non-quoted response text that follows the quote
+	$length = strlen($body);
+	$after_header = $start + $matchLength;
+	if ($after_header >= $length)
+	{
+		return null;
+	}
+
+	$line_end = strpos($body, "\n", $after_header);
+	$remaining_line = substr($body, $after_header, $line_end === false ? $length - $after_header : $line_end - $after_header);
+	$pos = str_starts_with(ltrim($remaining_line), '>')
+		? $after_header
+		: ($line_end === false ? $length : $line_end + 1);
+
+	$quote_end = $pos;
+	$found_quoted = false;
+
+	while ($pos < $length)
+	{
+		$next_line = strpos($body, "\n", $pos);
+		$line_end_pos = $next_line === false ? $length : $next_line;
+		$line = substr($body, $pos, $line_end_pos - $pos);
+
+		if (str_starts_with(ltrim($line), '>'))
+		{
+			$found_quoted = true;
+			$quote_end = $next_line === false ? $length : $next_line + 1;
+			$pos = $quote_end;
+			continue;
+		}
+
+		// Blank lines belong to the quote only when another quoted line follows
+		if (trim($line) === '')
+		{
+			$look = $next_line === false ? $length : $next_line + 1;
+			$look_pos = $look;
+			$next_line_text = '';
+			while ($look_pos < $length)
+			{
+				$look_end = strpos($body, "\n", $look_pos);
+				$look_end_pos = $look_end === false ? $length : $look_end;
+				$candidate = substr($body, $look_pos, $look_end_pos - $look_pos);
+				if (trim($candidate) !== '')
+				{
+					$next_line_text = $candidate;
+					break;
+				}
+				$look_pos = $look_end === false ? $length : $look_end + 1;
+			}
+
+			if ($next_line_text !== '' && str_starts_with(ltrim($next_line_text), '>'))
+			{
+				$quote_end = $look;
+				$pos = $look;
+				continue;
+			}
+		}
+
+		break;
+	}
+
+	if ($found_quoted)
+	{
+		return [$start, $quote_end];
+	}
+
+	return null;
+}
+
+/**
+ * Cuts a matched quoted message from the body while keeping responses above/below it
+ *
+ * @param string $body
+ * @param int $start
+ * @param int $matchLength
+ * @package Maillist
+ */
+function pbe_cut_quoted_message(&$body, $start, $matchLength)
+{
+	$span = pbe_quote_removal_span($body, $start, $matchLength);
+
+	if ($span === null)
+	{
+		// No identifiable quote block end, fall back to keeping only the text above the quote
+		$body = substr($body, 0, $start);
+		return;
+	}
+
+	$before = substr($body, 0, $span[0]);
+	$after = substr($body, $span[1]);
+	$body = $before . $after;
+}
+
+/**
+ * Splits a message at a given string, returning the reply text around the quoted portion
  *
  * - Intended to split off the 'replied to' portion that often follows the reply
  * - Uses parsers as defined in the ACP to do its searching
  * - Stops after the first successful hit occurs
  * - Goes in the order defined in the table
+ * - Keeps reply text both above and below a quoted original message
  *
  * @param string $body
  * @return bool on find
@@ -472,30 +619,44 @@ function pbe_parse_email_message(&$body)
 	// Look for the markers, **stop** after the first successful one, good hunting!
 	foreach ($expressions as $expression)
 	{
+		$start = false;
+		$match_length = 0;
+
 		if ($expression['type'] === 'regex')
 		{
-			$split = @preg_split($expression['parser'], $body);
+			$match = [];
+			$pattern = $expression['parser'];
+			$matched = @preg_match($pattern, $body, $match, PREG_OFFSET_CAPTURE);
 
 			// HTML replies often split quote headers across lines/tags, retry with DOTALL
-			if (($split === false || count($split) < 2))
+			if ($matched !== 1)
 			{
-				$dotall = pbe_regex_add_modifier($expression['parser'], 's');
-				if ($dotall !== $expression['parser'])
+				$dotall = pbe_regex_add_modifier($pattern, 's');
+				if ($dotall !== $pattern)
 				{
-					$split = @preg_split($dotall, $body);
+					$matched = @preg_match($dotall, $body, $match, PREG_OFFSET_CAPTURE);
 				}
+			}
+
+			if ($matched === 1 && $match[0][0] !== '')
+			{
+				$start = $match[0][1];
+				$match_length = strlen($match[0][0]);
 			}
 		}
 		else
 		{
-			$split = explode($expression['parser'], $body, 2);
+			$pos = strpos($body, $expression['parser']);
+			if ($pos !== false && $expression['parser'] !== '')
+			{
+				$start = $pos;
+				$match_length = strlen($expression['parser']);
+			}
 		}
 
-		// If an expression was matched, our fine work is done
-		if (is_array($split) && count($split) > 1)
+		if ($start !== false)
 		{
-			// If we had a hit, then we clip off the mail and return above the split text
-			$body = $split[0];
+			pbe_cut_quoted_message($body, $start, $match_length);
 			return true;
 		}
 	}
@@ -509,10 +670,10 @@ function pbe_parse_email_message(&$body)
 
 	foreach ($fallbacks as $pattern)
 	{
-		$split = @preg_split($pattern, $body);
-		if (is_array($split) && count($split) > 1)
+		$match = [];
+		if (@preg_match($pattern, $body, $match, PREG_OFFSET_CAPTURE) === 1 && $match[0][0] !== '')
 		{
-			$body = $split[0];
+			pbe_cut_quoted_message($body, $match[0][1], strlen($match[0][0]));
 			return true;
 		}
 	}
@@ -682,15 +843,30 @@ function pbe_fix_client_quotes($body)
 			foreach ($matches as $quote)
 			{
 				$quote[1] = preg_replace('~\[email].*\[/email]~', '', $quote[1]);
-				$body = pbe_str_replace_once($quote[0], "\n" . '[quote author=' . trim($quote[1]) . "]\n", $body);
+				$author = trim($quote[1]);
+				$pos = strpos($body, $quote[0]);
+				if ($pos === false)
+				{
+					continue;
+				}
 
-				$quote[1] = preg_quote($quote[1], '~');
+				// If the header already consumed a [quote] tag, keep just the authored opening tag
+				if (preg_match('~\[quote(?:\s[^\]]*)?\]\s*$~i', $quote[0]))
+				{
+					$body = substr_replace($body, "\n[quote author=" . $author . "]\n", $pos, strlen($quote[0]));
+					continue;
+				}
 
-				// Look for [quote author=][/quote][quote] issues
-				$body = preg_replace('~\[quote author=' . trim($quote[1]) . '] ?(?:\n|\[br]?){2,4} ?\[/ote]?\[quote]~u', '[quote author=' . trim($quote[1]) . "]\n", $body, 1);
-
-				// And [quote author=][quote] newlines [/quote] issues
-				$body = preg_replace('~\[quote author=' . trim($quote[1]) . '] ?(?:\n|\[br]?){2,4}\[quote]~u', '[quote author=' . trim($quote[1]) . "]\n", $body);
+				// Otherwise merge the author into the quote tag that follows to avoid nested duplicate quotes
+				$after = substr($body, $pos + strlen($quote[0]));
+				if (preg_match('~^[ \t\r\n]*(?:\[br\]\s*)*\[quote(?:\s[^\]]*)?\]~i', $after, $next_quote))
+				{
+					$body = substr_replace($body, "\n[quote author=" . $author . "]", $pos, strlen($quote[0]) + strlen($next_quote[0]));
+				}
+				else
+				{
+					$body = substr_replace($body, "\n[quote author=" . $author . "]\n", $pos, strlen($quote[0]));
+				}
 			}
 		}
 	}

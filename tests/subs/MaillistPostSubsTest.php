@@ -311,6 +311,55 @@ class MaillistPostSubsTest extends ElkArteCommonSetupTest
 		$this->assertStringNotContainsString('Quoted original message', $result);
 	}
 
+	public function testHtmlBottomPostKeepsResponseOutsideQuote()
+	{
+		$html = '<html><body>'
+			. '<div class="moz-cite-prefix">On 12/19/2026 2:15 PM, steve via' . "\n"
+			. '      ForeForums wrote:<br></div>'
+			. '<blockquote type="cite"><meta name="viewport" content="width=device-width">'
+			. '<title>Re: [ForeForums] Email Testing</title><p>Quoted original message</p></blockquote>'
+			. '<p>The Below the quote response for a test</p>'
+			. '<p>Smile!</p>'
+			. '</body></html>';
+
+		$result = pbe_email_to_bbc($html, true);
+
+		$this->assertSame('The Below the quote response for a test' . "\n\n" . 'Smile!', trim($result));
+		$this->assertStringNotContainsString('Quoted original message', $result);
+		$this->assertStringNotContainsString('[quote', $result);
+	}
+
+	public function testHtmlReplyAboveAndBelowQuoteKeepsBoth()
+	{
+		$html = '<html><body>'
+			. '<p>Above the quote response</p>'
+			. '<div class="moz-cite-prefix">On 12/19/2026 2:15 PM, steve via ForeForums wrote:<br></div>'
+			. '<blockquote type="cite"><p>Quoted original message</p></blockquote>'
+			. '<p>Below the quote response</p>'
+			. '</body></html>';
+
+		$result = pbe_email_to_bbc($html, true);
+
+		$this->assertStringContainsString('Above the quote response', $result);
+		$this->assertStringContainsString('Below the quote response', $result);
+		$this->assertStringNotContainsString('Quoted original message', $result);
+		$this->assertStringNotContainsString('[quote', $result);
+	}
+
+	public function testPlainBottomPostKeepsResponseOutsideQuote()
+	{
+		$plain = "On 12/19/2026 2:15 PM, steve via ForeForums wrote:\n"
+			. "> quoted line 1\n>\n> quoted line 2\n\n"
+			. "The Below the quote response for a test\n\nSmile!\n";
+
+		$result = pbe_email_to_bbc($plain, false);
+
+		$this->assertStringContainsString('The Below the quote response for a test', $result);
+		$this->assertStringContainsString('Smile!', $result);
+		$this->assertStringNotContainsString('quoted line 1', $result);
+		$this->assertStringNotContainsString('[quote', $result);
+	}
+
 	public function testEmailFormatClosesUnclosedQuote()
 	{
 		global $modSettings;
@@ -359,6 +408,8 @@ class MaillistPostSubsTest extends ElkArteCommonSetupTest
 
 			$this->assertStringContainsString('[quote author=steve via ForeForums]', $result);
 			$this->assertStringContainsString('quoted', $result);
+			$this->assertSame(1, substr_count($result, '[quote'));
+			$this->assertSame(1, substr_count($result, '[/quote]'));
 		}
 		finally
 		{
