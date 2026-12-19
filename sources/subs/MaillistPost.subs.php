@@ -503,7 +503,7 @@ function pbe_parse_email_message(&$body)
 	// Last resort, catch common reply attribution formats even if an ACP parser is missing
 	$fallbacks = [
 		'~<div[^>]*class=["\'][^"\']*\b(?:moz-cite-prefix|gmail_attr|gmail_quote)\b[^"\']*["\'][^>]*>\s*On\s+.{1,300}?\bwrote:\s*(?:<br\s*/?>|</div>)?~is',
-		'~On\s+(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s+)?(?:[A-Z][a-z]{2}\s+\d{1,2},\s+\d{4}|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4})(?:,?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AP]\.?M\.?)?)?,?\s+.{1,300}?\bwrote:\s*~is',
+		'~On\s+(?:[A-Z][a-z]{2,9},\s+)?(?:[A-Z][a-z]{2,9}\s+\d{1,2},\s+\d{4}|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4})(?:,?\s+(?:at\s+)?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]\.?M\.?)?)?,?\s+.{1,300}?\bwrote:\s*~is',
 		'~(?:-{2,}\s*(?:Original|Reply)\s+Message\s*-{2,}|<blockquote[^>]*\btype=["\']?cite\b)~i',
 	];
 
