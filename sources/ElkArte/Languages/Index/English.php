@@ -437,6 +437,7 @@ $txt['total_boards'] = 'Total Boards';
 $txt['print_page'] = 'Print Page';
 $txt['print_page_text'] = 'Text only';
 $txt['print_page_images'] = 'Text with Images';
+$txt['print_page_truncated'] = 'Only the first %1$d messages are included in this print view.';
 
 $txt['valid_email'] = 'This must be a valid email address.';
 

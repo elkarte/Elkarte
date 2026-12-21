@@ -1817,10 +1817,13 @@ function selectMessages($topic, $start, $items_per_page, $messages = [], $only_a
  *
  * @param int $topic
  * @param string $render defaults to print style rendering for parse_bbc
+ * @param bool $includeImages whether BBC img tags should be rendered in print mode
+ * @param bool $includeAttachments whether BBC attach tags should be rendered in print mode
+ * @param int $limit maximum number of messages to return, 0 for no limit
  *
  * @return array
  */
-function topicMessages($topic, $render = 'print')
+function topicMessages($topic, $render = 'print', bool $includeImages = false, bool $includeAttachments = false, int $limit = 0)
 {
 	global $modSettings;
 
@@ -1830,24 +1833,34 @@ function topicMessages($topic, $render = 'print')
 	$parser = ParserWrapper::instance();
 	if ($render === 'print')
 	{
-		$parser->getCodes()->setForPrinting();
+		$parser->getCodes()->setForPrinting($includeImages, $includeAttachments);
+	}
+
+	$params = [
+		'current_topic' => $topic,
+		'is_approved' => 1,
+		'current_member' => User::$info->id,
+	];
+
+	$limit_sql = '';
+	if ($limit > 0)
+	{
+		$limit_sql = '
+		LIMIT {int:limit}';
+		$params['limit'] = $limit;
 	}
 
 	$db->fetchQuery('
 		SELECT 
-			subject, poster_time, body, COALESCE(mem.real_name, poster_name) AS poster_name, id_msg
+			subject, poster_time, body, COALESCE(mem.real_name, poster_name) AS poster_name, id_msg, smileys_enabled
 		FROM {db_prefix}messages AS m
 			LEFT JOIN {db_prefix}members AS mem ON (mem.id_member = m.id_member)
 		WHERE m.id_topic = {int:current_topic}' . ($modSettings['postmod_active'] && !allowedTo('approve_posts') ? '
 			AND (m.approved = {int:is_approved}' . (User::$info->is_guest ? '' : ' OR m.id_member = {int:current_member}') . ')' : '') . '
-		ORDER BY m.id_msg',
-		[
-			'current_topic' => $topic,
-			'is_approved' => 1,
-			'current_member' => User::$info->id,
-		]
+		ORDER BY m.id_msg' . $limit_sql,
+		$params
 	)->fetch_callback(
-		function ($row) use (&$posts, $parser, $render) {
+		function ($row) use (&$posts, $parser) {
 			// Censor the subject and message.
 			$row['subject'] = censor($row['subject']);
 			$row['body'] = censor($row['body']);
@@ -1858,7 +1871,7 @@ function topicMessages($topic, $render = 'print')
 				'time' => standardTime($row['poster_time'], false),
 				'html_time' => htmlTime($row['poster_time']),
 				'timestamp' => forum_time(true, $row['poster_time']),
-				'body' => $parser->parseMessage($row['body'], $render !== 'print'),
+				'body' => $parser->parseMessage($row['body'], (bool) $row['smileys_enabled']),
 				'id_msg' => (int) $row['id_msg'],
 			];
 		}
@@ -1884,59 +1897,58 @@ function messagesAttachments($id_messages)
 
 	$db = database();
 
-	$temp = [];
 	$printattach = [];
 	$db->fetchQuery('
 		SELECT
 			a.id_attach, a.id_msg, a.approved, a.width, a.height, a.file_hash, a.filename, a.id_folder, a.mime_type
 		FROM {db_prefix}attachments AS a
 		WHERE a.id_msg IN ({array_int:message_list})
-			AND a.attachment_type = {int:attachment_type}',
+			AND a.attachment_type = {int:attachment_type}
+			AND a.approved = {int:is_approved}
+		ORDER BY a.id_attach ASC',
 		[
 			'message_list' => $id_messages,
 			'attachment_type' => 0,
 			'is_approved' => 1,
 		]
 	)->fetch_callback(
-		function ($row) use (&$temp, &$printattach) {
-			$temp[$row['id_attach']] = $row;
-			if (!isset($printattach[$row['id_msg']]))
+		static function ($row) use (&$printattach, $modSettings) {
+			if (empty($row['width']) || empty($row['height']))
 			{
-				$printattach[$row['id_msg']] = [];
+				return;
 			}
-		}
-	);
 
-	ksort($temp);
+			$width = (int) $row['width'];
+			$height = (int) $row['height'];
 
-	// Load them into $context so the template can use them
-	foreach ($temp as $row)
-	{
-		if (!empty($row['width']) && !empty($row['height']))
-		{
-			if (!empty($modSettings['max_image_width']) && (empty($modSettings['max_image_height']) || $row['height'] * ($modSettings['max_image_width'] / $row['width']) <= $modSettings['max_image_height']))
+			if (!empty($modSettings['max_image_width']) && (empty($modSettings['max_image_height']) || $height * ($modSettings['max_image_width'] / $width) <= $modSettings['max_image_height']))
 			{
-				if ($row['width'] > $modSettings['max_image_width'])
+				if ($width > $modSettings['max_image_width'])
 				{
-					$row['height'] = floor($row['height'] * ($modSettings['max_image_width'] / $row['width']));
-					$row['width'] = $modSettings['max_image_width'];
+					$height = (int) floor($height * ($modSettings['max_image_width'] / $width));
+					$width = (int) $modSettings['max_image_width'];
 				}
 			}
-			elseif (!empty($modSettings['max_image_width']))
+			elseif (!empty($modSettings['max_image_height']))
 			{
-				if ($row['height'] > $modSettings['max_image_height'])
+				if ($height > $modSettings['max_image_height'])
 				{
-					$row['width'] = floor($row['width'] * $modSettings['max_image_height'] / $row['height']);
-					$row['height'] = $modSettings['max_image_height'];
+					$width = (int) floor($width * ($modSettings['max_image_height'] / $height));
+					$height = (int) $modSettings['max_image_height'];
 				}
 			}
 
+			$row['width'] = $width;
+			$row['height'] = $height;
+			$row['id_attach'] = (int) $row['id_attach'];
+			$row['id_msg'] = (int) $row['id_msg'];
+
+			// The PDF addon and other consumers need the resolved attachment path.
 			$row['filename'] = getAttachmentFilename($row['filename'], $row['id_attach'], $row['id_folder'], false, $row['file_hash']);
 
-			// save for the template
 			$printattach[$row['id_msg']][] = $row;
 		}
-	}
+	);
 
 	return $printattach;
 }

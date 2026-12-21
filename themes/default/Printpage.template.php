@@ -12,6 +12,8 @@
  *
  */
 
+use ElkArte\Helper\Util;
+
 /**
  * Interface for the bit up the print page.
  */
@@ -20,11 +22,12 @@ function template_print_above()
 	global $context, $txt;
 
 	echo '<!DOCTYPE html>
-<html ', $context['right_to_left'] ? 'dir="rtl"' : '', '>
+<html dir="', $context['right_to_left'] ? 'RTL' : 'LTR', '" lang="', str_replace('_', '-', $txt['lang_locale']), '">
 	<head>
-		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex" />
-		<link rel="canonical" href="', $context['canonical_url'], '" />
+		<link rel="canonical" href="', Util::htmlspecialchars((string) ($context['canonical_url'] ?? ''), ENT_QUOTES), '" />
 		<title>', $txt['print_page'], ' - ', $context['topic_subject'], '</title>
 		<style>
 			body, a {
@@ -44,7 +47,7 @@ function template_print_above()
 				font-size: small;
 				font-weight: bold;
 			}
-			dl#posts {
+			#posts {
 				width: 90%;
 				margin: 0;
 				padding: 0;
@@ -58,6 +61,10 @@ function template_print_above()
 			div.postbody {
 				margin: 1em 0 2em 2em;
 			}
+			div.postbody img {
+				max-width: 800px;
+				max-height: 600px;
+			}
 			table {
 				empty-cells: show;
 			}
@@ -68,13 +75,23 @@ function template_print_above()
 				display: block;
 			}
 			code {
-				font: x-small monospace;
+				font: small monospace;
 			}
+			.codeoperation {
+				display: none;
+			}	
 			blockquote {
-				font-size: x-small;
+				font-size: small;
+			}
+			cite {
+				display: block;
+				margin-bottom: 1em;
+			}
+			.quote-show-more {
+				display: none;
 			}
 			.smalltext, .quoteheader, .codeheader {
-				font-size: x-small;
+				font-size: small;
 			}
 			.largetext {
 				font-size: large;
@@ -95,6 +112,11 @@ function template_print_above()
 			}
 			.voted {
 				font-weight: bold;
+			}
+			.print_notice {
+				border: 1px solid #000;
+				margin: 1em 0;
+				padding: 4px;
 			}
 			@media print {
 				.print_options {
@@ -164,12 +186,22 @@ function template_print_page()
 {
 	global $context, $txt, $scripturl, $topic;
 
-	foreach ($context['posts'] as $post)
+	if (!empty($context['print_page_truncated']) && !empty($txt['print_page_truncated']))
 	{
 		echo '
+			<div class="print_notice smalltext">', sprintf($txt['print_page_truncated'], (int) $context['print_page_max_messages']), '</div>';
+	}
+
+	foreach ($context['posts'] as $post)
+	{
+		$subject = Util::htmlspecialchars((string) $post['subject'], ENT_COMPAT, 'UTF-8', false);
+		$member = Util::htmlspecialchars((string) $post['member'], ENT_COMPAT, 'UTF-8', false);
+		$time = Util::htmlspecialchars((string) $post['time'], ENT_COMPAT, 'UTF-8', false);
+
+		echo '
 			<div class="postheader">
-				', $txt['title'], ': <strong>', $post['subject'], '</strong><br />
-				', $txt['post_by'], ': <strong>', $post['member'], '</strong> ', $txt['search_on'], ' <strong>', $post['time'], '</strong>
+				', $txt['title'], ': <strong>', $subject, '</strong><br />
+				', $txt['post_by'], ': <strong>', $member, '</strong> ', $txt['search_on'], ' <strong>', $time, '</strong>
 			</div>
 			<div class="postbody">
 				', $post['body'];
@@ -189,7 +221,7 @@ function template_print_page()
 				}
 
 				echo '
-					<img style="width:' . $attach['width'] . 'px; height:' . $attach['height'] . 'px;" src="', $scripturl . '?action=dlattach;topic=' . $topic . '.0;attach=' . $attach['id_attach'] . '" alt="" />';
+					<img style="width:', (int) $attach['width'], 'px; height:', (int) $attach['height'], 'px;" src="', $scripturl, '?action=dlattach;topic=', (int) $topic, '.0;attach=', (int) $attach['id_attach'], '" alt="" />';
 			}
 		}
 

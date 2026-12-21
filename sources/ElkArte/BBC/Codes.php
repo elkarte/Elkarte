@@ -15,6 +15,8 @@
 
 namespace BBC;
 
+use ElkArte\Helper\HttpReq;
+
 // @todo add attribute for TEST_PARAM_STRING and TEST_CONTENT so people can test the content
 // @todo change ATTR_TEST to be able to test the entire message with the current offset
 
@@ -1148,9 +1150,12 @@ class Codes
 	/**
 	 * Disables certain tags when we are going to print
 	 *
+	 * @param bool|null $includeImages whether img tags should remain enabled (null checks the legacy images query flag)
+	 * @param bool|null $includeAttachments whether attach tags should remain enabled (null follows $includeImages)
+	 *
 	 * @return $this
 	 */
-	public function setForPrinting(): self
+	public function setForPrinting(?bool $includeImages = null, ?bool $includeAttachments = null): self
 	{
 		// Colors can't well be displayed... supposed to be black and white.
 		$this->disable('color');
@@ -1161,9 +1166,16 @@ class Codes
 		$this->disable('iurl');
 		$this->disable('email');
 
-		if (!isset($_GET['images']))
+		$includeImages ??= HttpReq::instance()->hasQuery('images');
+		$includeAttachments ??= $includeImages;
+
+		if (!$includeImages)
 		{
 			$this->disable('img');
+		}
+
+		if (!$includeAttachments)
+		{
 			$this->disable('attach');
 		}
 

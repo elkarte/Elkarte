@@ -22,6 +22,7 @@ namespace ElkArte\Controller;
 use ElkArte\AbstractController;
 use ElkArte\Action;
 use ElkArte\Exceptions\Exception;
+use ElkArte\Helper\Util;
 use ElkArte\Languages\Txt;
 
 /**
@@ -29,6 +30,11 @@ use ElkArte\Languages\Txt;
  */
 class Topic extends AbstractController
 {
+	/**
+	 * Maximum number of messages rendered by the print page by default.
+	 */
+	private const PRINT_PAGE_MAX_MESSAGES = 500;
+
 	/**
 	 * Entry point for this class (by default).
 	 *
@@ -204,11 +210,11 @@ class Topic extends AbstractController
 	/**
 	 * Format a topic to be printer-friendly.
 	 *
-	 * What id does:
-	 * - Must be called with a topic specified.
-	 * - Accessed via ?action=topic;sa=printpage.
-	 * - It is enabled with the disable_print_topic setting.
-	 * - Guests cannot access this, as bot scrapers love print pages.
+	 * What it does:
+	 *  - Must be called with a topic specified.
+	 *  - Accessed via ?action=topic;sa=printpage.
+	 *  - It is enabled with the disable_print_topic setting.
+	 *  - Guests cannot access this, as bot scrapers love print pages.
 	 *
 	 * @uses template_print_page() in Printpage.template,
 	 * @uses template_print_above() later without the main layer.
@@ -226,6 +232,14 @@ class Topic extends AbstractController
 			throw new Exception('feature_disabled', false);
 		}
 
+		// Don't let users print topics they are not allowed to view.
+		if (empty($board_info['cur_topic_approved'])
+			&& ($this->user->id !== (int) $board_info['cur_topic_starter'] || $this->user->is_guest)
+			&& !allowedTo('approve_posts'))
+		{
+			throw new Exception('not_a_topic', false);
+		}
+
 		// Clean out the template layers
 		$template_layers = theme()->getLayers();
 		$template_layers->removeAll();
@@ -241,12 +255,11 @@ class Topic extends AbstractController
 			redirectexit();
 		}
 
-		$context['user']['started'] = $this->user->id == $topicinfo['id_member'] && $this->user->is_guest === false;
+		$context['user']['started'] = $this->user->id === $topicinfo['id_member'] && $this->user->is_guest === false;
 
 		// Whatever happens, don't index this.
 		$context['robot_no_index'] = true;
 
-		// @todo this code is almost the same as the one in Display.controller.php
 		if ($topicinfo['id_poll'] > 0 && !empty($modSettings['pollMode']) && allowedTo('poll_view'))
 		{
 			Txt::load('Post');
@@ -260,39 +273,58 @@ class Topic extends AbstractController
 		theme()->getTemplates()->load('Printpage');
 		$template_layers->add('print');
 		$context['sub_template'] = 'print_page';
-		$context['board_name'] = $board_info['name'];
-		$context['category_name'] = $board_info['cat']['name'];
-		$context['poster_name'] = $topicinfo['poster_name'];
-		$context['post_time'] = standardTime($topicinfo['poster_time'], false);
+		$context['board_name'] = Util::htmlspecialchars($board_info['name'], ENT_COMPAT, 'UTF-8', false);
+		$context['category_name'] = Util::htmlspecialchars($board_info['cat']['name'], ENT_COMPAT, 'UTF-8', false);
+		$context['poster_name'] = Util::htmlspecialchars($topicinfo['poster_name'], ENT_COMPAT, 'UTF-8', false);
+		$context['post_time'] = Util::htmlspecialchars(standardTime($topicinfo['poster_time'], false), ENT_COMPAT, 'UTF-8', false);
+		
 		$context['parent_boards'] = [];
-
 		foreach ($board_info['parent_boards'] as $parent)
 		{
-			$context['parent_boards'][] = $parent['name'];
+			$context['parent_boards'][] = Util::htmlspecialchars($parent['name'], ENT_COMPAT, 'UTF-8', false);
 		}
 
-		// Split the topics up so we can print them.
-		$context['posts'] = topicMessages($topic);
-		$posts_id = array_keys($context['posts']);
+		// Images are shown on request; attachments also require permission and to be enabled.
+		$includeImages = $this->_req->hasQuery('images');
+		$includeAttachments = $includeImages && !empty($modSettings['attachmentEnable']) && allowedTo('view_attachments');
+		$context['viewing_attach'] = $includeImages;
 
+		// Bound the amount of work done for very large topics. 0 disables the limit.
+		$maxMessages = isset($modSettings['print_page_max_messages']) ? (int) $modSettings['print_page_max_messages'] : self::PRINT_PAGE_MAX_MESSAGES;
+		$limit = $maxMessages > 0 ? $maxMessages + 1 : 0;
+
+		// Split the topics up so we can print them.
+		$context['posts'] = topicMessages($topic, 'print', $includeImages, $includeAttachments, $limit);
+		if (empty($context['posts']))
+		{
+			throw new Exception('not_a_topic', false);
+		}
+
+		if ($limit > 0 && count($context['posts']) > $maxMessages)
+		{
+			array_pop($context['posts']);
+			$context['print_page_truncated'] = true;
+			$context['print_page_max_messages'] = $maxMessages;
+		}
+
+		$firstPost = reset($context['posts']);
 		if (!isset($context['topic_subject']))
 		{
-			$context['topic_subject'] = $context['posts'][min($posts_id)]['subject'];
+			$context['topic_subject'] = Util::htmlspecialchars($firstPost['subject'], ENT_COMPAT, 'UTF-8', false);
 		}
 
 		// Fetch attachments so we can print them if asked, enabled and allowed
-		if ($this->_req->hasQuery('images') && !empty($modSettings['attachmentEnable']) && allowedTo('view_attachments'))
+		if ($includeAttachments)
 		{
-			require_once(SUBSDIR . '/Topic.subs.php');
 			$context['printattach'] = messagesAttachments(array_keys($context['posts']));
-			$context['viewing_attach'] = true;
 		}
 
 		// Set a canonical URL for this page.
-		$context['canonical_url'] = getUrl('action', ['topic' => $topic . '.0']);
+		$topic_id = (int) $topic;
+		$context['canonical_url'] = getUrl('topic', ['topic' => $topic_id, 'start' => 0, 'subject' => $context['topic_subject']]);
 		$context['view_attach_mode'] = [
-			'text' => getUrl('action', ['action' => 'topic', 'sa' => 'printpage', 'topic' => $topic . '.0']),
-			'images' => getUrl('action', ['action' => 'topic', 'sa' => 'printpage', 'topic' => $topic . '.0', 'images']),
+			'text' => getUrl('action', ['action' => 'topic', 'sa' => 'printpage', 'topic' => $topic_id . '.0']),
+			'images' => getUrl('action', ['action' => 'topic', 'sa' => 'printpage', 'topic' => $topic_id . '.0', 'images']),
 		];
 	}
 }
