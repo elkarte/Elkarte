@@ -44,8 +44,8 @@ img {
 }
 
 img.smiley.emoji {
-	width: 20px;
-	height: auto;
+	width: auto;
+	height: 20px;
 	vertical-align: text-bottom;
 }
 
