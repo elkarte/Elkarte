@@ -973,10 +973,8 @@ function bindMessageAttachments($id_msg, $attachment_ids)
  * @param string $file_hash The file hash
  *
  * @return string
- * @todo this currently returns the hash if new, and the full filename otherwise.
- * Something messy like that.
- * @todo and of course everything relies on this behavior and work around it. :P.
- * Converters included.
+ * @todo this currently returns the hash if new, and the full filename otherwise. Something messy like that.
+ * @todo and of course everything relies on this behavior and work around it. :P. Converters included.
  */
 function getAttachmentFilename($filename, $attachment_id, $dir = null, $new = false, $file_hash = '')
 {
@@ -994,9 +992,14 @@ function getAttachmentFilename($filename, $attachment_id, $dir = null, $new = fa
 		return getLegacyAttachmentFilename($filename, $attachment_id, $dir, $new);
 	}
 
-	// If we were passed the directory id, use it
-	$modSettings['currentAttachmentUploadDir'] = $dir;
-	$attachmentsDir = new AttachmentsDirectory($modSettings, database());
+	// If we were passed the directory id, use it without mutating the global settings
+	$settings = $modSettings;
+	if (!empty($dir))
+	{
+		$settings['currentAttachmentUploadDir'] = (int) $dir;
+	}
+
+	$attachmentsDir = new AttachmentsDirectory($settings, database());
 	$path = $attachmentsDir->getCurrent();
 
 	return $path . '/' . $attachment_id . '_' . $file_hash . '.elk';

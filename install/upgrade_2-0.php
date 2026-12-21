@@ -1380,6 +1380,113 @@ class UpgradeInstructions_upgrade_2_0
 		);
 	}
 
+	public function repair_attachment_directories_title()
+	{
+		return 'Checking attachment directory settings...';
+	}
+
+	public function repair_attachment_directories()
+	{
+		return array(
+			array(
+				'debug_title' => 'Normalizing attachment directory settings...',
+				'function' => function () {
+					$request = $this->db->query('', '
+						SELECT 
+							variable, value
+						FROM {db_prefix}settings
+						WHERE variable IN ({array_string:variables})',
+						array(
+							'variables' => array('attachmentUploadDir', 'currentAttachmentUploadDir'),
+						)
+					);
+
+					$values = array();
+					while ($row = $this->db->fetch_assoc($request))
+					{
+						$values[$row['variable']] = $row['value'];
+					}
+
+					$this->db->free_result($request);
+
+					if (!isset($values['attachmentUploadDir']))
+					{
+						return;
+					}
+
+					$original = $values['attachmentUploadDir'];
+					$value = $original;
+					$depth = 0;
+					while ($depth++ < 64)
+					{
+						if (is_string($value))
+						{
+							if ($value === '')
+							{
+								$value = array();
+								break;
+							}
+
+							$unserialized = @unserialize($value);
+							if ($unserialized === false && $value !== 'b:0;')
+							{
+								$value = array(1 => $value);
+								break;
+							}
+
+							$value = $unserialized;
+							continue;
+						}
+
+						if (is_array($value) && count($value) === 1 && array_key_exists(1, $value)
+							&& (is_string($value[1]) || is_array($value[1])))
+						{
+							$value = $value[1];
+							continue;
+						}
+
+						break;
+					}
+
+					$dirs = array();
+					if (is_array($value))
+					{
+						foreach ($value as $id => $dir)
+						{
+							if (is_string($dir) && $dir !== '')
+							{
+								$dirs[(int) $id] = $dir;
+							}
+						}
+					}
+
+					if (empty($dirs))
+					{
+						return;
+					}
+
+					$update = array();
+					$serialized = serialize($dirs);
+					if ($serialized !== $original)
+					{
+						$update['attachmentUploadDir'] = $serialized;
+					}
+
+					$current = (int) ($values['currentAttachmentUploadDir'] ?? 0);
+					if ($current <= 0 || !isset($dirs[$current]))
+					{
+						$update['currentAttachmentUploadDir'] = max(array_keys($dirs));
+					}
+
+					if (!empty($update))
+					{
+						updateSettings($update);
+					}
+				}
+			)
+		);
+	}
+
 	public function preparing_member_notify_from_title()
 	{
 		return 'Adding notify from to members table...';
