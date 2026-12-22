@@ -48,7 +48,7 @@ function template_messages_informations_above()
 		<main id="forumposts">
 			<header id="topic_header" class="category_header">
 				<i class="hdicon ', $context['class'], '"', !empty($context['can_modify']) ? ' id="msg_icon_' . $context['topic_first_message'] . '"' : '', '></i>
-				<span id="topic_subject">', $context['subject'], '</span>
+				<span id="topic_subject">', $context['topic_prefix'] ?? '', $context['subject'], '</span>
 				<span class="stats_text">
 					<i class="icon icon-small i-user"></i>', sprintf($txt['topic_started_by'], $context['topic_starter_name']), '
 					<span>&middot;</span>
