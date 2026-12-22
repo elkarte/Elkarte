@@ -520,7 +520,9 @@ class Cache
 	 */
 	public function clean($type = ''): void
 	{
-		if (!$this->isEnabled())
+		// Clean the selected cache engine even when caching is disabled (level none),
+		// as long as the engine exists and is available.
+		if ($this->_cache_obj === null || !$this->_cache_obj->isAvailable())
 		{
 			return;
 		}
