@@ -231,14 +231,14 @@ function template_messages()
 		// This could use some cleanup, but the idea is to prevent multiple borders in this grid area
 		// It should just have a division line and then likes, custom fields, signature (any or none may be present)
 		// or no line if there are no items
-		$has_top_border = ($message['likes_enabled'] && !empty($message['like_counter']))
+		$has_top_border = ($message['likes_enabled'] && !empty($message['like_counter']) && !$context['user']['is_guest'])
 			|| (!empty($message['member']['signature']) && empty($options['show_no_signatures']) && $context['signature_enabled'])
 			|| (!empty($message['member']['custom_fields']['above_signature']) && empty($options['show_no_signatures']) && $context['signature_enabled']);
 
 		echo '
 							<div class="signature' . ($has_top_border ? '' : ' without_top_border') . '">';
 
-		if ($message['likes_enabled'])
+		if ($message['likes_enabled'] && !$context['user']['is_guest'])
 		{
 			echo '
 								<div id="likes_for_' . $message['id'] . '" class="likes_above_signature' . (empty($message['like_counter']) ? ' hide' : '') . '">';
