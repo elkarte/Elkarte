@@ -27,8 +27,10 @@ use ElkArte\MessagePermission;
  */
 class DisplayRenderer extends Renderer
 {
+	/** @var string The hook name for the before prepare display context hook. */
 	public const BEFORE_PREPARE_HOOK = 'integrate_before_prepare_display_context';
 
+	/** @var string The hook name for the after prepare display context hook. */
 	public const CONTEXT_HOOK = 'integrate_prepare_display_context';
 
 	/** @var MessagePermission Permission checker for the message being displayed. */

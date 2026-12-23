@@ -180,17 +180,15 @@ class Codes
 	/** @var int Constant that represents trimming both the left and right sides of a string. */
 	public const TRIM_BOTH = 3;
 
-	// These are mainly for *ATTR_QUOTED since there are 3 options
+	/* @const These are mainly for *ATTR_QUOTED since there are 3 options */
 	public const OPTIONAL = -1;
-
 	public const NONE = 0;
-
 	public const REQUIRED = 1;
 
 	/** @var string can be used to build tags in a ATTR_VALIDATE function and consumed in ATTR_CONTEXT */
 	public static $contentTag;
 
-	/** An array of self::ATTR_*
+	/** An array of self::*
 	    ATTR_TAG and ATTR_TYPE are required for every tag.
 	    The rest of the attributes depend on the type and other options. */
 	protected $bbc = [];

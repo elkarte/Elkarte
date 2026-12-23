@@ -20,8 +20,11 @@ class Util
 {
 	/** @var string Regular expression matching HTML character entities for utility operations. */
 	protected static $_entity_check_reg = '~(&#(\d{1,7}|x[0-9a-fA-F]{1,6});)~';
+
 	/** @var string Regular expression matching named and numeric HTML character entities. */
 	protected static $_entity_list = '&(?:#\d{1,7}|quot|amp|lt|gt|nbsp);';
+
+	/** @var array<string, string|array{class-string, string}> Mapping of strftime() directives to date() format characters or callback functions. */
 	private const DIRECTIVES = [
 		// Day
 		'%a' => 'D', '%A' => 'l', '%d' => 'd', '%e' => 'j', '%j' => 'z',

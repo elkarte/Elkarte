@@ -154,7 +154,7 @@ class BoardsTree
 						throw new Exception('no_valid_parent', false, [$row['board_name']]);
 					}
 
-					// Wrong childlevel...we can silently fix this...
+					// Wrong childlevel... we can silently fix this...
 					if ($this->boards[$row['id_parent']]['tree']['node']['level'] != $row['child_level'] - 1)
 					{
 						$this->db->query('', '

@@ -30,8 +30,10 @@ use ElkArte\MessagesCallback\BodyParser\BodyParserInterface;
  */
 class PmRenderer extends Renderer
 {
+	/** @var string The hook name for the before prepare PM context hook. */
 	public const BEFORE_PREPARE_HOOK = 'integrate_before_prepare_pm_context';
 
+	/** @var string The hook name for the after prepare PM context hook. */
 	public const CONTEXT_HOOK = 'integrate_prepare_pm_context';
 
 	/**
