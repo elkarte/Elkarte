@@ -15,6 +15,12 @@ namespace ElkArte\Mail;
 
 use ElkArte\Converters\Html2Md;
 
+/**
+ * Builds email messages and MIME headers, including body encodings, HTML and
+ * plain-text alternatives, template wrappers, and digest headers.
+ *
+ * @package ElkArte\Mail
+ */
 class BuildMail extends BaseMail
 {
 	/** @var array All the required headers to send */

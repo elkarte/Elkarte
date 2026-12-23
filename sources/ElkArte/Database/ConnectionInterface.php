@@ -14,6 +14,14 @@
 
 namespace ElkArte\Database;
 
+/**
+ * Contract for database connection implementations.
+ *
+ * Connection classes establish a connection to the configured database and
+ * return the query object used to run statements against it.
+ *
+ * @package ElkArte\Database
+ */
 interface ConnectionInterface
 {
 	/**

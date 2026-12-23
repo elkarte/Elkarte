@@ -19,6 +19,12 @@ namespace ElkArte\Search;
 use ElkArte\Errors\Errors;
 use ElkArte\Exceptions\Exception;
 
+/**
+ * Calculates search relevance weight factors and their total from admin-configured
+ * values, applying fallback defaults for regular users when all weights are zero.
+ *
+ * @package ElkArte\Search
+ */
 class WeightFactors
 {
 	/** @var bool */

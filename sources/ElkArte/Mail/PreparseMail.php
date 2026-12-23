@@ -17,6 +17,12 @@ use BBC\PreparseCode;
 use ElkArte\Emoji;
 use ElkArte\Languages\Txt;
 
+/**
+ * Prepares post and personal message content for email delivery by converting
+ * BBC, quotes, tables, emoji, and signatures into HTML or plain-text friendly forms.
+ *
+ * @package ElkArte\Mail
+ */
 class PreparseMail extends BaseMail
 {
 	/**

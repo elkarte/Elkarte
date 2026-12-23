@@ -22,6 +22,12 @@ use ElkArte\Mail\PreparseMail;
 use ElkArte\User;
 use ElkArte\UserInfo;
 
+/**
+ * Sends reply and moderation notifications to subscribed members through email
+ * or on-site notifications, including digest batching and board/topic handling.
+ *
+ * @package ElkArte\Notifications
+ */
 class PostNotifications extends AbstractModel
 {
 	/** Notification levels, what the user has selected in profile, **for reference** */
