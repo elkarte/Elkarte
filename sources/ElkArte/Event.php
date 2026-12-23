@@ -82,6 +82,11 @@ class Event
 		return $this->_priority->hasEntities();
 	}
 
+	/**
+	 * Sorts the registered events by priority and marks the event list as sorted.
+	 *
+	 * @return void
+	 */
 	protected function _doSorting(): void
 	{
 		$this->_priority->sort();

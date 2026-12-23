@@ -37,6 +37,16 @@ class Mailfail extends AbstractNotificationMessage
 			$members, $this->_task);
 	}
 
+	/**
+	 * Determines whether the given notification method is disallowed for mail failure notices.
+	 *
+	 * Email delivery methods are disallowed because the member's email notifications
+	 * have already been disabled after delivery failures.
+	 *
+	 * @param string $method The notification method being checked.
+	 *
+	 * @return bool True for email delivery methods, false otherwise.
+	 */
 	public static function isNotAllowed($method)
 	{
 		// Don't let mailfail be allowed to send email.

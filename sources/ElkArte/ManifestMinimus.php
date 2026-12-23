@@ -35,10 +35,18 @@ use ElkArte\Http\Headers;
  */
 class ManifestMinimus
 {
+	/**
+	 * Creates a new progressive web app manifest generator.
+	 */
 	public function __construct()
 	{
 	}
 
+	/**
+	 * Sends the manifest headers and outputs the manifest as pretty-printed JSON.
+	 *
+	 * @return void
+	 */
 	public function create(): void
 	{
 		$this->prepareAndSendHeaders();
@@ -46,6 +54,11 @@ class ManifestMinimus
 		echo json_encode($this->getManifestParts(), JSON_PRETTY_PRINT);
 	}
 
+	/**
+	 * Sends the HTTP content type and caching headers for the manifest response.
+	 *
+	 * @return void
+	 */
 	protected function prepareAndSendHeaders(): void
 	{
 		$headers = Headers::instance();
@@ -61,6 +74,11 @@ class ManifestMinimus
 			->send();
 	}
 
+	/**
+	 * Builds the manifest payload from the configured site metadata, removing empty values.
+	 *
+	 * @return array
+	 */
 	protected function getManifestParts(): array
 	{
 		global $mbname;
@@ -85,6 +103,11 @@ class ManifestMinimus
 		return array_filter($manifest);
 	}
 
+	/**
+	 * Returns the site description with HTML tags and line breaks removed.
+	 *
+	 * @return string
+	 */
 	protected function getDescription(): string
 	{
 		global $settings, $mbname;
@@ -96,6 +119,11 @@ class ManifestMinimus
 
 	}
 
+	/**
+	 * Returns the configured short name used for the installed app icon label.
+	 *
+	 * @return string
+	 */
 	protected function getShortname()
 	{
 		global $modSettings, $mbname;
@@ -103,6 +131,11 @@ class ManifestMinimus
 		return un_htmlspecialchars($modSettings['pwa_short_name'] ?? $mbname);
 	}
 
+	/**
+	 * Returns the normalized locale code for the manifest.
+	 *
+	 * @return string
+	 */
 	protected function getLanguageCode()
 	{
 		global $txt;
@@ -112,6 +145,11 @@ class ManifestMinimus
 		return str_replace(['.utf8', '_'], ['', '-'], trim($lang));
 	}
 
+	/**
+	 * Returns the text direction for the current language.
+	 *
+	 * @return string
+	 */
 	protected function getLanguageDirection(): string
 	{
 		global $txt;
@@ -119,26 +157,51 @@ class ManifestMinimus
 		return !empty($txt['lang_rtl']) ? 'rtl' : 'ltr';
 	}
 
+	/**
+	 * Returns the standalone display mode used by the manifest.
+	 *
+	 * @return string
+	 */
 	protected function getDisplay(): string
 	{
 		return 'standalone';
 	}
 
+	/**
+	 * Returns the default screen orientation allowed by the manifest.
+	 *
+	 * @return string
+	 */
 	protected function getOrientation(): string
 	{
 		return 'any';
 	}
 
+	/**
+	 * Returns the manifest identifier derived from the scope with the PWA query marker.
+	 *
+	 * @return string
+	 */
 	protected function getId(): string
 	{
 		return trim($this->getScope(), '/') . '?elk_pwa=1';
 	}
 
+	/**
+	 * Returns the URL scope covered by the progressive web app.
+	 *
+	 * @return string
+	 */
 	protected function getScope(): string
 	{
 		return $this->getStartUrl();
 	}
 
+	/**
+	 * Returns the board path used as the app start URL and scope.
+	 *
+	 * @return string
+	 */
 	protected function getStartUrl(): string
 	{
 		global $boardurl;
@@ -148,6 +211,11 @@ class ManifestMinimus
 		return empty($parts['path']) ? '/' : '/' . trim($parts['path'], '/') . '/';
 	}
 
+	/**
+	 * Returns the configured background color or the default fallback.
+	 *
+	 * @return string
+	 */
 	protected function getBackgroundColor()
 	{
 		global $modSettings;
@@ -155,6 +223,11 @@ class ManifestMinimus
 		return $modSettings['pwa_background_color'] ?? '#fafafa';
 	}
 
+	/**
+	 * Returns the configured theme color or the default fallback.
+	 *
+	 * @return string
+	 */
 	protected function getThemeColor()
 	{
 		global $modSettings;
@@ -162,6 +235,11 @@ class ManifestMinimus
 		return $modSettings['pwa_theme_color'] ?? '#3d6e32';
 	}
 
+	/**
+	 * Builds the manifest icon entries from the configured small and large icon URLs.
+	 *
+	 * @return array
+	 */
 	protected function getManifestIcons(): array
 	{
 		global $modSettings, $settings;
@@ -196,6 +274,11 @@ class ManifestMinimus
 		return $icons;
 	}
 
+	/**
+	 * Builds the mobile and desktop screenshot entries for the manifest.
+	 *
+	 * @return array
+	 */
 	protected function getScreenshots(): array
 	{
 		global $modSettings, $settings;

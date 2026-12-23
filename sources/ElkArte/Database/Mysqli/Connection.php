@@ -23,6 +23,7 @@ use ElkArte\Database\ConnectionInterface;
  */
 class Connection implements ConnectionInterface
 {
+	/** @var bool Flag indicating that a connection failure has already occurred. */
 	private static $failed_once = false;
 
 	/**

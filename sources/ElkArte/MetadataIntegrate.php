@@ -95,14 +95,16 @@ class MetadataIntegrate
 		$meta->setContext();
 	}
 
-	/*
-	 * Set what we have created into context for template consumption.
+	/**
+	 * Sets what has been created into context for template consumption.
 	 *
 	 * The schema data should be output in a template as
 	 * <script type="application/ld+json">
 	 * json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
 	 * </script>
 	 * OG data is an array of <meta> tags for implosion.
+	 *
+	 * @return void
 	 */
 	private function setContext(): void
 	{

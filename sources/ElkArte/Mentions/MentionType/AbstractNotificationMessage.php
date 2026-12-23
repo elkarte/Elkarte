@@ -37,6 +37,7 @@ abstract class AbstractNotificationMessage implements NotificationInterface
 	/** @var NotificationsTask The \ElkArte\NotificationsTask in use */
 	protected $_task;
 
+	/** @var array|null Cached basic member data for the notification recipients, keyed by member ID. */
 	protected $_to_members_data;
 
 	/**

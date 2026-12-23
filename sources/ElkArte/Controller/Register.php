@@ -1063,6 +1063,11 @@ class Register extends AbstractController
 		$context['valid_username'] = !$errors->hasErrors();
 	}
 
+	/**
+	 * Displays the registration agreement or records the user's acceptance or refusal.
+	 *
+	 * @return void
+	 */
 	public function action_agreement(): void
 	{
 		global $context, $modSettings, $txt;
