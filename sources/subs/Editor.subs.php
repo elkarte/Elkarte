@@ -471,6 +471,13 @@ function loadEditorSmileys($editorOptions)
 	return empty($context['smileys']) ? $smileys : $context['smileys'];
 }
 
+/**
+ * Builds the JavaScript configuration fragment for the editor smiley toolbar.
+ *
+ * @param bool $useSmileys Whether smileys are enabled for this editor instance.
+ *
+ * @return string JavaScript object fragment containing the smiley definitions.
+ */
 function buildSmileyToolbar($useSmileys)
 {
 	global $context;

@@ -336,6 +336,11 @@ function template_maintain_topics()
 	</div>';
 }
 
+/**
+ * Renders the controls for removing old topics.
+ *
+ * @return void
+ */
 function template_maintain_topics_pruneold()
 {
 	global $txt;
@@ -361,6 +366,11 @@ function template_maintain_topics_pruneold()
 					</fieldset>';
 }
 
+/**
+ * Renders the setting for how many days old drafts are kept.
+ *
+ * @return void
+ */
 function template_maintain_topics_olddrafts()
 {
 	global $txt, $modSettings;
@@ -371,6 +381,11 @@ function template_maintain_topics_olddrafts()
 					</p>';
 }
 
+/**
+ * Renders the board selectors for moving topics between boards.
+ *
+ * @return void
+ */
 function template_maintain_topics_massmove()
 {
 	global $txt;

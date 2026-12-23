@@ -253,6 +253,11 @@ function template_unread()
 	}
 }
 
+/**
+ * Renders the pagination, icon legend, and related inline scripts below the unread topic list.
+ *
+ * @return void
+ */
 function template_unread_below()
 {
 	global $context;
