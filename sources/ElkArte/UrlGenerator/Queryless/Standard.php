@@ -13,6 +13,12 @@
 
 namespace ElkArte\UrlGenerator\Queryless;
 
+/**
+ * Default queryless URL generator used for URL types that do not have a
+ * queryless-specific builder.
+ *
+ * @package ElkArte\UrlGenerator\Queryless
+ */
 class Standard extends \ElkArte\UrlGenerator\Standard\Standard
 {
 }

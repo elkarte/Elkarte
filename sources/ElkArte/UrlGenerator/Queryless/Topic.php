@@ -13,6 +13,12 @@
 
 namespace ElkArte\UrlGenerator\Queryless;
 
+/**
+ * Builds queryless topic URLs in the form topic,<id>.<start>.html and appends
+ * any remaining query parameters.
+ *
+ * @package ElkArte\UrlGenerator\Queryless
+ */
 class Topic extends Standard
 {
 	/** {@inheritDoc} */

@@ -13,6 +13,12 @@
 
 namespace ElkArte\UrlGenerator\Standard;
 
+/**
+ * Builds standard board URLs from the board ID and optional pagination start,
+ * then appends remaining query parameters.
+ *
+ * @package ElkArte\UrlGenerator\Standard
+ */
 class Board extends Standard
 {
 	/** {@inheritDoc} */
