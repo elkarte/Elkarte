@@ -31,6 +31,7 @@ class DisplayRenderer extends Renderer
 
 	public const CONTEXT_HOOK = 'integrate_prepare_display_context';
 
+	/** @var MessagePermission Permission checker for the message being displayed. */
 	protected MessagePermission $_permission;
 
 	/**

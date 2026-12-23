@@ -35,6 +35,12 @@ abstract class AbstractNotifier implements NotifierInterface
 	/** @var UserInfo The current user data */
 	protected $user;
 
+	/**
+	 * Creates a new notifier using the supplied database connection and user data.
+	 *
+	 * @param QueryInterface $db The database connection used by the notifier.
+	 * @param UserInfo $user The user data used by the notifier.
+	 */
 	public function __construct(QueryInterface $db, UserInfo $user)
 	{
 		$this->db = $db;

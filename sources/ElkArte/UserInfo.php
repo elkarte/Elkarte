@@ -21,6 +21,11 @@ use ElkArte\Helper\ValuesContainer;
  */
 class UserInfo extends ValuesContainer
 {
+	/**
+	 * Checks whether the member has not logged in yet.
+	 *
+	 * @return bool
+	 */
 	public function isFirstLogin(): bool
 	{
 		return $this->data['last_login'] === 0;

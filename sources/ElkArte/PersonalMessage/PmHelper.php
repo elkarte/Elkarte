@@ -26,10 +26,10 @@ class PmHelper
 	public const DISPLAY_ONE_AT_TIME = 1;
 	public const DISPLAY_AS_CONVERSATION = 2;
 
-	/**s
-	 * Returns the current PM display mode
+	/**
+	 * Returns the member's personal message display mode.
 	 *
-	 * @return int
+	 * @return int One of the DISPLAY_* constants.
 	 */
 	public static function getDisplayMode()
 	{

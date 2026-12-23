@@ -61,6 +61,7 @@ class Permissions
 		'like_posts',
 	];
 
+	/** @var \ElkArte\Database\QueryInterface Database connection used to load permission data. */
 	private $db;
 
 	/** @var string[] */

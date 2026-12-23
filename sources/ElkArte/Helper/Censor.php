@@ -30,10 +30,13 @@ class Censor
 
 	public const ALLOW_NO_CENSORED = 'allow_no_censored';
 
+	/** @var string[] Words or whole-word patterns to search for when censoring. */
 	protected $vulgar = [];
 
+	/** @var string[] Replacement strings matching the entries in $vulgar. */
 	protected $proper = [];
 
+	/** @var array<string, bool> Censor behavior flags keyed by class constant. */
 	protected $options = [
 		self::WHOLE_WORD => false,
 		self::IGNORE_CASE => false,

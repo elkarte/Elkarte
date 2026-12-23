@@ -198,6 +198,7 @@ class Codes
 	/** @var array|null Cached item code map */
 	protected $item_codes;
 
+	/** @var string[] Disabled BBC tags, keyed by tag name. */
 	protected $disabled = [];
 
 	/** @var array|null Cached BBC codes grouped by their first character */
