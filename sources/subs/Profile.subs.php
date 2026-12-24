@@ -644,7 +644,7 @@ function makeCustomFieldChanges($memID, $area, $sanitize = true)
 			- The data is not invisible to users but editable by the owner (or if it is the user is not the owner)
 			- The area isn't registration, and if it is that the field is not supposed to be shown there.
 		*/
-		if ($row['private'] != 0 && !allowedTo('admin_forum') && ($memID != User::$info->id || $row['private'] != 2) && ($area !== 'register' || $row['show_reg'] == 0))
+		if ($row['private'] != 0 && !allowedTo('admin_forum') && ($memID != permissionMemberId() || $row['private'] != 2) && ($area !== 'register' || $row['show_reg'] == 0))
 		{
 			continue;
 		}
@@ -1679,7 +1679,7 @@ function count_user_posts($memID, $board = null)
 
 	$db = database();
 
-	$is_owner = $memID == User::$info->id;
+	$is_owner = $memID == permissionMemberId();
 
 	$request = $db->query('', '
 		SELECT 
@@ -1716,7 +1716,7 @@ function count_user_topics($memID, $board = null)
 
 	$db = database();
 
-	$is_owner = $memID == User::$info->id;
+	$is_owner = $memID == permissionMemberId();
 
 	$request = $db->query('', '
 		SELECT 
@@ -1755,7 +1755,7 @@ function findMinMaxUserMessage($memID, $board = null)
 
 	$db = database();
 
-	$is_owner = $memID == User::$info->id;
+	$is_owner = $memID == permissionMemberId();
 
 	$request = $db->query('', '
 		SELECT 
@@ -1793,7 +1793,7 @@ function findMinMaxUserTopic($memID, $board = null)
 
 	$db = database();
 
-	$is_owner = (int) $memID === User::$info->id;
+	$is_owner = (int) $memID === permissionMemberId();
 
 	$request = $db->query('', '
 		SELECT 
@@ -1836,7 +1836,7 @@ function load_user_posts($memID, $start, $count, $range_limit = '', $reverse = f
 
 	$db = database();
 
-	$is_owner = (int) $memID === User::$info->id;
+	$is_owner = (int) $memID === permissionMemberId();
 	$user_posts = [];
 
 	// Find this user's posts. The left join on categories somehow makes this faster, weird as it looks.
@@ -1907,7 +1907,7 @@ function load_user_topics($memID, $start, $count, $range_limit = '', $reverse = 
 
 	$db = database();
 
-	$is_owner = (int) $memID === User::$info->id;
+	$is_owner = (int) $memID === permissionMemberId();
 	$user_topics = [];
 
 	// Find this user's topics.  The left join on categories somehow makes this faster, weird as it looks.

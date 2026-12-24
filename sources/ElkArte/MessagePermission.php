@@ -45,7 +45,7 @@ class MessagePermission
 		global $modSettings;
 
 		$this->user = User::$info;
-		$this->userId = (int) (User::$info->id ?? 0);
+		$this->userId = permissionMemberId();
 		$this->modSettings = $modSettings instanceof ValuesContainer ? $modSettings : new ValuesContainer($modSettings ?? []);
 	}
 

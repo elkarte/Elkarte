@@ -170,7 +170,7 @@ class Post extends AbstractModule
 				isAllowedTo('poll_post');
 			}
 			// This is an old topic - but it is yours!  Can you add to it?
-			elseif ($this->user->id === $topic_attributes['id_member'] && !allowedTo('poll_add_any'))
+			elseif (permissionMemberId() === $topic_attributes['id_member'] && !allowedTo('poll_add_any'))
 			{
 				isAllowedTo('poll_add_own');
 			}
@@ -335,7 +335,7 @@ class Post extends AbstractModule
 			isAllowedTo('poll_post');
 		}
 		// Can you add to your own topics?
-		elseif ($this->user->id === $topic_info['id_member_started'] && !allowedTo('poll_add_any'))
+		elseif (permissionMemberId() === $topic_info['id_member_started'] && !allowedTo('poll_add_any'))
 		{
 			isAllowedTo('poll_add_own');
 		}

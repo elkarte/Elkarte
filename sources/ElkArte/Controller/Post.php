@@ -290,7 +290,7 @@ class Post extends AbstractController
 
 				// By default, the reply will be approved...
 				$context['becomes_approved'] = true;
-				if ($this->_topic_attributes['id_member'] != $this->user->id)
+				if ((int) $this->_topic_attributes['id_member'] !== permissionMemberId())
 				{
 					if ($modSettings['postmod_active'] && allowedTo('post_unapproved_replies_any')
 						&& !allowedTo('post_reply_any'))
@@ -331,7 +331,7 @@ class Post extends AbstractController
 				$context['becomes_approved'] = true;
 			}
 
-			$context['can_lock'] = allowedTo('lock_any') || ($this->user->id == $this->_topic_attributes['id_member'] && allowedTo('lock_own'));
+			$context['can_lock'] = allowedTo('lock_any') || (permissionMemberId() === (int) $this->_topic_attributes['id_member'] && allowedTo('lock_own'));
 			$context['can_sticky'] = allowedTo('make_sticky');
 			$context['notify'] = !empty($context['notify']);
 			$context['sticky'] = isset($_REQUEST['sticky']) ? !empty($_REQUEST['sticky']) : $this->_topic_attributes['is_sticky'];
@@ -1015,7 +1015,7 @@ class Post extends AbstractController
 
 			// Do the permissions and approval stuff...
 			$becomesApproved = true;
-			if ($topic_info['id_member_started'] !== $this->user->id)
+			if ($topic_info['id_member_started'] !== permissionMemberId())
 			{
 				if ($modSettings['postmod_active'] && allowedTo('post_unapproved_replies_any') && !allowedTo('post_reply_any'))
 				{
@@ -1335,7 +1335,7 @@ class Post extends AbstractController
 			$posterOptions['id_starter'] = $msgInfo['id_member'] ?? $this->user->id;
 
 			// Have admins allowed people to hide their screwups?
-			if (time() - $msgInfo['poster_time'] > $modSettings['edit_wait_time'] || $this->user->id !== $msgInfo['id_member'])
+			if (time() - $msgInfo['poster_time'] > $modSettings['edit_wait_time'] || permissionMemberId() !== $msgInfo['id_member'])
 			{
 				$msgOptions['modify_time'] = time();
 				$msgOptions['modify_name'] = $this->user->name;
@@ -1488,7 +1488,7 @@ class Post extends AbstractController
 	 * Toggle a post-lock status
 	 *
 	 * @param int $lock
-	 * @param string|null $topic_info
+	 * @param array<string, mixed>|null $topic_info
 	 *
 	 * @return int|null
 	 */
@@ -1516,7 +1516,7 @@ class Post extends AbstractController
 			return null;
 		}
 		// You're simply not allowed to (un)lock this.
-		if (!allowedTo(['lock_any', 'lock_own']) || (!allowedTo('lock_any') && $this->user->id !== $topic_info['id_member_started']))
+		if (!allowedTo(['lock_any', 'lock_own']) || (!allowedTo('lock_any') && permissionMemberId() !== $topic_info['id_member_started']))
 		{
 			return null;
 		}
@@ -1562,7 +1562,7 @@ class Post extends AbstractController
 		$context['sub_template'] = 'quotefast';
 		if (!empty($row))
 		{
-			$can_view_post = $row['approved'] || ($row['id_member'] !== 0 && $row['id_member'] === $this->user->id) || allowedTo('approve_posts', $row['id_board']);
+			$can_view_post = $row['approved'] || ($row['id_member'] !== 0 && $row['id_member'] === permissionMemberId()) || allowedTo('approve_posts', $row['id_board']);
 		}
 
 		if (!empty($can_view_post))
@@ -1757,7 +1757,7 @@ class Post extends AbstractController
 			if ((isset($_POST['subject']) && $_POST['subject'] !== $row['subject']) || (isset($_POST['message']) && $_POST['message'] !== $row['body']) || (isset($_REQUEST['icon']) && $_REQUEST['icon'] !== $row['icon']))
 			{
 				// And even then only if the time has passed...
-				if (time() - $row['poster_time'] > $modSettings['edit_wait_time'] || $this->user->id !== $row['id_member'])
+				if (time() - $row['poster_time'] > $modSettings['edit_wait_time'] || permissionMemberId() !== $row['id_member'])
 				{
 					$msgOptions['modify_time'] = time();
 					$msgOptions['modify_name'] = $this->user->name;
@@ -1779,7 +1779,7 @@ class Post extends AbstractController
 			}
 
 			// Changing the first subject updates other subjects to 'Re: new_subject'.
-			if (isset($_POST['subject'], $_REQUEST['change_all_subjects']) && $row['id_first_msg'] === $row['id_msg'] && !empty($row['num_replies']) && (allowedTo('modify_any') || ($row['id_member_started'] === $this->user->id && allowedTo('modify_replies'))))
+			if (isset($_POST['subject'], $_REQUEST['change_all_subjects']) && $row['id_first_msg'] === $row['id_msg'] && !empty($row['num_replies']) && (allowedTo('modify_any') || ($row['id_member_started'] === permissionMemberId() && allowedTo('modify_replies'))))
 			{
 				// Get the proper (default language) response prefix first.
 				$context['response_prefix'] = response_prefix();

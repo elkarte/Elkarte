@@ -536,7 +536,7 @@ class Display extends AbstractController
 	{
 		if (!$this->includeUnapproved && $this->topicinfo['unapproved_posts'] && $this->user->is_guest === false)
 		{
-			$myUnapprovedPosts = unapprovedPosts($this->topicinfo['id_topic'], $this->user->id);
+			$myUnapprovedPosts = unapprovedPosts($this->topicinfo['id_topic'], permissionMemberId());
 
 			return $num_replies + $myUnapprovedPosts + ($this->topicinfo['approved'] ? 1 : 0);
 		}
@@ -735,7 +735,7 @@ class Display extends AbstractController
 	 */
 	public function didThisUserStart(): bool
 	{
-		return ((int) $this->user->id === (int) $this->topicinfo['id_member_started']) && !$this->user->is_guest;
+		return permissionMemberId() === (int) $this->topicinfo['id_member_started'] && !$this->user->is_guest;
 	}
 
 	/**
@@ -1077,7 +1077,7 @@ class Display extends AbstractController
 
 		if (!empty($topic)
 			&& empty($board_info['cur_topic_approved'])
-			&& ($this->user->id !== (int) $board_info['cur_topic_starter'] || $this->user->is_guest)
+			&& (permissionMemberId() !== (int) $board_info['cur_topic_starter'] || $this->user->is_guest)
 			&& !allowedTo('approve_posts'))
 		{
 			throw new Exception('not_a_topic', false);
@@ -1191,7 +1191,7 @@ class Display extends AbstractController
 		// Allowed to delete replies to their messages?
 		if (allowedTo('delete_replies'))
 		{
-			return (int) $topic_info['id_member_started'] === (int) $this->user->id;
+			return (int) $topic_info['id_member_started'] === permissionMemberId();
 		}
 
 		return false;

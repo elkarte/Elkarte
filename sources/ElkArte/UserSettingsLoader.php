@@ -85,7 +85,7 @@ class UserSettingsLoader
 	 * @param bool $already_verified
 	 * @param string $session_password
 	 *
-	 * @event integrate_user_info
+	 * @event integrate_user_info allows adding to or modifying the user info array
 	 */
 	public function loadUserById($id, $already_verified, $session_password): void
 	{
@@ -110,7 +110,7 @@ class UserSettingsLoader
 			$user_info = $this->initGuest();
 		}
 
-		Hooks::instance()->hook('integrate_user_info', [$user_info]);
+		Hooks::instance()->hook('integrate_user_info', [&$user_info, $this->id]);
 
 		$this->compileInfo($user_info);
 	}

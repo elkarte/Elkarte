@@ -45,7 +45,7 @@ function removeTopicsPermissions($topics)
 	foreach ($possible_remove as $row)
 	{
 		// Skip if we have to test the owner *and* the user is not the owner
-		if ($test_owner && $row['id_member_started'] != User::$info->id)
+		if ($test_owner && (int) $row['id_member_started'] !== permissionMemberId())
 		{
 			continue;
 		}
@@ -2910,7 +2910,7 @@ function splitAttemptMove($boards, $totopic)
 	else
 	{
 		$new_topic = getTopicInfo($totopic);
-		if ($new_topic['id_member_started'] === User::$info->id && allowedTo('move_own', $origin_board))
+		if ($new_topic['id_member_started'] === permissionMemberId() && allowedTo('move_own', $origin_board))
 		{
 			$doMove = true;
 		}
@@ -3565,7 +3565,7 @@ function toggleTopicsLock($topics, $log = false)
 	{
 		$rowBoard = (int) $row['id_board'];
 		$can_lock_any = allowedTo('lock_any', $rowBoard);
-		$can_lock_own = allowedTo('lock_own', $rowBoard) && User::$info->id == $row['id_member_started'];
+		$can_lock_own = allowedTo('lock_own', $rowBoard) && permissionMemberId() == $row['id_member_started'];
 
 		if (!$can_lock_any && !$can_lock_own)
 		{

@@ -99,7 +99,7 @@ class Removetopic extends AbstractController
 		$topic_board = $this->_topic_info['id_board'];
 
 		// Can you remove your own or any topic
-		if ($this->_topic_info['id_member_started'] == $this->user->id && !allowedTo('remove_any', $topic_board))
+		if ($this->_topic_info['id_member_started'] === permissionMemberId() && !allowedTo('remove_any', $topic_board))
 		{
 			isAllowedTo('remove_own', $topic_board);
 		}
@@ -118,7 +118,7 @@ class Removetopic extends AbstractController
 		removeTopics($topic);
 
 		// Note, only log topic ID in native form if it's not gone forever.
-		if (allowedTo('remove_any', $topic_board) || (allowedTo('remove_own', $topic_board) && $this->_topic_info['id_member_started'] == $this->user->id))
+		if (allowedTo('remove_any', $topic_board) || (allowedTo('remove_own', $topic_board) && $this->_topic_info['id_member_started'] === permissionMemberId()))
 		{
 			logAction('remove', [
 					(empty($modSettings['recycle_enable']) || $modSettings['recycle_board'] != $topic_board ? 'topic' : 'old_topic_id') => $topic,
@@ -143,7 +143,7 @@ class Removetopic extends AbstractController
 		if ($modSettings['postmod_active']
 			&& !$this->_topic_info['approved']
 			&& !empty($this->_topic_info['id_member'])
-			&& $this->_topic_info['id_member'] != $this->user->id)
+			&& $this->_topic_info['id_member'] !== permissionMemberId())
 		{
 			$board = $board ?: (isset($this->_topic_info['id_board']) ? (int) $this->_topic_info['id_board'] : null);
 			isAllowedTo('approve_posts', $board);

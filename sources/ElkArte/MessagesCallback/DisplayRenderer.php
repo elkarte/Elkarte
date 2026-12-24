@@ -47,10 +47,11 @@ class DisplayRenderer extends Renderer
 		$context['can_remove_post'] |= $this->_permission->canDelete($this->_this_message, (int) ($context['topic_starter_id'] ?? 0), null, false);
 
 		// Have you liked this post, can you?
+		$member_id = permissionMemberId();
 		$this->_this_message['you_liked'] = !empty($context['likes'][$this->_this_message['id_msg']]['member'])
-			&& isset($context['likes'][$this->_this_message['id_msg']]['member'][$this->user->id]);
+			&& isset($context['likes'][$this->_this_message['id_msg']]['member'][$member_id]);
 		$this->_this_message['use_likes'] = allowedTo('like_posts') && empty($context['is_locked'])
-			&& ($this->_this_message['id_member'] != $this->user->id || !empty($modSettings['likeAllowSelf']))
+			&& ($this->_this_message['id_member'] != $member_id || !empty($modSettings['likeAllowSelf']))
 			&& (empty($modSettings['likeMinPosts']) || $modSettings['likeMinPosts'] <= $this->user->posts);
 		$this->_this_message['like_count'] = empty($context['likes'][$this->_this_message['id_msg']]['count']) ? 0 : $context['likes'][$this->_this_message['id_msg']]['count'];
 	}
@@ -101,7 +102,7 @@ class DisplayRenderer extends Renderer
 			'approved' => $this->_this_message['approved'],
 			'first_new' => isset($context['start_from']) && $context['start_from'] == $this->_counter,
 			'is_ignored' => !empty($modSettings['enable_buddylist']) && in_array($this->_this_message['id_member'], $context['user']['ignoreusers']),
-			'is_message_author' => (int) $this->_this_message['id_member'] === (int) $this->user->id,
+			'is_message_author' => (int) $this->_this_message['id_member'] === permissionMemberId(),
 			'can_approve' => !$this->_this_message['approved'] && $context['can_approve'],
 			'can_unapprove' => !empty($modSettings['postmod_active']) && $context['can_approve'] && $this->_this_message['approved'],
 			'can_modify' => $this->_permission->canModify($this->_this_message, (int) ($context['topic_starter_id'] ?? 0), !empty($context['is_locked'])),

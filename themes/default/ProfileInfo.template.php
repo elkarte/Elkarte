@@ -763,6 +763,9 @@ function template_profile_block_contact()
 			<div class="profileblock">
 				<dl>';
 
+	// Allow integrations to add their own contact options
+	call_integration_hook('integrate_profile_contact', [&$ci_empty]);
+
 	// If viewing another profile, can they add this member as a buddy, or can they de-buddy them instead?
 	if (!empty($context['can_have_buddy']) && !$context['user']['is_owner'])
 	{

@@ -590,7 +590,7 @@ function checkVote($topic)
 		WHERE t.id_topic = {int:current_topic}
 		LIMIT 1',
 		[
-			'current_member' => User::$info->id,
+			'current_member' => permissionMemberId(),
 			'current_topic' => $topic,
 			'not_guest' => 0,
 		]
@@ -856,7 +856,7 @@ function loadPollContext($poll_id)
 	$pollinfo = pollInfo($poll_id);
 
 	// Get all the options and calculate the total votes.
-	$pollOptions = pollOptionsForMember($poll_id, User::$info->id);
+	$pollOptions = pollOptionsForMember($poll_id, permissionMemberId());
 
 	// Compute total votes.
 	$realtotal = 0;

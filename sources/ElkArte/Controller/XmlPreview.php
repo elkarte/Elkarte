@@ -157,7 +157,7 @@ class XmlPreview extends AbstractController
 		Txt::load('Profile+Errors');
 
 		$user = isset($this->_req->post->user) ? (int) $this->_req->post->user : 0;
-		$is_owner = $user === (int) $this->user->id;
+		$is_owner = $user === permissionMemberId();
 
 		// @todo Temporary
 		// Borrowed from loadAttachmentContext in Display.controller.php

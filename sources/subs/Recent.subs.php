@@ -215,7 +215,7 @@ function prepareRecentPosts($messages, $start)
 			'delete_possible' => ($row['id_first_msg'] != $row['id_msg'] || $row['id_last_msg'] == $row['id_msg']) && (empty($modSettings['edit_disable_time']) || $row['poster_time'] + $modSettings['edit_disable_time'] * 60 >= time()),
 		];
 
-		if (User::$info->id == $row['first_id_member'])
+		if (permissionMemberId() === (int) $row['first_id_member'])
 		{
 			$board_ids['own'][$row['id_board']][] = $row['id_msg'];
 		}

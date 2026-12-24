@@ -106,9 +106,9 @@ class Display extends AbstractModule
 				$context['linked_calendar_events'][] = [
 					'id' => $event['id_event'],
 					'title' => $event['title'],
-					'can_edit' => allowedTo('calendar_edit_any') || ((int) $event['id_member'] === $this->user->id && allowedTo('calendar_edit_own')),
+					'can_edit' => allowedTo('calendar_edit_any') || ((int) $event['id_member'] === permissionMemberId() && allowedTo('calendar_edit_own')),
 					'modify_href' => getUrl('action', ['action' => 'post', 'msg' => $topicinfo['id_first_msg'], 'topic' => $topic . '.0', 'calendar', 'eventid' => $event['id_event'] . '{session_data}']),
-					'can_export' => allowedTo('calendar_edit_any') || ((int) $event['id_member'] === $this->user->id && allowedTo('calendar_edit_own')),
+					'can_export' => allowedTo('calendar_edit_any') || ((int) $event['id_member'] === permissionMemberId() && allowedTo('calendar_edit_own')),
 					'export_href' => getUrl('action', ['action' => 'calendar', 'sa' => 'ical', 'eventid' => $event['id_event'], '{session_data}']),
 					'start_date' => standardTime($start_date, $date_string, 'none'),
 					'start_timestamp' => $start_date,

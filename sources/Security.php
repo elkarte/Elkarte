@@ -1189,6 +1189,30 @@ function checkSubmitOnce($action, $is_fatal = false)
 }
 
 /**
+ * Returns the member id to use for permission checks.
+ *
+ * What it does:
+ *
+ * - Uses the current logged in member id by default.
+ * - Uses UserInfo::$permission_member_id when an addon has set a valid effective id.
+ *
+ * @return int
+ */
+function permissionMemberId(): int
+{
+	$info = User::$info;
+
+	if (empty($info) || !empty($info->is_guest))
+	{
+		return 0;
+	}
+
+	$permission_member_id = (int) ($info->permission_member_id ?? 0);
+
+	return $permission_member_id > 0 ? $permission_member_id : (int) ($info->id ?? 0);
+}
+
+/**
  * This function checks whether the user is allowed to do permission. (i.e., post_new.)
  *
  * What it does:
@@ -1251,6 +1275,8 @@ function allowedTo($permission, $boards = null)
 		return false;
 	}
 
+	$current_member = permissionMemberId();
+
 	$request = $db->query('', '
 		SELECT 
 			MIN(bp.add_deny) AS add_deny
@@ -1263,7 +1289,7 @@ function allowedTo($permission, $boards = null)
 			AND (mods.id_member IS NOT NULL OR bp.id_group != {int:moderator_group})
 		GROUP BY b.id_board',
 		[
-			'current_member' => User::$info->id,
+			'current_member' => $current_member,
 			'board_list' => $boards,
 			'group_list' => User::$info->groups,
 			'moderator_group' => 3,
@@ -1402,7 +1428,7 @@ function boardsAllowedTo($permissions, $check_access = true, $simple = true)
 
 	// All groups the user is in except 'moderator'.
 	$groups = array_diff(User::$info->groups, [3]);
-
+	$current_member = permissionMemberId();
 	$boards = [];
 	$deny_boards = [];
 	$db->fetchQuery('
@@ -1416,7 +1442,7 @@ function boardsAllowedTo($permissions, $check_access = true, $simple = true)
 			AND (mods.id_member IS NOT NULL OR bp.id_group != {int:moderator_group})' .
 		($check_access ? ' AND {query_see_board}' : ''),
 		[
-			'current_member' => User::$info->id,
+			'current_member' => $current_member,
 			'group_list' => $groups,
 			'moderator_group' => 3,
 			'permissions' => $permissions,

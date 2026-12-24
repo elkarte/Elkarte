@@ -21,7 +21,6 @@ use ElkArte\Languages\Txt;
 use ElkArte\MembersList;
 use ElkArte\Notifications\Notifications;
 use ElkArte\Notifications\NotificationsTask;
-use ElkArte\User;
 
 /**
  * This class contains one likable use, which allows members to like a post
@@ -236,7 +235,7 @@ class Likes extends AbstractController
 		{
 			$details = loadLikes($this->_id_liked);
 			$count = empty($details) ? 0 : $details[$this->_id_liked]['count'];
-			$youLiked = $count !== 0 && array_key_exists(User::$info->id, $details[$this->_id_liked]['member']);
+			$youLiked = $count !== 0 && array_key_exists(permissionMemberId(), $details[$this->_id_liked]['member']);
 			$text = $count !== 0 ? ($youLiked ? $txt['unlike_post'] : $txt['likes']) : $txt['like_post'];
 			$title = empty($details) ? '' : $txt['liked_by'] . ' ' . implode(', ', $details[$this->_id_liked]['member']);
 			$this->_likes_response = [
