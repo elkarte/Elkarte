@@ -122,6 +122,13 @@ class MembersList
 		$member = self::$instance->getById($id);
 
 		return $member !== false ? $member : new class() extends ValuesContainer {
+			/**
+			 * No-op context loader for the fallback empty member object.
+			 *
+			 * @param bool $display_custom_fields Unused; kept so callers can invoke loadContext on the fallback object.
+			 *
+			 * @return void
+			 */
 			public function loadContext($display_custom_fields = false): void
 			{
 			}

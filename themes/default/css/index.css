@@ -3632,7 +3632,8 @@ figure.attachment_block figcaption {
 }
 
 .emoji_tpl {
-	max-width: 2.2rem;
+	height: 2rem;
+	width: auto;
 	padding: 0 .13em 0 0;
 	vertical-align: middle;
 }
@@ -4006,8 +4007,8 @@ dl.send_mail dd {
 #post_header {
 	display: grid;
 	align-items: start;
-	padding: .6rem;
-	grid-template-columns: minmax(0, 15%) minmax(0, 1fr);
+	padding: .6rem 0;
+	grid-template-columns: minmax(0, 20%) minmax(0, 1fr);
 	column-gap: 2%;
 }
 
@@ -4879,7 +4880,7 @@ ul.cf_icons li:not(:first-child)::before {
 #recentposts article {
 	display: grid;
 	grid-template-columns: 1fr;
-	grid-template-rows: [header] 6rem [article] auto [nav] auto [col-end];
+	grid-template-rows: [header] minmax(6rem, auto) [article] auto [nav] auto [col-end];
 	grid-template-areas:
 		"header"
 		"article"
@@ -4992,7 +4993,11 @@ ul.cf_icons li:not(:first-child)::before {
 }
 
 /* Other tweaks */
+/* Reserve the QR code area so generating it does not shift fields below
+   (password manager icons are positioned against the current field position). */
 #qrcode {
+	min-width: 177px;
+	min-height: 177px;
 	margin-top: .67em;
 }
 
@@ -6777,8 +6782,15 @@ div.labels {
 		display: flex;
 		align-items: center;
 		min-height: 4rem;
+	}
+
+	/* Long labels wrap only inside bounded dropdowns. */
+	#main_menu .linklevel2, #main_menu .linklevel3,
+	.admin_menu .linklevel2, .admin_menu .linklevel3,
+	.quickbuttons .linklevel2, .quickbuttons .linklevel3,
+	#menu_sidebar .linklevel2, #menu_sidebar .linklevel3 {
 		white-space: normal;
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
 	}
 
 	/* Keep IP help and address links together when submenu links become flex. */
@@ -6800,10 +6812,9 @@ div.labels {
 		flex-shrink: 0;
 	}
 
-	/* Size top-menu dropdowns for their labels rather than the icon above. */
+	/* Size top-menu dropdowns */
 	#main_menu .menulevel2, .admin_menu .menulevel2 {
 		width: max-content;
-		min-width: min(15rem, calc(100vw - 4rem));
 		max-width: min(36rem, calc(100vw - 4rem));
 		transition-property: transform;
 	}
@@ -6850,7 +6861,6 @@ div.labels {
 	/* Wrapping labels must not shrink dropdowns to the More button width. */
 	.quickbuttons .menulevel2 {
 		width: max-content;
-		min-width: min(12rem, calc(100vw - 4rem));
 		max-width: min(36rem, calc(100vw - 4rem));
 	}
 
@@ -6859,23 +6869,17 @@ div.labels {
 	}
 
 	.quickbuttons .inline_mod_check {
-		height: 3.5rem;
-		padding: 0;
-		margin-block: 0;
-	}
-
-	.quickbuttons .inline_mod_check input[type="checkbox"] {
-		width: 1.5rem;
-		height: 1.5rem;
-	}
-
-	.quickbuttons .inline_mod_check label {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		min-width: 3.5rem;
 		min-height: 3.5rem;
 		cursor: pointer;
+	}
+
+	.quickbuttons .inline_mod_check input[type="checkbox"] {
+		width: 1.5rem;
+		height: 1.5rem;
 	}
 
 	.submitbutton, .guest_fields .form_row, .qaction_row {
@@ -6896,7 +6900,7 @@ div.labels {
 		min-height: 4rem;
 	}
 
-	.quickmod_select_all label {
+	.quickmod_select_all {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -7148,22 +7152,6 @@ div.labels {
 		margin-left: 0;
 	}
 
-	/* Nested menus expand in place instead of flying beyond the viewport. */
-	.menulevel3 {
-		position: static;
-		display: none;
-		min-width: 0;
-		margin: 0;
-		transform: none;
-	}
-
-	.listlevel2 .menulevel3.selected,
-	.no_js .listlevel2:hover .menulevel3,
-	.no_js .listlevel2:focus-within .menulevel3 {
-		display: block;
-		visibility: visible;
-	}
-
 	.admin_menu {
 		padding: 0;
 	}
@@ -7192,7 +7180,9 @@ div.labels {
 	}
 
 	.buttonlist .menulevel2 {
-		margin: 0 -2em 0 -2em;
+		right: 0;
+		left: auto;
+		margin: 0;
 	}
 
 	.pagesection .buttonlist li {
@@ -8098,7 +8088,7 @@ div.labels {
 	}
 
 	figure.attachment_block {
-		max-width: 10em;
+		max-width: 11em;
 	}
 }
 

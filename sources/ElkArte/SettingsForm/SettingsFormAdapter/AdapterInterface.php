@@ -43,6 +43,11 @@ interface AdapterInterface
 	 */
 	public function setConfigValues(array $configValues);
 
+	/**
+	 * Populates the adapter context with the settings fields for rendering.
+	 *
+	 * @return void
+	 */
 	public function prepare();
 
 	/**

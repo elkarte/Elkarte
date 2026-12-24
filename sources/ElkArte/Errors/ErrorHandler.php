@@ -123,7 +123,8 @@ final class ErrorHandler extends Errors
 				$this->error_name . ': ' . $this->error_string,
 				stripos($this->error_string, 'undefined') !== false ? 'undefined_vars' : 'general',
 				$e->getFile(),
-				$e->getLine()
+				$e->getLine(),
+				$e->getTrace()
 			);
 		}
 

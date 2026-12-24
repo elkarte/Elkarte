@@ -15,6 +15,12 @@ namespace ElkArte\Helper;
 
 use Exception;
 
+/**
+ * Singleton helper for common filesystem operations such as permission checks,
+ * directory creation, recursive deletion, and file listings.
+ *
+ * @package ElkArte\Helper
+ */
 class FileFunctions
 {
 	/** @var FileFunctions The instance of the class */

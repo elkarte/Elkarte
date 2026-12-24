@@ -22,5 +22,10 @@ namespace ElkArte\ScheduledTasks\Tasks;
  */
 interface ScheduledTaskInterface
 {
+	/**
+	 * Executes the scheduled task.
+	 *
+	 * @return bool Whether the task completed successfully.
+	 */
 	public function run();
 }

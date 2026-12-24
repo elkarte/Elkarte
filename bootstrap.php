@@ -106,9 +106,6 @@ class Bootstrap
 
 		// The software version
 		define('FORUM_VERSION', 'ElkArte 2.0 Beta 2');
-
-		// Shortcut for the browser cache stale
-		define('CACHE_STALE', '?R20B2');
 	}
 
 	/**
@@ -139,7 +136,7 @@ class Bootstrap
 		global $cookiename, $db_type, $db_server, $db_port, $db_name, $db_user, $db_passwd, $install_time;
 		global $ssi_db_user, $ssi_db_passwd, $db_prefix, $db_persist, $db_error_send;
 		global $cache_uid, $cache_password, $cache_enable, $cache_servers, $cache_accelerator;
-		global $db_show_debug, $url_format, $cachedir, $boarddir, $sourcedir, $extdir, $languagedir;
+		global $db_show_debug, $url_format, $cache_stale, $cachedir, $boarddir, $sourcedir, $extdir, $languagedir;
 
 		// Where the Settings.php file is located
 		$settings_location = __DIR__ . '/Settings.php';
@@ -149,11 +146,42 @@ class Bootstrap
 		if (file_exists(__DIR__ . '/installed.lock'))
 		{
 			require_once($settings_location);
+			$this->setCacheStale();
 			return;
 		}
 
 		// No lock present: decide if we should redirect to install/upgrade or continue
 		$this->handleNoLockInstallState($settings_location);
+		$this->setCacheStale();
+	}
+
+	/**
+	 * Defines CACHE_STALE from the value in Settings.php.
+	 *
+	 * The value is appended to stylesheet and script URLs so that admins can force
+	 * browsers to fetch updated CSS/JS after a theme change. When it is not set,
+	 * the current release token is used.
+	 */
+	private function setCacheStale()
+	{
+		global $cache_stale;
+
+		$cache_stale = trim((string) ($cache_stale ?? ''));
+
+		// Default to the current release value, and accept values with or without the leading ?
+		if ($cache_stale === '')
+		{
+			$cache_stale = '?R20B2';
+		}
+		elseif ($cache_stale[0] !== '?')
+		{
+			$cache_stale = '?' . $cache_stale;
+		}
+
+		if (!defined('CACHE_STALE'))
+		{
+			define('CACHE_STALE', $cache_stale);
+		}
 	}
 
 	/**
@@ -174,7 +202,7 @@ class Bootstrap
 		global $cookiename, $db_type, $db_server, $db_port, $db_name, $db_user, $db_passwd, $install_time;
 		global $ssi_db_user, $ssi_db_passwd, $db_prefix, $db_persist, $db_error_send;
 		global $cache_uid, $cache_password, $cache_enable, $cache_servers, $cache_accelerator;
-		global $db_show_debug, $url_format, $cachedir, $boarddir, $sourcedir, $extdir, $languagedir;
+		global $db_show_debug, $url_format, $cache_stale, $cachedir, $boarddir, $sourcedir, $extdir, $languagedir;
 
 		$hasInstallDir = is_dir(__DIR__ . '/install');
 		$hasInstall = $hasInstallDir && file_exists(__DIR__ . '/install/install.php');

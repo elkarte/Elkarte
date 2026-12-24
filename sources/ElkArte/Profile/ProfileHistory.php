@@ -493,23 +493,27 @@ class ProfileHistory extends AbstractController
 			$context['whois_servers'] = [
 				'apnic' => [
 					'name' => $txt['whois_apnic'],
-					'url' => 'https://wq.apnic.net/apnic-bin/whois.pl?searchtext=' . $context['ip'],
+					'url' => 'https://wq.apnic.net/static/search.html?query=' . $context['ip'],
 				],
 				'arin' => [
 					'name' => $txt['whois_arin'],
-					'url' => 'https://whois.arin.net/rest/ip/' . $context['ip'],
+					'url' => 'https://search.arin.net/rdap/?query=' . $context['ip'],
 				],
 				'lacnic' => [
 					'name' => $txt['whois_lacnic'],
-					'url' => 'https://query.milacnic.lacnic.net/search?id=' . $context['ip'],
+					'url' => 'https://rdap.lacnic.net/rdap/ip/' . $context['ip'],
 				],
 				'ripe' => [
 					'name' => $txt['whois_ripe'],
 					'url' => 'https://apps.db.ripe.net/db-web-ui/query?searchtext=' . $context['ip'],
 				],
-				'iplocation' => [
-					'name' => $txt['whois_iplocation'],
-					'url' => 'https://www.iplocation.net/?query=' . $context['ip'],
+				'ipinfo' => [
+					'name' => $txt['whois_ipinfo'],
+					'url' => 'https://ipinfo.io/' . $context['ip'],
+				],
+				'abuseipdb' => [
+					'name' => $txt['whois_abuseipdb'],
+					'url' => 'https://www.abuseipdb.com/check/' . $context['ip'],
 				]
 			];
 

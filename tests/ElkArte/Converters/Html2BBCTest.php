@@ -42,6 +42,26 @@ class Html2BBCTest extends TestCase
 				'<table class="bbc_table"><tr><td><table class="bbc_table"><tr><td>test</td></tr></table></td></tr></table>',
 				'[table][tr][td][table][tr][td]test[/td][/tr][/table][/td][/tr][/table]',
 			],
+			[
+				'Ignore document head content in body',
+				'<div><title>Email Title</title><meta name="viewport" content="width=device-width"><style>p{color:red}</style><p>Hello</p></div>',
+				'Hello',
+			],
+			[
+				'Collapse source whitespace',
+				"<p>Hello\n      world</p>",
+				'Hello world',
+			],
+			[
+				'Drop unknown wrapper tags but keep content',
+				'<p>Hello <customtag>world</customtag></p>',
+				'Hello world',
+			],
+			[
+				'Unwrap Outlook SafeLinks',
+				'<a href="https://na01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fpath&amp;data=abc">https://example.com/path</a>',
+				'[url=https://example.com/path]https://example.com/path[/url]',
+			],
 		];
 	}
 

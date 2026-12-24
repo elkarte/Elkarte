@@ -362,17 +362,20 @@ Should you have any problems with activation, please visit {ACTIVATIONLINKWITHOU
 		MEMBERNAME:
 	@description:
 */
-$txt['forgot_password_subject'] = 'New password for {FORUMNAME}';
-$txt['forgot_password_body'] = 'Dear {REALNAME},
+$txt['forgot_password_subject'] = 'Reset Your Password at {FORUMNAME}';
+$txt['forgot_password_body'] = 'Hi {REALNAME},
 
-This mail was sent because the \'forgot password\' function has been applied to your account. To set a new password, click the following link:
+We received a request to reset the password for your account at {FORUMNAME}. To set a new password, click this link:
+
 {REMINDLINK}
 
-IP: {IP}
-Username: {MEMBERNAME}
+This request was made for the username {MEMBERNAME} from IP address {IP}.
 
-If you\'ve received this password-assistance email and you didn\'t request one, it\'s likely that another user entered your email address by mistake.  If you didn\'t initiate the request, don\'t worry - your account is secure, and there\'s no need for you to take any further action.
-Your privacy and security aren\'t compromised by this email.
+If you received this email but did not request a password reset, there\'s no need to worry. Someone may have accidentally entered your email address when requesting a password reset.
+
+Your account remains secure, and no action is required. Your existing password will remain unchanged unless the reset link is used to create a new one.
+
+If you did not request this change, you can safely disregard this email.
 
 {REGARDS}';
 
@@ -1001,20 +1004,22 @@ $txt['notify_html_email_body'] = '<!DOCTYPE html>
 <head>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<meta name="color-scheme" content="light only" />
+	<meta name="supported-color-schemes" content="light only" />
 	<title>{TOPICSUBJECT}</title>
 	<style>
 		{EMAILCSS}
 	</style>
 </head>
 <body>
-<table role="presentation" border="0" cellpadding="0" cellspacing="0" class="body">
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="body layout">
 	<tr>
-		<td class="container">
+		<td class="container" width="800">
 			<div class="content">
-				<table role="presentation" class="main">
+				<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="main layout">
 					<tr>
 						<td class="wrapper">
-							<table role="presentation" border="0" cellpadding="0" cellspacing="0">
+							<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="layout">
 								<tr>
 									<td>
 										<p>{MESSAGE}</p>
@@ -1025,7 +1030,7 @@ $txt['notify_html_email_body'] = '<!DOCTYPE html>
 					</tr>
 				</table>
 				<div class="footer">
-					<table role="presentation" border="0" cellpadding="0" cellspacing="0">
+					<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="layout">
 						<tr>
 							<td class="content-block">
 								<span class="apple-link">{FORUMNAMESHORT}</span>

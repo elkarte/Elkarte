@@ -1150,7 +1150,7 @@ function ssi_login($redirect_to = '', $output_method = 'echo')
 				<dl>
 					<dt>', $txt['username'], ':</dt>
 					<dd>
-						<input type="text" name="user" size="20" value="', $context['default_username'], '" class="input_text" autofocus="autofocus" autocomplete="username" placeholder="', $txt['username'], '" />
+						<input type="text" name="user" size="20" value="', $context['default_username'], '" class="input_text" autofocus="autofocus" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="', $txt['username'], '" />
 					</dd>
 					<dt>', $txt['password'], ':</dt>
 					<dd>

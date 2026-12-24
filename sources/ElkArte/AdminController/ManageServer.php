@@ -130,7 +130,7 @@ class ManageServer extends AbstractController
 	 */
 	public function action_generalSettings_display(): void
 	{
-		global $context, $txt;
+		global $context, $txt, $cache_stale;
 
 		// Initialize the form
 		$settingsForm = new SettingsForm(SettingsForm::FILE_ADAPTER);
@@ -152,6 +152,14 @@ class ManageServer extends AbstractController
 
 			$settingsForm->setConfigValues((array) $this->_req->post);
 			$settingsForm->save();
+
+			// If the browser cache stale value changed, force the service worker to refresh its cache.
+			$new_cache_stale = trim((string) $this->_req->getPost('cache_stale', 'trim|strval', ''));
+			if ($new_cache_stale !== trim((string) ($cache_stale ?? '')))
+			{
+				setPWACacheStale(true);
+			}
+
 			redirectexit('action=admin;area=serversettings;sa=general;' . $context['session_var'] . '=' . $context['session_id'] . ';msg=' . (empty($context['settings_message']) ? 'core_settings_saved' : $context['settings_message']));
 		}
 
@@ -182,6 +190,7 @@ class ManageServer extends AbstractController
 			['disableHostnameLookup', $txt['disableHostnameLookup'], 'db', 'check', null, 'disableHostnameLookup'],
 			// This is not really a server setting, it's here for convenience, so it's saved in Settings.php
 			['url_format', $txt['url_format'], 'file', 'select', ['standard' => $txt['url_format_standard'], 'semantic' => $txt['url_format_semantic'], 'queryless' => $txt['url_format_queryless']]],
+			['cache_stale', $txt['cache_stale'], 'file', 'text', 20],
 		];
 
 		// Notify the integration

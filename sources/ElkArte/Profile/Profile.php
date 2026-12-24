@@ -664,7 +664,7 @@ class Profile extends AbstractController
 			}
 			elseif (in_array($this->_current_area, ['account', 'forumprofile', 'theme', 'contactprefs']))
 			{
-				if ($this->_current_area === 'account' && !empty($modSettings['enableOTP']))
+				if ($this->_current_area === 'account' && ProfileFields::canManageOtp())
 				{
 					$fields = ProfileOptions::getFields('account_otp');
 				}

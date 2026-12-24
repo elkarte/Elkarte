@@ -122,6 +122,14 @@ class EmailFormat
 	 */
 	private function _prep_data($data, $bbc_br): void
 	{
+		$this->_body_array = [];
+		$this->_in_quote = 0;
+		$this->_in_code = 0;
+		$this->_in_bbclist = 0;
+		$this->_in_plainlist = 0;
+		$this->_in_list = 0;
+		$this->_found_sig = false;
+
 		// Un-wordwrap the email, create a line-by-line array broken on the newlines
 		if ($bbc_br)
 		{
@@ -156,10 +164,7 @@ class EmailFormat
 			$this->_body_array[$i]['in_bbclist'] = $this->_in_bbclist;
 		}
 
-		// Reset our index values
-		$this->_in_bbclist = 0;
-		$this->_in_code = 0;
-		$this->_in_quote = 0;
+		// Reset our plain list state, keep the final quote/code/list depths for cleanup
 		$this->_in_list = 0;
 	}
 
@@ -331,7 +336,7 @@ class EmailFormat
 			// Message stuff which should not be here any longer (as defined in the ACP) i.e., To: From: Subject:
 			elseif (!empty($this->_maillist_leftover_remove) && preg_match('~^((\[b]){0,2}(' . $this->_maillist_leftover_remove . ')(\[/b]){0,2})~', $this->_body_array[$i]['content']))
 			{
-				$this->_body_array[$i]['content'] = $this->_in_quote !== 0 ? "\n" : $this->_body_array[$i]['content'] . "\n";
+				$this->_body_array[$i]['content'] = $this->_body_array[$i]['in_quote'] !== 0 ? "\n" : $this->_body_array[$i]['content'] . "\n";
 			}
 			// Line starts with a link .....
 			elseif (in_array(substr($this->_body_array[$i]['content'], 0, 4), ['www.', 'WWW.', 'http', 'HTTP']))
@@ -352,7 +357,7 @@ class EmailFormat
 				$para_check = $i > 0 ? $this->_body_array[$i]['length'] - $this->_body_array[$i - 1]['length'] : 1;
 
 				// If this line is longer than the line above it, we need to do some extra checks
-				if (($i > 0) && ($this->_body_array[$i - 1]['length'] > $this->_maillist_short_line) && !$this->_found_sig && !$this->_in_code && !$this->_in_bbclist)
+				if (($i > 0) && ($this->_body_array[$i - 1]['length'] > $this->_maillist_short_line) && !$this->_found_sig && !$this->_body_array[$i]['in_code'] && !$this->_body_array[$i]['in_bbclist'])
 				{
 					// If the previous short line did not end in a period, or it did, and the next line does not start
 					// with a capital and passes para check, then it wraps

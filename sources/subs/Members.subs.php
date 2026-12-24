@@ -646,8 +646,6 @@ function registerMember(&$regOptions, $ErrorContext = 'register')
 		'signature' => '',
 		'avatar' => '',
 		'usertitle' => '',
-		'secret_question' => '',
-		'secret_answer' => '',
 		'additional_groups' => '',
 		'ignore_boards' => '',
 		'notify_announcements' => (!empty($regOptions['notify_announcements']) ? 1 : 0),
@@ -1819,7 +1817,7 @@ function maxMemberID()
  *  - 'limit' int if set overrides the default query limit
  *  - 'sort' (string) a column to sort the results
  *  - 'moderation' (bool) includes member_ip, id_group, additional_groups, last_login
- *  - 'authentication' (bool) includes secret_answer, secret_question, is_activated, validation_code, passwd_flood, password_salt
+ *  - 'authentication' (bool) includes is_activated, validation_code, passwd_flood, password_salt
  *  - 'preferences' (bool) includes lngfile, mod_prefs, notify_types, signature
  *  - 'lists' (boot) includes buddy_list, pm_ignore_list
  * @return array
@@ -1862,7 +1860,7 @@ function getBasicMemberData($member_ids, $options = [])
 		SELECT 
 			id_member, member_name, real_name, email_address, posts, id_theme' . (!empty($options['moderation']) ? ',
 			member_ip, id_group, additional_groups, last_login, id_post_group' : '') . (!empty($options['authentication']) ? ',
-			secret_answer, secret_question, is_activated, validation_code, passwd_flood, password_salt' : '') . (!empty($options['preferences']) ? ',
+			is_activated, validation_code, passwd_flood, password_salt' : '') . (!empty($options['preferences']) ? ',
 			lngfile, mod_prefs, notify_types, notify_from, signature' : '') . (!empty($options['lists']) ? ',
 			buddy_list, pm_ignore_list' : '') . '
 		FROM {db_prefix}members

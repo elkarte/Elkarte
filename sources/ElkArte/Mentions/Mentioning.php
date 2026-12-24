@@ -220,6 +220,7 @@ class Mentioning extends AbstractModel
 		// Deleting or unapproving may have been read or not, so a count is required
 		else
 		{
+			require_once(SUBSDIR . '/Mentions.subs.php');
 			countUserMentions(false, '', $member_id, true);
 		}
 	}

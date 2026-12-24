@@ -318,7 +318,7 @@ class Markasread extends AbstractController
 			return '';
 		}
 
-		return redirectexit('board=' . $board . '.0');
+		return redirectexit(getUrl('board', ['board' => $board]));
 	}
 
 	/**
@@ -399,7 +399,7 @@ class Markasread extends AbstractController
 			return '';
 		}
 
-		return redirectexit('board=' . $board_info['parent'] . '.0');
+		return redirectexit(getUrl('board', ['board' => $board_info['parent']]));
 	}
 
 	/**

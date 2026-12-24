@@ -245,13 +245,20 @@ class Html2BBC extends AbstractDomParser
 			case 'p':
 				$bbc = $this->_convertStyles($node);
 				$bbc = $this->strip_newlines ? str_replace("\n", ' ', $bbc) : $bbc;
-				$bbc = $this->line_end . rtrim($bbc) . $this->line_end;
+				$bbc = $this->line_end . trim($bbc) . $this->line_end;
 				break;
 			case 'pre':
 				$bbc = $this->line_end . '[pre]' . $this->getInnerHTML($node) . '[/pre]' . $this->line_end;
 				break;
+			case 'base':
+			case 'head':
+			case 'link':
+			case 'meta':
+			case 'noscript':
 			case 'script':
 			case 'style':
+			case 'template':
+			case 'title':
 				$bbc = '';
 				break;
 			case 'span':
@@ -268,14 +275,13 @@ class Html2BBC extends AbstractDomParser
 			case 'sup':
 				$bbc = '[sup]' . $this->getValue($node) . '[/sup]';
 				break;
-			case 'title':
-				$bbc = '[size=2]' . $this->getValue($node) . '[/size]';
-				break;
 			case 'table':
 				$bbc = $this->line_end . '[table]' . $this->line_end . $this->getValue($node) . '[/table]' . $this->line_end;
 				break;
 			case '#text':
-				$bbc = $this->getValue($node);
+				// Normal HTML whitespace collapses to a single space; preserve code/pre whitespace
+				$value = $this->getValue($node);
+				$bbc = preg_replace('~[\s\x{00A0}]+~u', ' ', $value) ?? $value;
 				break;
 			case 'th':
 			case 'td':
@@ -302,8 +308,8 @@ class Html2BBC extends AbstractDomParser
 				$bbc = '~`skip`~';
 				break;
 			default:
-				// Don't know you, so just preserve is there, less the tag
-				$bbc = $this->getOuterHTML($node);
+				// Don't know you, so just preserve the content, less the tag
+				$bbc = $this->getInnerHTML($node);
 		}
 
 		// Replace the node with our bbc replacement, or with the node itself if none was found
@@ -327,7 +333,28 @@ class Html2BBC extends AbstractDomParser
 	{
 		global $modSettings, $scripturl;
 
-		$href = htmlentities($node->getAttribute('href'));
+		$href = $node->getAttribute('href');
+
+		// Unwrap Outlook SafeLinks tracking URLs back to the real destination
+		if (!empty($href)
+			&& preg_match('~^https?://[^/]*safelinks\.protection\.outlook\.com/[^?]*\?~i', $href))
+		{
+			$original_src = $node->getAttribute('originalsrc');
+			if (!empty($original_src))
+			{
+				$href = $original_src;
+			}
+			elseif (preg_match('~[?&]url=([^&]+)~i', $href, $match) === 1)
+			{
+				$decoded = rawurldecode($match[1]);
+				if (preg_match('~^https?://~i', $decoded) === 1)
+				{
+					$href = $decoded;
+				}
+			}
+		}
+
+		$href = htmlentities($href);
 		$id = htmlentities($node->getAttribute('id'));
 		$value = $this->getValue($node);
 
@@ -834,12 +861,7 @@ class Html2BBC extends AbstractDomParser
 			{
 				if ($i % 4 === 0)
 				{
-					// protect << symbols from being stripped
-					$working = htmlspecialchars($part, ENT_NOQUOTES, 'UTF-8');
-					$working = strip_tags($working);
-
-					// Strip can return nothing due to an error
-					$parts[$i] = empty($working) ? $part : htmlspecialchars_decode($working);
+					$parts[$i] = preg_replace('~</?[a-zA-Z][^>]*>~', '', $part);
 				}
 			}
 		}

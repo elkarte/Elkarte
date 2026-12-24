@@ -285,7 +285,7 @@ class ElkTestingSetup
 				'password_salt' => 'string', 'lngfile' => 'string', 'avatar' => 'string',
 				'member_ip' => 'string', 'member_ip2' => 'string', 'buddy_list' => 'string', 'pm_ignore_list' => 'string',
 				'message_labels' => 'string', 'website_title' => 'string', 'website_url' => 'string',
-				'signature' => 'string', 'usertitle' => 'string', 'secret_question' => 'string',
+				'signature' => 'string', 'usertitle' => 'string',
 				'additional_groups' => 'string', 'ignore_boards' => 'string',
 			],
 			[
@@ -295,7 +295,7 @@ class ElkTestingSetup
 				'123.123.123.123', '123.123.123.123', '', '',
 				'', '', '',
 				'', '', '',
-				'', '',
+				'',
 			],
 			['id_member']
 		);

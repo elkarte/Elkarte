@@ -210,6 +210,7 @@ class File extends Db
 			'cache_accelerator',
 			'cache_servers',
 			'url_format',
+			'cache_stale',
 			'cache_uid',
 		];
 

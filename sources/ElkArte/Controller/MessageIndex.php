@@ -1078,7 +1078,7 @@ class MessageIndex extends AbstractController implements FrontpageInterface
 			];
 
 			$start = $this->_req->getQuery('start', 'intval', 0);
-			$redirect_url = 'board=' . $board . '.' . $start;
+			$redirect_url = getUrl('board', ['board' => $board, 'start' => $start]);
 		}
 		else
 		{
@@ -1225,6 +1225,10 @@ class MessageIndex extends AbstractController implements FrontpageInterface
 					case 'approve':
 						$approveCache[] = $row['id_topic'];
 						break;
+					default:
+						// Allow addons to handle custom quick moderation actions
+						call_integration_hook('integrate_quick_mod_action', [$all_actions[$row['id_topic']], $row]);
+						break;
 				}
 			}
 		}
@@ -1333,6 +1337,9 @@ class MessageIndex extends AbstractController implements FrontpageInterface
 		{
 			$possibleActions[] = 'approve';
 		}
+
+		// Allow addons to add custom quick moderation actions
+		call_integration_hook('integrate_quick_mod_actions_possible', [&$possibleActions, $boards_can]);
 
 		return $possibleActions;
 	}

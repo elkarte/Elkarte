@@ -266,7 +266,11 @@ class Emailmoderator extends AbstractController
 			// If we're just going to ignore these, then who gives a monkeys...
 			if ($id_report === false)
 			{
-				redirectexit('topic=' . $topic . '.msg' . $msg_id . '#msg' . $msg_id);
+				$url = getUrl('topic', [
+					'topic' => $topic,
+					'start' => 'msg' . $msg_id,
+				]);
+				redirectexit($url . '#msg' . $msg_id);
 			}
 		}
 
@@ -306,6 +310,11 @@ class Emailmoderator extends AbstractController
 		updateSettings(['last_mod_report_action' => time()]);
 
 		// Back to the post we reported!
-		redirectexit('reportsent;topic=' . $topic . '.msg' . $msg_id . '#msg' . $msg_id);
+		$url = getUrl('topic', [
+			'topic' => $topic,
+			'start' => 'msg' . $msg_id,
+			0 => 'reportsent',
+		]);
+		redirectexit($url . '#msg' . $msg_id);
 	}
 }

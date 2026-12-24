@@ -311,7 +311,7 @@ class ProfileOptions extends AbstractController
 	 */
 	public function action_account(): void
 	{
-		global $modSettings, $context, $txt;
+		global $context, $txt;
 
 		theme()->getTemplates()->load('ProfileOptions');
 		$this->loadThemeOptions();
@@ -325,10 +325,9 @@ class ProfileOptions extends AbstractController
 		$context['sub_template'] = 'edit_options';
 		$context['page_desc'] = $txt['account_info'];
 
-		if (!empty($modSettings['enableOTP']))
+		if (ProfileFields::canManageOtp())
 		{
 			$fields = self::getFields('account_otp');
-			setupProfileContext($fields['fields'], $fields['hook']);
 
 			loadJavascriptFile('ext/qrcode.js');
 			$context['load_google_authenticator'] = true;
@@ -408,7 +407,6 @@ class ProfileOptions extends AbstractController
 					'id_group', 'hr',
 					'email_address', 'show_online', 'hr',
 					'passwrd1', 'passwrd2', 'hr',
-					'secret_question', 'secret_answer',
 				],
 				'hook' => 'account'
 			],
@@ -418,7 +416,6 @@ class ProfileOptions extends AbstractController
 					'id_group', 'hr',
 					'email_address', 'show_online', 'hr',
 					'passwrd1', 'passwrd2', 'hr',
-					'secret_question', 'secret_answer', 'hr',
 					'enable_otp', 'otp_secret', 'hr'
 				],
 				'hook' => 'account'

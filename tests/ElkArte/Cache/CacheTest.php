@@ -536,6 +536,45 @@ class CacheTest extends TestCase
 		unset($GLOBALS['test_quick_get_should_refresh'], $GLOBALS['test_quick_get_post_retri_added']);
 		$cache->put('callback_test_key', null);
 	}
+
+	/**
+	 * Testing filebased cache entries containing apostrophes remain valid PHP files
+	 */
+	public function testFilebasedCacheWithApostrophe()
+	{
+		$file = new Filebased([]);
+		$value = serialize([":'(", "it's a smiley"]);
+		$file->put('quote_test', $value);
+
+		$path = CACHEDIR . '/' . $file->getFileName('quote_test');
+		$raw = file_get_contents($path);
+		$inner = substr($raw, 7, -2);
+
+		$this->assertStringNotContainsString("'", $inner);
+		$this->assertSame($value, $file->get('quote_test'));
+
+		$file->put('quote_test', null);
+		$this->assertFileDoesNotExist($path);
+	}
+
+	/**
+	 * Testing cache clean still clears the selected engine when caching is disabled
+	 */
+	public function testCleanWhenDisabled()
+	{
+		global $boardurl;
+
+		$boardurl ??= 'http://localhost';
+		$cache = new Cache(0, 'filebased', []);
+		$this->assertFalse($cache->isEnabled());
+
+		$file = new Filebased([]);
+		$file->put('clean_disabled_test', 'value');
+		$this->assertTrue($file->exists('clean_disabled_test'));
+
+		$cache->clean();
+		$this->assertFalse($file->exists('clean_disabled_test'));
+	}
 }
 
 function testQuickGetRefreshHelper($cache_block)

@@ -95,7 +95,11 @@ class Likes extends AbstractController
 
 		$this->_doLikePost('+', 'likemsg');
 
-		redirectexit('topic=' . $topic . '.msg' . $this->_id_liked . '#msg' . $this->_id_liked);
+		$url = getUrl('topic', [
+			'topic' => $topic,
+			'start' => 'msg' . $this->_id_liked,
+		]);
+		redirectexit($url . '#msg' . $this->_id_liked);
 	}
 
 	/**
@@ -268,7 +272,11 @@ class Likes extends AbstractController
 		// No longer liked, return to whence you came
 		if (!isset($this->_req->query->profile))
 		{
-			redirectexit('topic=' . $topic . '.msg' . $this->_id_liked . '#msg' . $this->_id_liked);
+			$url = getUrl('topic', [
+				'topic' => $topic,
+				'start' => 'msg' . $this->_id_liked,
+			]);
+			redirectexit($url . '#msg' . $this->_id_liked);
 		}
 		else
 		{

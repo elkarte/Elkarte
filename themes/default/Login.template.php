@@ -44,7 +44,7 @@ function template_login()
 	// Now just get the basic information - username, password, etc.
 	echo '
 					<div class="form_field">
-						<input type="text" name="user" id="user" size="20" maxlength="80" value="', $context['default_username'], '" class="input_text" autocomplete="username" placeholder="', $txt['username'], '" />
+						<input type="text" name="user" id="user" size="20" maxlength="80" value="', $context['default_username'], '" class="input_text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="', $txt['username'], '" />
 						<label for="user">', $txt['username'], '</label>
 					</div>
 					<div class="form_field">
@@ -169,7 +169,7 @@ function template_kick_guest()
 			</h2>
 			<div class="well">
 				<div class="form_field">
-					<input type="text" name="user" id="user" size="20" maxlength="80" class="input_text" autocomplete="username" placeholder="', $txt['username'], '" />
+					<input type="text" name="user" id="user" size="20" maxlength="80" class="input_text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="', $txt['username'], '" />
 					<label for="user">', $txt['username'], '</label>
 				</div>
 				<div class="form_field">
@@ -229,7 +229,7 @@ function template_maintenance()
 		<h2 class="category_header">', $txt['admin_login'], '</h2>
 		<div class="well">
 			<div class="form_field">
-				<input type="text" name="user" id="user" size="20" maxlength="80" class="input_text" autocomplete="username" placeholder="', $txt['username'], '" />
+				<input type="text" name="user" id="user" size="20" maxlength="80" class="input_text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="', $txt['username'], '" />
 				<label for="user">', $txt['username'], '</label>
 			</div>
 			<div class="form_field">
@@ -320,7 +320,7 @@ function template_retry_activate()
 						<label for="user">', $txt['invalid_activation_username'], ':</label>
 					</dt>
 					<dd>
-						<input type="text" name="user" id="user" size="30" class="input_text" />
+						<input type="text" name="user" id="user" size="30" class="input_text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
 					</dd>';
 	}
 
@@ -359,7 +359,7 @@ function template_resend()
 						<label for="user">', $txt['invalid_activation_username'], ':</label><p>', $txt['invalid_activation_new'], '</p>
 					</dt>
 					<dd>
-						<input type="text" name="user" id="user" size="40" value="', $context['default_username'], '" class="input_text" />
+						<input type="text" name="user" id="user" size="40" value="', $context['default_username'], '" class="input_text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
 					</dd>
 					<dt>
 						<label for="new_email">', $txt['invalid_activation_new_email'], ':</label>

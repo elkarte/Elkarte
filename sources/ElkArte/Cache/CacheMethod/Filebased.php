@@ -71,13 +71,19 @@ class Filebased extends AbstractCacheMethod
 		// Or stashing it away
 		else
 		{
-			$cache_data = "<?php '" . json_encode(['expiration' => time() + $ttl, 'data' => $value]) . "';";
+			// Escape apostrophes so the stored payload always forms a valid PHP string literal
+			$json = json_encode(['expiration' => time() + $ttl, 'data' => $value], JSON_HEX_APOS);
 
-			// Write out the cache file, check that the cache writing was successful; all the data must be written
-			// If it fails due to low diskspace, or other, remove the cache file
-			if (file_put_contents(CACHEDIR . '/' . $fName, $cache_data, LOCK_EX) !== strlen($cache_data))
+			if ($json !== false)
 			{
-				$this->fileFunc->delete(CACHEDIR . '/' . $fName);
+				$cache_data = "<?php '" . $json . "';";
+
+				// Write out the cache file, check that the cache writing was successful; all the data must be written
+				// If it fails due to low diskspace, or other, remove the cache file
+				if (file_put_contents(CACHEDIR . '/' . $fName, $cache_data, LOCK_EX) !== strlen($cache_data))
+				{
+					$this->fileFunc->delete(CACHEDIR . '/' . $fName);
+				}
 			}
 		}
 

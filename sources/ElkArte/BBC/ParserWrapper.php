@@ -135,10 +135,11 @@ final class ParserWrapper
 	}
 
 	/**
-	 * Get parsers based on where it will be used
+	 * Get the parsers for a specific area, initializing them if they haven't been already.
 	 *
-	 * @param string $area Where it is being called from
-	 * @return array
+	 * @param string $area The area for which to get the parsers (e.g., 'message', 'signature').
+	 *
+	 * @return array An associative array of parser instances for the specified area.
 	 */
 	protected function getParsersByArea($area): array
 	{
@@ -229,6 +230,16 @@ final class ParserWrapper
 			return $parsers['smiley']
 				->setEnabled($smileys_enabled)
 				->parse($message);
+		}
+
+		// The HTML, Markdown and Autolink parsers are applied from inside the BBC parser,
+		// hand it the ones that were resolved (and possibly hooked) for this area.
+		if ($parsers['bbc'] instanceof BBCParser)
+		{
+			$parsers['bbc']
+				->setAutolink($parsers['autolink'])
+				->setHtmlParser($parsers['html'])
+				->setMarkdownParser($parsers['markdown']);
 		}
 
 		$message = $parsers['bbc']->parse($message);
@@ -496,7 +507,9 @@ final class ParserWrapper
 	{
 		if ($this->html_parser === null)
 		{
-			$this->html_parser = new HtmlParser();
+			$parser = new HtmlParser();
+			call_integration_hook('integrate_bbc_load_html_parser', [&$parser]);
+			$this->html_parser = $parser;
 		}
 
 		return $this->html_parser;
@@ -511,7 +524,9 @@ final class ParserWrapper
 	{
 		if ($this->markdown_parser === null)
 		{
-			$this->markdown_parser = new MarkdownParser();
+			$parser = new MarkdownParser();
+			call_integration_hook('integrate_bbc_load_markdown_parser', [&$parser]);
+			$this->markdown_parser = $parser;
 		}
 
 		return $this->markdown_parser;

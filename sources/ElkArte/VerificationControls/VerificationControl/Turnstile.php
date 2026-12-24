@@ -59,14 +59,25 @@ class Turnstile implements ControlInterface
 	 */
 	public function showVerification($sessionVal, $isNew, $force_refresh = true)
 	{
-		global $modSettings, $context;
+		global $modSettings;
 
-		$show_captcha = !empty($modSettings['turnstile_enable']) && !empty($this->_site_key) && !empty($this->_secret_key);
+		$show_captcha = empty($this->_options['override_visual'])
+			&& !empty($modSettings['turnstile_enable'])
+			&& !empty($this->_site_key)
+			&& !empty($this->_secret_key);
 
 		if ($show_captcha)
 		{
 			// Language parameter
 			$lang = !empty($modSettings['turnstile_language']) ? $modSettings['turnstile_language'] : 'auto';
+
+			// Use the verification control id as the Turnstile action (analytics/validation)
+			$action = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($this->_options['id'] ?? 'form'));
+			if ($action === '')
+			{
+				$action = 'form';
+			}
+			$action = substr($action, 0, 32);
 
 			theme()->getTemplates()->load('VerificationControls');
 			loadJavascriptFile('https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_turnstileCb', ['defer' => true, 'async' => 'true']);
@@ -77,7 +88,7 @@ class Turnstile implements ControlInterface
 					sitekey: "' . $this->_site_key . '",
 					theme: "light",
 					language: "' . $lang . '",
-					action: "register"
+					action: "' . $action . '"
 				});
 			};');
 		}
@@ -111,18 +122,19 @@ class Turnstile implements ControlInterface
 	 */
 	public function doTest($sessionVal)
 	{
-		if (!isset($_POST['cf-turnstile-response']) || empty(trim($_POST['cf-turnstile-response'])))
+		$token = $_POST['cf-turnstile-response'] ?? '';
+		if (!is_string($token) || trim($token) === '')
 		{
 			return 'wrong_captcha_verification';
 		}
 
-		$resp = $this->verifyResponse($_POST['cf-turnstile-response']);
+		$resp = $this->verifyResponse($token);
 		if ($resp['success'] === true)
 		{
 			return true;
 		}
 
-		return $resp['errorCodes'][0] ?? 'wrong_captcha_verification';
+		return 'wrong_captcha_verification';
 	}
 
 	/**
@@ -164,35 +176,43 @@ class Turnstile implements ControlInterface
 		// Discard empty solution submissions
 		if (empty($response))
 		{
-			$turnstileResponse['errorCodes'] = 'missing-input';
+			$turnstileResponse['errorCodes'] = ['missing-input'];
 
 			return $turnstileResponse;
 		}
 
-		$getResponse = $this->_submitHTTPPost(
-			[
-				'secret' => $this->_secret_key,
-				'remoteip' => $this->_userIP,
-				'response' => $response
-			]
-		);
+		$data = [
+			'secret' => $this->_secret_key,
+			'response' => $response,
+		];
+		if (!empty($this->_userIP))
+		{
+			$data['remoteip'] = $this->_userIP;
+		}
 
+		$getResponse = $this->_submitHTTPPost($data);
 		if ($getResponse === false)
 		{
-			$turnstileResponse['errorCodes'] = 'failed-verification';
+			$turnstileResponse['errorCodes'] = ['failed-verification'];
 
 			return $turnstileResponse;
 		}
 
 		$answers = json_decode($getResponse, true);
+		if (!is_array($answers))
+		{
+			$turnstileResponse['errorCodes'] = ['invalid-response'];
 
-		if (isset($answers) && $answers['success'] === true)
+			return $turnstileResponse;
+		}
+
+		if (($answers['success'] ?? false) === true)
 		{
 			$turnstileResponse['success'] = true;
 		}
 		else
 		{
-			$turnstileResponse['errorCodes'] = $answers['error-codes'];
+			$turnstileResponse['errorCodes'] = (array) ($answers['error-codes'] ?? ['failed-verification']);
 		}
 
 		return $turnstileResponse;
@@ -207,13 +227,7 @@ class Turnstile implements ControlInterface
 	{
 		require_once(SUBSDIR . '/Package.subs.php');
 
-		$req = [];
-		foreach ($data as $key => $value)
-		{
-			$req[] = $key . '=' . $value;
-		}
-
-		$req = implode('&', $req);
+		$req = http_build_query($data, '', '&');
 
 		return fetch_web_data($this->_siteVerifyUrl, $req);
 	}

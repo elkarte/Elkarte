@@ -163,7 +163,8 @@ class Karma extends AbstractController
 		{
 			$start = $this->_req->getRequest('start', 'intval', 0);
 			$msg_id = $this->_req->getRequest('m', 'intval', 0);
-			redirectexit('topic=' . $topic . '.' . $start . ($msg_id > 0 ? '#msg' . $msg_id : ''));
+			$url = getUrl('topic', ['topic' => $topic, 'start' => $start]);
+			redirectexit($url . ($msg_id > 0 ? '#msg' . $msg_id : ''));
 		}
 		// Hrm... maybe a personal message?
 		elseif ($this->_req->getRequest('f', 'intval') !== null)

@@ -13,6 +13,12 @@
 
 namespace ElkArte\Graphics;
 
+/**
+ * Resizes uploaded attachment images within the configured ACP dimensions and
+ * optionally converts them to a smaller format when they remain over the size limit.
+ *
+ * @package ElkArte\Graphics
+ */
 class ImageUploadResize
 {
 	/** @var array Holds the current image size / type values */

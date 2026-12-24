@@ -199,11 +199,11 @@ class Announce extends AbstractController
 			}
 			elseif ($this->_req->hasPost('goback', true))
 			{
-				redirectexit('topic=' . $topic . '.new;boardseen#new');
+				redirectexit(getUrl('topic', ['topic' => $topic, 'start' => 'new', 0 => 'boardseen']) . '#new');
 			}
 			else
 			{
-				redirectexit('board=' . $board . '.0');
+				redirectexit(getUrl('board', ['board' => $board]));
 			}
 		}
 

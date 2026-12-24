@@ -73,7 +73,7 @@ class SupportAuthController extends ElkArteWebSupport
 		$this->byId('frmLogin')->submit();
 
 		// Nope, huh? I hope :P
-		$this->assertEquals('That username does not exist.', $this->byClassName('errorbox')->text());
+		$this->assertEquals('Incorrect Username or Password', $this->byClassName('errorbox')->text());
 	}
 
 	/**

@@ -20,6 +20,12 @@ namespace ElkArte;
 use ElkArte\Exceptions\Exception;
 use ElkArte\Helper\ValuesContainer;
 
+/**
+ * Checks whether the current user may modify, delete, or remove messages and
+ * topics, including edit time limits, locks, moderation permissions, and approvals.
+ *
+ * @package ElkArte
+ */
 class MessagePermission
 {
 	/** @var UserInfo The user info object */

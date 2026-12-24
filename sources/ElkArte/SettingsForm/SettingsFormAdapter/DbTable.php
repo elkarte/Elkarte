@@ -31,6 +31,7 @@ namespace ElkArte\SettingsForm\SettingsFormAdapter;
  */
 class DbTable extends Db
 {
+	/** @var \ElkArte\Database\QueryInterface Database connection used to save table settings. */
 	private $db;
 
 	/** @var string Table name to save values */

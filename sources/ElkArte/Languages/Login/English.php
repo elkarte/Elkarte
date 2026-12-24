@@ -13,7 +13,7 @@ $txt['agreement_agree_coppa_below'] = 'I accept the terms of the agreement and I
 $txt['agree_coppa_above'] = 'I am at least %1$d years old.';
 $txt['agree_coppa_below'] = 'I am younger than %1$d years old.';
 
-// Registration form.
+// Registration / login form.
 $txt['registration_form'] = 'Registration Form';
 $txt['error_too_quickly'] = 'You went through the registration process too quickly, faster than should normally be possible. Please wait a moment and try again.';
 $txt['error_token_verification'] = 'Token verification failed. Please try again.';
@@ -22,6 +22,10 @@ $txt['need_username'] = 'You need to fill in a username.';
 $txt['no_password'] = 'You didn\'t enter your password.';
 $txt['improper_password'] = 'The supplied password is too long.';
 $txt['incorrect_password'] = 'Incorrect Username or Password';
+$txt['error_incorrect_userid'] = 'Username does not exist';
+$txt['error_incorrect_password'] = 'Incorrect Password Entered';
+$txt['error_incorrect_2fa'] = 'Incorrect Two-Factor Authentication Code Entered';
+
 $txt['maintain_mode'] = 'Maintenance Mode';
 $txt['registration_successful'] = 'Registration Successful';
 $txt['valid_email_needed'] = 'Please enter a valid email address, %1$s.';

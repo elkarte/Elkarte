@@ -50,6 +50,7 @@
 #button_register:hover i::before, #button_register .active i::before,
 .i-menu-profile::before, .i-menu-profile.enabled::before {
 	filter: invert(73%) sepia(18%) saturate(848%) hue-rotate(168deg) brightness(91%) contrast(85%);
+	--hexcode: #7FB0D8;
 }
 
 /* Communication icons */

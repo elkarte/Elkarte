@@ -319,7 +319,21 @@ class Auth extends AbstractController
 		// Let them try again, it didn't match anything...
 		if (empty($member_found))
 		{
-			$context['login_errors'] = [$txt['username_no_exist']];
+			// Use a dummy hash so response timing doesn't reveal whether the account exists.
+			$dummy_password = strlen($_POST['passwrd']) === 64
+				? $_POST['passwrd']
+				: hash('sha256', 'elkarte-dummy-user' . un_htmlspecialchars($_POST['passwrd']));
+			password_verify($dummy_password, '$2y$12$bi8gJlTN7o7Ap.f2ZKUwTe8vA/8VtXYf3c.t7NHmDEDB7dw6kW56W');
+
+			// Count the failure the same way as a wrong password for an existing account.
+			$_SESSION['failed_login'] = isset($_SESSION['failed_login']) ? ($_SESSION['failed_login'] + 1) : 1;
+			if ($_SESSION['failed_login'] >= $modSettings['failed_login_threshold'])
+			{
+				redirectexit('action=reminder');
+			}
+
+			Errors::instance()->log_error($txt['error_incorrect_userid'] . ' - ' . Util::htmlspecialchars($_POST['user']), 'user');
+			$context['login_errors'] = [$txt['incorrect_password']];
 
 			return false;
 		}
@@ -356,14 +370,14 @@ class Auth extends AbstractController
 				// Hmm... don't remember it, do you?  Here, try the password reminder ;).
 				if ($_SESSION['failed_login'] >= $modSettings['failed_login_threshold'])
 				{
+					// Log an error so we know someone is poking and that it didn't go well.
+					Errors::instance()->log_error($txt['error_incorrect_password'] . ' - ' . $user_setting['member_name'], 'user');
+
 					redirectexit('action=reminder');
 				}
 				// We'll give you another chance...
 				else
 				{
-					// Log an error so we know that it didn't go well in the error log.
-					Errors::instance()->log_error($txt['incorrect_password'] . ' - <span class="remove">' . $user_setting['member_name'] . '</span>', 'user');
-
 					$context['login_errors'] = [$txt['incorrect_password']];
 
 					return false;
@@ -392,8 +406,9 @@ class Auth extends AbstractController
 		}
 
 		// The password is good, so now (and only now) check the second factor for members using 2FA.
+		// A member flagged for OTP without a stored secret cannot verify a code, so treat it as disabled.
 		$otp_token = '';
-		if (!empty($modSettings['enableOTP']) && !empty($user_setting['enable_otp']))
+		if (!empty($modSettings['enableOTP']) && !empty($user_setting['enable_otp']) && !empty(trim($user_setting['otp_secret'])))
 		{
 			$otp_token = preg_replace('~\D~', '', trim((string) ($_POST['otp_token'] ?? '')));
 			if ($otp_token === '')
@@ -407,11 +422,12 @@ class Auth extends AbstractController
 			$ga = new \GoogleAuthenticator();
 
 			// Invalid code, or a code that was already used (the column is an int, so compare numerically)
-			if (empty($user_setting['otp_secret'])
-				|| (int) $otp_token === (int) $user_setting['otp_used']
+			if ((int) $otp_token === (int) $user_setting['otp_used']
 				|| !$ga->verifyCode($user_setting['otp_secret'], $otp_token, 2))
 			{
-				$context['login_errors'] = [$txt['invalid_otptoken']];
+				Errors::instance()->log_error($txt['error_incorrect_2fa'] . ' - ' . $user_setting['member_name'], 'user');
+
+				$context['login_errors'] = [$txt['otp_token_invalid']];
 
 				return false;
 			}

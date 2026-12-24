@@ -536,6 +536,10 @@ class PostModeration extends AbstractController
 
 		Cache::instance()->remove('num_menu_errors');
 
-		redirectexit('topic=' . $target_topic . '.msg' . $current_msg . '#msg' . $current_msg);
+		$url = getUrl('topic', [
+			'topic' => $target_topic,
+			'start' => 'msg' . $current_msg,
+		]);
+		redirectexit($url . '#msg' . $current_msg);
 	}
 }

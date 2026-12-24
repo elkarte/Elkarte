@@ -13,6 +13,12 @@
 
 namespace ElkArte\UrlGenerator\Semantic;
 
+/**
+ * Builds semantic board URLs from a board name slug, board ID, and optional
+ * pagination start, then appends remaining query parameters.
+ *
+ * @package ElkArte\UrlGenerator\Semantic
+ */
 class Board extends Standard
 {
 	/** {@inheritDoc} */

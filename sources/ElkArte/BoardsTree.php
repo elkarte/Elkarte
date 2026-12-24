@@ -40,6 +40,11 @@ class BoardsTree
 	/** @var QueryInterface */
 	protected $db;
 
+	/**
+	 * Creates a new boards tree using the supplied database connection.
+	 *
+	 * @param QueryInterface $db The database connection used to load boards and categories.
+	 */
 	public function __construct(QueryInterface $db)
 	{
 		$this->db = $db;
@@ -149,7 +154,7 @@ class BoardsTree
 						throw new Exception('no_valid_parent', false, [$row['board_name']]);
 					}
 
-					// Wrong childlevel...we can silently fix this...
+					// Wrong childlevel... we can silently fix this...
 					if ($this->boards[$row['id_parent']]['tree']['node']['level'] != $row['child_level'] - 1)
 					{
 						$this->db->query('', '
@@ -233,21 +238,45 @@ class BoardsTree
 		return $boardsList;
 	}
 
+	/**
+	 * Returns the boards grouped by category ID.
+	 *
+	 * @return array
+	 */
 	public function getBoardList(): array
 	{
 		return $this->boardList;
 	}
 
+	/**
+	 * Returns the loaded category tree.
+	 *
+	 * @return array
+	 */
 	public function getCategories(): array
 	{
 		return $this->cat_tree;
 	}
 
+	/**
+	 * Returns the loaded board data keyed by board ID.
+	 *
+	 * @return array
+	 */
 	public function getBoards(): array
 	{
 		return $this->boards;
 	}
 
+	/**
+	 * Returns a category node from the loaded category tree.
+	 *
+	 * @param int $id The category ID to retrieve.
+	 *
+	 * @return array The category tree node.
+	 *
+	 * @throws Exception When the category ID is not present in the tree.
+	 */
 	public function getCategoryNodeById($id)
 	{
 		if (isset($this->cat_tree[$id]))
@@ -258,6 +287,15 @@ class BoardsTree
 		throw new Exception("Category id doesn't exist: " . $id);
 	}
 
+	/**
+	 * Returns the boards belonging to a category.
+	 *
+	 * @param int $id The category ID to retrieve boards for.
+	 *
+	 * @return array The boards in the category.
+	 *
+	 * @throws Exception When the category ID is not present in the board list.
+	 */
 	public function getBoardsInCat($id)
 	{
 		if (isset($this->boardList[$id]))
@@ -268,11 +306,25 @@ class BoardsTree
 		throw new Exception("Category id doesn't exist: " . $id);
 	}
 
+	/**
+	 * Checks whether a category ID exists in the loaded board list.
+	 *
+	 * @param int $id The category ID to check.
+	 *
+	 * @return bool
+	 */
 	public function categoryExists($id): bool
 	{
 		return isset($this->boardList[$id]);
 	}
 
+	/**
+	 * Checks whether a board ID exists in the loaded board data.
+	 *
+	 * @param int $id The board ID to check.
+	 *
+	 * @return bool
+	 */
 	public function boardExists($id): bool
 	{
 		return isset($this->boards[$id]);

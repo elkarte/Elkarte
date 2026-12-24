@@ -22,18 +22,25 @@ namespace ElkArte\Helper;
  */
 class Censor
 {
+	/** @var string Censor behavior flag for whole-word matching. */
 	public const WHOLE_WORD = 'censorWholeWord';
 
+	/** @var string Censor behavior flag for ignoring case. */
 	public const IGNORE_CASE = 'censorIgnoreCase';
 
+	/** @var string Censor behavior flag for showing no censored words. */
 	public const SHOW_NO_CENSORED = 'show_no_censored';
 
+	/** @var string Censor behavior flag for allowing no censored words. */
 	public const ALLOW_NO_CENSORED = 'allow_no_censored';
 
+	/** @var string[] Words or whole-word patterns to search for when censoring. */
 	protected $vulgar = [];
 
+	/** @var string[] Replacement strings matching the entries in $vulgar. */
 	protected $proper = [];
 
+	/** @var array<string, bool> Censor behavior flags keyed by class constant. */
 	protected $options = [
 		self::WHOLE_WORD => false,
 		self::IGNORE_CASE => false,

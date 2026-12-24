@@ -13,6 +13,12 @@
 
 namespace ElkArte\UrlGenerator\Standard;
 
+/**
+ * Builds standard topic URLs from the topic ID and optional pagination start,
+ * then appends remaining query parameters.
+ *
+ * @package ElkArte\UrlGenerator\Standard
+ */
 class Topic extends Standard
 {
 	/** {@inheritDoc} */

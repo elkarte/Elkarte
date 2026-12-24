@@ -12,41 +12,76 @@
  * -------------------------------------------------------
  */
 
+:root {
+	color-scheme: light only;
+}
+
+/* Client-specific resets and fixes */
+#outlook a {
+	padding: 0;
+}
+
+a[x-apple-data-detectors] {
+	color: inherit !important;
+	font-family: inherit !important;
+	font-size: inherit !important;
+	font-weight: inherit !important;
+	line-height: inherit !important;
+	text-decoration: none !important;
+}
+
+.yshortcuts a {
+	border-bottom: none !important;
+}
+
 img {
 	max-width: 100%;
+	height: auto;
 	border: none;
+	outline: none;
+	text-decoration: none;
+	-ms-interpolation-mode: bicubic;
 }
 
 img.smiley.emoji {
-	width: 20px;
-	height: auto;
+	width: auto;
+	height: 20px;
 	vertical-align: text-bottom;
 }
 
 body {
-	font-family: sans-serif;
+	width: 100% !important;
+	font-family: Arial, Helvetica, "Segoe UI", Roboto, sans-serif;
 	font-size: 16px;
 	line-height: 1.5;
 	margin: 0;
 	padding: 0;
 	background-color: #F6F6F6;
+	color: #222222;
 	-webkit-font-smoothing: antialiased;
 	-ms-text-size-adjust: 100%;
 	-webkit-text-size-adjust: 100%;
 }
 
-table {
-	width: 100%;
-	border-collapse: separate;
-	/* outlook specific table helpers */
-	mso-table-lspace: 0;
-	mso-table-rspace: 0;
+body, table, td, a {
+	-webkit-text-size-adjust: 100%;
+	-ms-text-size-adjust: 100%;
 }
 
-table td {
-	font-family: sans-serif;
-	font-size: 15px;
-	vertical-align: top;
+table {
+	border-collapse: separate;
+	border-spacing: 0;
+	mso-table-lspace: 0pt;
+	mso-table-rspace: 0pt;
+}
+
+td {
+	mso-table-lspace: 0pt;
+	mso-table-rspace: 0pt;
+}
+
+table.body, table.layout, table.main {
+	width: 100%;
 }
 
 .body {
@@ -56,8 +91,9 @@ table td {
 
 .container {
 	display: block;
+	box-sizing: border-box;
 	width: 800px;
-	max-width: 800px;
+	max-width: 100%;
 	margin: 0 auto !important;
 	padding: 10px;
 }
@@ -65,6 +101,7 @@ table td {
 .content {
 	display: block;
 	box-sizing: border-box;
+	width: 100%;
 	max-width: 800px;
 	margin: 0 auto;
 	padding: 10px;
@@ -73,8 +110,18 @@ table td {
 .main {
 	width: 100%;
 	word-break: break-word;
+	word-wrap: break-word;
+	overflow-wrap: break-word;
 	border-radius: 4px;
 	background: #FFFFFF;
+}
+
+table td {
+	font-family: Arial, Helvetica, "Segoe UI", Roboto, sans-serif;
+	font-size: 15px;
+	line-height: 1.5;
+	vertical-align: top;
+	mso-line-height-rule: exactly;
 }
 
 .wrapper {
@@ -95,17 +142,31 @@ table td {
 }
 
 .footer td, .footer p, .footer span, .footer a {
+	font-family: Arial, Helvetica, "Segoe UI", Roboto, sans-serif;
 	font-size: 12px;
+	line-height: 1.4;
 	text-align: center;
-	color: #999999;
+	color: #676767;
 }
 
 p, ul, ol {
-	font-family: sans-serif;
+	font-family: Arial, Helvetica, "Segoe UI", Roboto, sans-serif;
 	font-size: 15px;
 	font-weight: normal;
 	line-height: 1.5;
-	margin: 0 0 0 15px;
+}
+
+p {
+	margin: 0 0 15px 0;
+}
+
+ul, ol {
+	margin: 0 0 15px 20px;
+	padding: 0;
+}
+
+li {
+	margin: 0 0 5px 0;
 }
 
 p li, ul li, ol li {
@@ -116,51 +177,94 @@ p li, ul li, ol li {
 a {
 	text-decoration: underline;
 	color: #49643D;
+	word-wrap: break-word;
+	overflow-wrap: break-word;
 }
 
 hr {
 	overflow: visible;
 	height: 0;
 	margin: 15px 0;
+	border: 0;
 	border-top: 1px solid #AFAFAF;
-	border-bottom: 1px solid #AFAFAF;
-	border-left: 0;
 }
 
-blockquote, code {
+blockquote {
 	font-size: 14px;
-	overflow: auto;
+	line-height: 1.5;
 	margin: 8px 0 15px 0;
 	padding: 8px 10px;
 	border: 1px solid #AFAFAF;
 }
 
-code {
-	font-family: monospace;
+blockquote cite {
 	display: block;
-	width: 800px;
-	padding: 4px 10px;
-	white-space: nowrap;
+	font-size: 13px;
+	line-height: 1;
+	color: #676767;
+	margin-bottom: 0;
+	padding: 4px 8px 0 8px;
+}
+
+code {
+	display: block;
+	font-family: Consolas, Monaco, "Courier New", monospace;
+	font-size: 14px;
+	line-height: 1.5;
+	margin: 8px 0 15px 0;
+	padding: 8px 10px;
+	border: 1px solid #AFAFAF;
+	width: auto;
+	max-width: 100%;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+pre {
+	font-family: Consolas, Monaco, "Courier New", monospace;
+	font-size: 14px;
+	line-height: 1.5;
+	margin: 8px 0 15px 0;
+	padding: 8px 10px;
+	border: 1px solid #AFAFAF;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	word-break: break-word;
 }
 
 .bbc_code_inline {
-	font-family: monospace;
+	font-family: Consolas, Monaco, "Courier New", monospace;
 	font-size: 14px;
 	margin: 0;
-	padding: 1px 3px 1px 3px;
+	padding: 1px 3px;
 	white-space: pre-wrap;
-	border: 1px solid #AFAFAF
+	border: 1px solid #AFAFAF;
 }
 
-blockquote cite {
-	font-size: 13px;
-	margin-bottom: 8px;
-	padding: 4px 8px;
+.bbc_table {
+	width: auto;
+	max-width: 100%;
+	border-collapse: collapse;
+	margin: 0 0 15px 0;
+}
+
+.bbc_table th, .bbc_table td {
+	padding: 6px 10px;
+	border: 1px solid #CCCCCC;
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.bbc_table th {
+	background-color: #EEEEEE;
+	font-weight: bold;
+	text-align: left;
 }
 
 /* RESPONSIVE / MOBILE FRIENDLY STYLES */
 
-@media only screen and (max-width: 620px) {
+@media only screen and (max-width: 840px) {
 	table.body p,
 	table.body ul,
 	table.body ol,
@@ -180,13 +284,17 @@ blockquote cite {
 
 	table.body .container {
 		width: 100% !important;
+		max-width: 100% !important;
 		padding: 0 !important;
 	}
 
 	table.body .main {
-		border-right-width: 0 !important;
-		border-left-width: 0 !important;
 		border-radius: 0 !important;
+	}
+
+	table.body .footer td, table.body .footer p, table.body .footer span, table.body .footer a {
+		font-size: 12px !important;
+		line-height: 1.4 !important;
 	}
 }
 
@@ -198,12 +306,7 @@ blockquote cite {
 		width: 100%;
 	}
 
-	.ExternalClass,
-	.ExternalClass p,
-	.ExternalClass span,
-	.ExternalClass font,
-	.ExternalClass td,
-	.ExternalClass div {
+	.ExternalClass, .ExternalClass p, .ExternalClass span, .ExternalClass font, .ExternalClass td, .ExternalClass div {
 		line-height: 100%;
 	}
 

@@ -51,6 +51,12 @@ class UrlGeneratorTest extends TestCase
             $this->scripturl . '?topic=1.20',
             $gen->get('topic', ['topic' => 1, 'subject' => 'Welcome to ElkArte!', 'start' => 20])
         );
+
+        // Topic with topicseen marker must be separated from the start value
+        $this->assertSame(
+            $this->scripturl . '?topic=1.20;topicseen',
+            $gen->get('topic', ['topic' => 1, 'subject' => 'Welcome to ElkArte!', 'start' => 20, 'topicseen'])
+        );
     }
 
     public function testSemanticBoardAndTopic(): void
@@ -80,6 +86,12 @@ class UrlGeneratorTest extends TestCase
             $this->scripturl . '?t/Welcome-to-ElkArte%21-1.5',
             $gen->get('topic', ['topic' => 1, 'subject' => 'Welcome to ElkArte!', 'start' => 5])
         );
+
+        // Topic with topicseen marker must be separated from the start value
+        $this->assertSame(
+            $this->scripturl . '?t/Welcome-to-ElkArte%21-1.5;topicseen',
+            $gen->get('topic', ['topic' => 1, 'subject' => 'Welcome to ElkArte!', 'start' => 5, 'topicseen'])
+        );
     }
 
     public function testQuerylessBoardAndTopic(): void
@@ -108,6 +120,12 @@ class UrlGeneratorTest extends TestCase
         $this->assertSame(
             $this->scripturl . '?topic,1.40.html',
             $gen->get('topic', ['topic' => 1, 'subject' => 'Welcome to ElkArte!', 'start' => 40])
+        );
+
+        // Topic with topicseen marker must use a single separator
+        $this->assertSame(
+            $this->scripturl . '?topic,1.40.html;topicseen',
+            $gen->get('topic', ['topic' => 1, 'subject' => 'Welcome to ElkArte!', 'start' => 40, 'topicseen'])
         );
     }
 }

@@ -18,6 +18,12 @@ use ElkArte\AbstractModel;
 use ElkArte\Helper\FileFunctions;
 use ElkArte\XmlArray;
 
+/**
+ * Parses and validates package-info XML actions and performs file, directory,
+ * hook, and requirement changes for package installs, upgrades, and removals.
+ *
+ * @package ElkArte\Packages
+ */
 class PackageParser extends AbstractModel
 {
 	/** @var FileFunctions */

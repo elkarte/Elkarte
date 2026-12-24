@@ -15,6 +15,8 @@
 
 namespace BBC;
 
+use ElkArte\Helper\HttpReq;
+
 // @todo add attribute for TEST_PARAM_STRING and TEST_CONTENT so people can test the content
 // @todo change ATTR_TEST to be able to test the entire message with the current offset
 
@@ -178,17 +180,15 @@ class Codes
 	/** @var int Constant that represents trimming both the left and right sides of a string. */
 	public const TRIM_BOTH = 3;
 
-	// These are mainly for *ATTR_QUOTED since there are 3 options
+	/* @const These are mainly for *ATTR_QUOTED since there are 3 options */
 	public const OPTIONAL = -1;
-
 	public const NONE = 0;
-
 	public const REQUIRED = 1;
 
 	/** @var string can be used to build tags in a ATTR_VALIDATE function and consumed in ATTR_CONTEXT */
 	public static $contentTag;
 
-	/** An array of self::ATTR_*
+	/** An array of self::*
 	    ATTR_TAG and ATTR_TYPE are required for every tag.
 	    The rest of the attributes depend on the type and other options. */
 	protected $bbc = [];
@@ -196,6 +196,7 @@ class Codes
 	/** @var array|null Cached item code map */
 	protected $item_codes;
 
+	/** @var string[] Disabled BBC tags, keyed by tag name. */
 	protected $disabled = [];
 
 	/** @var array|null Cached BBC codes grouped by their first character */
@@ -1148,9 +1149,12 @@ class Codes
 	/**
 	 * Disables certain tags when we are going to print
 	 *
+	 * @param bool|null $includeImages whether img tags should remain enabled (null checks the legacy images query flag)
+	 * @param bool|null $includeAttachments whether attach tags should remain enabled (null follows $includeImages)
+	 *
 	 * @return $this
 	 */
-	public function setForPrinting(): self
+	public function setForPrinting(?bool $includeImages = null, ?bool $includeAttachments = null): self
 	{
 		// Colors can't well be displayed... supposed to be black and white.
 		$this->disable('color');
@@ -1161,14 +1165,19 @@ class Codes
 		$this->disable('iurl');
 		$this->disable('email');
 
-		// @todo Change maybe?
-		if (!isset($_GET['images']))
+		$includeImages ??= HttpReq::instance()->hasQuery('images');
+		$includeAttachments ??= $includeImages;
+
+		if (!$includeImages)
 		{
 			$this->disable('img');
+		}
+
+		if (!$includeAttachments)
+		{
 			$this->disable('attach');
 		}
 
-		// @todo Interface/setting to add more?
 		call_integration_hook('integrate_bbc_set_printing', [$this]);
 
 		return $this;

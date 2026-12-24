@@ -554,7 +554,6 @@ $helptxt['latest_packages'] = 'Here you can see some of the most popular and som
 If this section doesn\'t show up, your computer probably cannot connect to <a href="https://www.elkarte.net/" target="_blank" class="new_win">www.elkarte.net/</a>.';
 $helptxt['latest_themes'] = 'This area shows a few of the latest and most popular themes from <a href="https://www.elkarte.net/" target="_blank" class="new_win">www.elkarte.net/</a>.  It may not show up properly if your computer can\'t find <a href="https://www.elkarte.net/" target="_blank" class="new_win">www.elkarte.net/</a>, though.';
 
-$helptxt['secret_why_blank'] = 'For your security, your password and the answer to your secret question are encrypted so that ElkArte will never tell you, or anyone else, what they are.';
 $helptxt['moderator_why_missing'] = 'Since moderation is done on a board-by-board basis, you have to make members moderators from the <a href="%1$s?action=admin;area=manageboards" target="_blank" class="new_win">board management interface</a>.';
 
 $helptxt['permissions'] = 'Permissions are how you either allow groups to, or deny groups from, doing specific things.<br />
@@ -616,6 +615,7 @@ $helptxt['url_format'] = 'The UrlGenerator subsystem builds forum links in three
 		<li><strong>Semantic:</strong> Clean, human-readable URLs with descriptive topic slugs (e.g. <code>?t/topic-title-123/page-45</code>). Optimized for SEO and link sharing.</li>
 		<li><strong>Queryless:</strong> Path and extension-based URLs without traditional query delimiters (e.g. <code>?topic,123.45.html</code>).</li>
 	</ul>';
+$helptxt['cache_stale'] = 'This value is added to the end of CSS and JavaScript URLs. Browsers treat each unique URL as a different file, so changing this value forces them to download the latest theme files instead of using a cached copy. Use a short value such as the forum version or a date, and change it whenever you update CSS or JavaScript.';
 
 $helptxt['search_weight_commonheader'] = 'Weight factors are used to determine the relevancy of a search result. Change these weight factors to match the things that are specifically important for your forum. For instance, a forum of a news site might want a relatively high value for \'age of last matching message\'. All values are relative in relation to each other and should be positive integers.';
 $helptxt['search_weight_frequency'] = 'This factor counts the amount of matching messages and divides them by the total number of messages within a topic.';

@@ -71,7 +71,7 @@ class MarkdownParser
 		}
 
 		// Work with real newlines for line-based matching
-		$data = (string) str_replace('<br />', "\n", $data);
+		$data = str_replace('<br />', "\n", $data);
 
 		/** @var string|null $replaced */
 		$replaced = preg_replace_callback(

@@ -388,12 +388,14 @@ function findMembers($names, $use_wildcards = false, $buddies_only = false, $max
 	$results = [];
 
 	// This ensures you can't search someone's email address if you can't see it.
-	$email_condition = allowedTo('moderate_forum') ? '' : '1=0 AND ';
-
-	if ($use_wildcards || $maybe_email)
+	$email_condition = '';
+	if (($use_wildcards || $maybe_email) && allowedTo('moderate_forum'))
 	{
 		$email_condition = '
-			OR (' . $email_condition . 'email_address ' . $comparison . ' ' . implode(') OR (' . $email_condition . ' email_address ' . $comparison . ' ', $names) . ')';
+			OR (' . implode(') OR (', array_map(
+				static fn($name) => 'email_address ' . $comparison . ' ' . $name,
+				$names
+			)) . ')';
 	}
 
 	// Get the case of the columns right - but only if we need to as things like MySQL will go slow needlessly otherwise.
@@ -852,7 +854,7 @@ function findUser($where, $where_params, $fatal = true)
 	$request = $db->fetchQuery('
 		SELECT 
 			id_member, real_name, member_name, email_address, is_activated, validation_code, 
-			lngfile, secret_question, passwd
+			lngfile, passwd
 		FROM {db_prefix}members
 		WHERE ' . $where . '
 		LIMIT 1',
@@ -867,7 +869,7 @@ function findUser($where, $where_params, $fatal = true)
 		$request = $db->fetchQuery('
 			SELECT 
 				id_member, real_name, member_name, email_address, is_activated, validation_code, 
-				lngfile, secret_question
+				lngfile
 			FROM {db_prefix}members
 			WHERE email_address = {string:email_address}
 			LIMIT 1',
@@ -882,6 +884,17 @@ function findUser($where, $where_params, $fatal = true)
 
 			return false;
 		}
+	}
+
+	// No user matched the supplied criteria.
+	if ($request->num_rows() === 0)
+	{
+		if ($fatal)
+		{
+			throw new \ElkArte\Exceptions\Exception('no_user_with_email', false);
+		}
+
+		return false;
 	}
 
 	$member = $request->fetch_assoc();

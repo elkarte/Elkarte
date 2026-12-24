@@ -4747,7 +4747,7 @@ ul.cf_icons li:not(:first-child)::before {
 #recentposts article {
 	display: grid;
 	grid-template-columns: 1fr;
-	grid-template-rows: [header] 6rem [article] auto [nav] auto;
+	grid-template-rows: [header] minmax(6rem, auto) [article] auto [nav] auto;
 	grid-template-areas:
 		"header"
 		"article"
@@ -4857,7 +4857,11 @@ ul.cf_icons li:not(:first-child)::before {
 }
 
 /* Other tweaks */
+/* Reserve the QR code area so generating it does not shift fields below
+   (password manager icons are positioned against the current field position). */
 #qrcode {
+	min-width: 177px;
+	min-height: 177px;
 	margin-top: .67em;
 }
 
@@ -6543,6 +6547,7 @@ div.labels {
 		height: 16rem;
 		content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='black' fill-opacity='1' viewBox='0 0 32 32'%3E%3Cpolygon points='16 0, 16 32, 32 16'/%3E%3C/svg%3E");
 		filter: invert(57%) sepia(47%) saturate(608%) hue-rotate(73deg) brightness(95%) contrast(80%);
+		--hexcode: #4CAF50;
 	}
 
 	#menu_sidebar ul, #menu_sidebar .category_header {

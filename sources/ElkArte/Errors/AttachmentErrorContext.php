@@ -255,6 +255,11 @@ class AttachmentErrorContext
 		return 1;
 	}
 
+	/**
+	 * Returns the language key used as the title for attachment errors.
+	 *
+	 * @return string
+	 */
 	public function getName(): string
 	{
 		return 'attach_error_title';

@@ -373,8 +373,6 @@ class ManageLanguages extends AbstractController
 		$context['primary_settings'] = [
 			'name' => Util::ucwords(strtr($context['lang_id'], ['_' => ' ', '-utf8' => ''])),
 			'locale' => $mtxt['lang_locale'],
-			'dictionary' => $mtxt['lang_dictionary'],
-			'spelling' => $mtxt['lang_spelling'],
 			'rtl' => $mtxt['lang_rtl'],
 		];
 

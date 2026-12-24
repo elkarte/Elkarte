@@ -151,7 +151,7 @@ class Exception extends \Exception
 		if ($this->log !== false)
 		{
 			$msg = isset($txt[$msg]) ? (empty($this->sprintf) ? $txt[$msg] : vsprintf($txt[$msg], $this->sprintf)) : ($msg);
-			Errors::instance()->log_error($msg, $this->log, $this->getFile(), $this->getLine());
+			Errors::instance()->log_error($msg, $this->log, $this->getFile(), $this->getLine(), $this->getTrace());
 		}
 	}
 

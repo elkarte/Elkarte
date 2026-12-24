@@ -13,6 +13,12 @@
 
 namespace ElkArte\UrlGenerator\Standard;
 
+/**
+ * Standard URL generator for profile routes, delegating query construction to
+ * the shared generator to preserve encoding and token handling.
+ *
+ * @package ElkArte\UrlGenerator\Standard
+ */
 class Profile extends Standard
 {
     /** {@inheritDoc} */

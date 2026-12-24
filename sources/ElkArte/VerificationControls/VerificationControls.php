@@ -32,12 +32,16 @@ use ElkArte\Sessions\SessionIndex;
  */
 class VerificationControls
 {
+	/** @var string[] Names of the verification controls available for this request. */
 	protected $_known_verifications = [];
 
+	/** @var array Options passed to the verification controls. */
 	protected $_verification_options = [];
 
+	/** @var \ElkArte\VerificationControls\VerificationControl\ControlInterface[] Active controls keyed by name. */
 	protected $_verification_instances = [];
 
+	/** @var SessionIndex Session data used by the verification controls. */
 	protected $_sessionVal;
 
 	/**

@@ -13,6 +13,12 @@
 
 namespace ElkArte\UrlGenerator\Queryless;
 
+/**
+ * Builds queryless topic URLs in the form topic,<id>.<start>.html and appends
+ * any remaining query parameters.
+ *
+ * @package ElkArte\UrlGenerator\Queryless
+ */
 class Topic extends Standard
 {
 	/** {@inheritDoc} */
@@ -26,6 +32,6 @@ class Topic extends Standard
 		$url = 'topic,' . $params['topic'] . (empty($params['start']) ? '.0' : '.' . $params['start']) . '.html';
 		unset($params['subject'], $params['topic'], $params['start']);
 
-		return $url . (!empty($params) ? $this->_separator . $this->generateQuery($params) : '');
+		return $url . $this->generateQuery($params);
 	}
 }

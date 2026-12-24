@@ -191,6 +191,13 @@ class Query extends AbstractQuery
 		return $db_string;
 	}
 
+	/**
+	 * Executes the supplied query and stores the resulting database result object.
+	 *
+	 * @param string $db_string The SQL query to execute.
+	 *
+	 * @return void
+	 */
 	protected function executeQuery($db_string)
 	{
 		if (!$this->_unbuffered)

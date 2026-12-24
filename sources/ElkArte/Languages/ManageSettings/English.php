@@ -53,7 +53,7 @@ $txt['admin_session_lifetime'] = 'Number of minutes an admin session stays activ
 $txt['auto_admin_session'] = 'Automatically start an admin session on logon';
 $txt['securityDisable'] = 'Disable administration security';
 $txt['securityDisable_moderate'] = 'Disable moderation security';
-$txt['enableOTP'] = 'Enable two factor authentication (Time-based One-time Passwords)';
+$txt['enableOTP'] = 'Enable 2FA / TOTP (Time-based One-time Passwords)';
 $txt['send_validation_onChange'] = 'Require reactivation after email change';
 $txt['approveAccountDeletion'] = 'Require admin approval when member deletes account';
 $txt['autoOptMaxOnline'] = 'Maximum users online when optimizing';
@@ -423,9 +423,6 @@ $txt['add_language_elk_version'] = 'Version';
 $txt['edit_language_entries_primary'] = 'Below are the primary language settings for this language pack.';
 $txt['edit_language_entries'] = 'Edit Language Entries';
 $txt['edit_language_entries_file'] = 'Select entries to edit';
-$txt['languages_dictionary'] = 'Dictionary';
-$txt['languages_spelling'] = 'Spelling';
-$txt['languages_for_pspell'] = 'This is for <a href="http://www.php.net/function.pspell-new" target="_blank" class="new_win">pSpell</a> - if installed';
 $txt['languages_rtl'] = 'Is &quot;Right to Left&quot;';
 
 $txt['lang_file_desc_index'] = 'General Strings';

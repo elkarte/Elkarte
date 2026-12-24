@@ -149,10 +149,12 @@ class Errors extends AbstractModel
 	 * @param string|bool $error_type = 'general'
 	 * @param string $file = ''
 	 * @param int $line = 0
+	 * @param array|null $trace Optional trace, e.g. Throwable::getTrace(), to log instead of
+	 *                          the call stack at the time of logging
 	 *
 	 * @return string
 	 */
-	public function log_error($error_message, $error_type = 'general', $file = '', $line = 00): string
+	public function log_error($error_message, $error_type = 'general', $file = '', $line = 00, ?array $trace = null): string
 	{
 		// Check if error logging is actually on.
 		if (empty($this->_modSettings['enableErrorLogging']))
@@ -170,7 +172,7 @@ class Errors extends AbstractModel
 		$file = $file === null ? '' : str_replace('\\', '/', $file);
 		$line = $line === null ? 0 : (int) $line;
 
-		$backtrace = $this->getBacktrace();
+		$backtrace = $this->getBacktrace($trace);
 
 		// Find the best query string we can...
 		$query_string = $this->parseQueryString();
@@ -257,28 +259,35 @@ class Errors extends AbstractModel
 	 * Retrieves the debug backtrace as a JSON-encoded string.
 	 * If global debug display is disabled, arguments in the backtrace are ignored.
 	 *
+	 * @param array|null $trace Optional trace to use instead of the current call stack
+	 *                          (for example Throwable::getTrace()).
+	 *
 	 * @return string The JSON-encoded backtrace string. Never throws: logging an
 	 *                error must not become an error of its own.
 	 */
-	public function getBacktrace(): string
+	public function getBacktrace(?array $trace = null): string
 	{
-		if (!isset($GLOBALS['db_show_debug']) || $GLOBALS['db_show_debug'] === false)
+		if ($trace !== null)
 		{
-			$backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
+			$backtrace = $trace;
 		}
 		else
 		{
-			$backtrace = debug_backtrace();
-		}
+			if (!isset($GLOBALS['db_show_debug']) || $GLOBALS['db_show_debug'] === false)
+			{
+				$backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
+			}
+			else
+			{
+				$backtrace = debug_backtrace();
+			}
 
-		// Cut off the calls to log_error and get getBacktrace
-		array_splice($backtrace, 0, 2);
+			// Cut off the calls to log_error and get getBacktrace
+			array_splice($backtrace, 0, 2);
+		}
 
 		// Remove any top elements that are the exception or error handlers
-		while (isset($backtrace[0]['function']) && in_array($backtrace[0]['function'], ['exception_handler', 'error_handler'], true))
-		{
-			array_shift($backtrace);
-		}
+		$backtrace = array_values($this->stripHandlerFrames($backtrace));
 
 		// Arguments may contain resources, recursive arrays, objects that cannot
 		// be serialized or invalid UTF-8 (e.g. a SMTP socket), none of which
@@ -307,6 +316,32 @@ class Errors extends AbstractModel
 		}
 
 		return $json;
+	}
+
+	/**
+	 * Removes leading frames belonging to the error/exception handler machinery.
+	 *
+	 * @param array $backtrace
+	 * @return array
+	 */
+	private function stripHandlerFrames(array $backtrace): array
+	{
+		while (isset($backtrace[0]['function']))
+		{
+			$function = $backtrace[0]['function'];
+			$class = $backtrace[0]['class'] ?? '';
+
+			if (in_array($function, ['exception_handler', 'error_handler'], true)
+				|| ($function === '{closure}' && in_array($class, [ErrorHandler::class, self::class], true)))
+			{
+				array_shift($backtrace);
+				continue;
+			}
+
+			break;
+		}
+
+		return $backtrace;
 	}
 
 	/**

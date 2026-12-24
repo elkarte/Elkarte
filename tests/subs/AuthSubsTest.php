@@ -148,4 +148,23 @@ class AuthSubsTest extends TestCase
 		$this->assertTrue(validateLoginPassword($pwdCheck2, $cost12Hash, $this->user));
 		$this->assertFalse(password_needs_rehash($cost12Hash, PASSWORD_BCRYPT, ['cost' => 12]));
 	}
+
+	/**
+	 * findUser returns false for unknown criteria when non-fatal
+	 */
+	public function test_findUser_not_found()
+	{
+		unset($_REQUEST['uid'], $_POST['uid'], $_GET['uid']);
+
+		$result = findUser(
+			'member_name = {string:member_name} OR email_address = {string:email_address}',
+			[
+				'member_name' => 'no_such_member_for_test',
+				'email_address' => 'no_such_member_for_test@example.invalid',
+			],
+			false
+		);
+
+		$this->assertFalse($result);
+	}
 }

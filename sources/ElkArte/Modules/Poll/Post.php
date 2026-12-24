@@ -30,6 +30,7 @@ use ElkArte\Themes\TemplateLayers;
  */
 class Post extends AbstractModule
 {
+	/** @var bool Whether the current post submission includes a poll. */
 	protected static $_make_poll = false;
 
 	/**

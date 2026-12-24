@@ -121,7 +121,7 @@ class Notify extends AbstractController
 
 		// Send them back to the topic.
 		$start = $this->_req->getQuery('start', 'intval', 0);
-		redirectexit('topic=' . $topic . '.' . $start);
+		redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $start]));
 	}
 
 	/**
@@ -264,7 +264,7 @@ class Notify extends AbstractController
 
 		// Back to the board!
 		$start = $this->_req->getQuery('start', 'intval', 0);
-		redirectexit('board=' . $board . '.' . $start);
+		redirectexit(getUrl('board', ['board' => $board, 'start' => $start]));
 	}
 
 	/**
@@ -388,7 +388,7 @@ class Notify extends AbstractController
 
 		// Back to the topic.
 		$start = $this->_req->getQuery('start', 'intval', 0);
-		redirectexit('topic=' . $topic . '.' . $start);
+		redirectexit(getUrl('topic', ['topic' => $topic, 'start' => $start]));
 	}
 
 	/**

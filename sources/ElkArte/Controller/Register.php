@@ -385,12 +385,6 @@ class Register extends AbstractController
 			}
 		}
 
-		// A little security to any secret answer ... @todo increase?
-		if ($this->_req->getPost('secret_answer', 'trim', '') !== '')
-		{
-			$this->_req->post->secret_answer = md5($this->_req->post->secret_answer);
-		}
-
 		// Needed for isReservedName() and registerMember().
 		require_once(SUBSDIR . '/Members.subs.php');
 
@@ -635,7 +629,6 @@ class Register extends AbstractController
 			'smiley_set',
 			'avatar',
 			'lngfile',
-			'secret_question', 'secret_answer',
 			'website_url', 'website_title',
 		];
 
@@ -1070,6 +1063,11 @@ class Register extends AbstractController
 		$context['valid_username'] = !$errors->hasErrors();
 	}
 
+	/**
+	 * Displays the registration agreement or records the user's acceptance or refusal.
+	 *
+	 * @return void
+	 */
 	public function action_agreement(): void
 	{
 		global $context, $modSettings, $txt;

@@ -512,6 +512,48 @@ class BBCParser
 	}
 
 	/**
+	 * Set the autolink parser instance to use
+	 *
+	 * @param Autolink $autolinker
+	 *
+	 * @return $this
+	 */
+	public function setAutolink(Autolink $autolinker): self
+	{
+		$this->autolinker = $autolinker;
+
+		return $this;
+	}
+
+	/**
+	 * Set the HTML parser instance to use
+	 *
+	 * @param HtmlParser $html_parser
+	 *
+	 * @return $this
+	 */
+	public function setHtmlParser(HtmlParser $html_parser): self
+	{
+		$this->html_parser = $html_parser;
+
+		return $this;
+	}
+
+	/**
+	 * Set the Markdown parser instance to use
+	 *
+	 * @param MarkdownParser $markdown_parser
+	 *
+	 * @return $this
+	 */
+	public function setMarkdownParser(MarkdownParser $markdown_parser): self
+	{
+		$this->markdown_parser = $markdown_parser;
+
+		return $this;
+	}
+
+	/**
 	 * Load the HTML parsing engine
 	 */
 	public function loadHtmlParser(): void
@@ -1559,7 +1601,7 @@ class BBCParser
 		$html = null;
 		call_integration_hook('integrate_recursive_bbc_parser', [&$autolinker, &$html]);
 
-		$parser = new BBCParser($this->recursive_codes[$key], $autolinker, $html);
+		$parser = new BBCParser($this->recursive_codes[$key], $autolinker, $html, $this->markdown_parser);
 
 		return $parser->enableSmileys($allowed === [])->parse($data);
 	}

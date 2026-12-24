@@ -422,7 +422,10 @@ function list_getModLogEntries($start, $items_per_page, $sort, $query_string = '
  */
 class ModLogEntriesReplacement
 {
+	/** @var array Mod log entries indexed by action key. */
 	public $entries;
+
+	/** @var int|string Current action key used by the replacement callback. */
 	public $key;
 
 	/**

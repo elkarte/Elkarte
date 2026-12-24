@@ -66,15 +66,27 @@ self.addEventListener('fetch', event => {
 		return;
 	}
 
+	// Excluded requests go straight to the network and are never intercepted, cached, or answered with the 
+	// offline fallback:
+	//   - `action=admin`, `action=moderate` 
+	//      - session/CSRF-sensitive forms and admin/moderation pages; stale or cached copies would be broken.
+	//   - `action=who`, `action=mentions`, `action=search`, `action=stats`, `action=memberlist` 
+	//      — dynamic, often personalized or expensive queries; they shouldn't be cached and may leak user-specific content if cached.
+	//   - `action=help`, `action=credits`
+	//      — essentially low value to intercept, so kept network-only.
+	//   - `scheduled`, `api=`, `install`
+	//      — background tasks, API calls, and install/login flows that must always hit the server.
+	//   - `dlattach`, `action=pdf`, `sa=ical`
+	//      — file downloads; now also important because intercepting them triggers the iOS Safari .html filename bug.
+	if (/scheduled|api=|dlattach|install|action=pdf|sa=ical|action=credits|action=admin|action=moderate|action=mentions|action=who|action=help|action=search|action=memberlist|action=stats/.test(request.url))
+	{
+		return;
+	}
+
 	// Keep all forum pages on the network, with a public fallback when navigations fail.
 	if (request.mode === 'navigate')
 	{
 		event.respondWith(fetch(request).catch(() => offlinePage()));
-		return;
-	}
-
-	if (/scheduled|api=|dlattach|install|action=credits|action=admin|action=moderate|action=mentions|action=who|action=help|action=search|action=memberlist|action=stats/.test(request.url))
-	{
 		return;
 	}
 

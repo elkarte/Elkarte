@@ -19,10 +19,19 @@ namespace ElkArte;
  */
 class PermissionManager
 {
+	/** @var array Reference to the global template context. */
 	private array $context;
+
+	/** @var array Reference to the global language strings. */
 	private array $txt;
+
+	/** @var string[] Permissions hidden from the permission overview. */
 	private array $hiddenPermissions = [];
+
+	/** @var array<string, string> Permission names mapped to relabeled language keys. */
 	private array $relabelPermissions = [];
+
+	/** @var Permissions Helper object providing reserved and illegal permission lists. */
 	private Permissions $permissionsObject;
 
 	/**

@@ -237,15 +237,44 @@ function loadBoard()
 			// So did it find anything?
 			if ($topic !== false)
 			{
+				require_once(SUBSDIR . '/Topic.subs.php');
+
+				$topic = [
+					'id_topic' => (int) $topic,
+					'subject' => '',
+				];
+
+				try
+				{
+					$topic['subject'] = censor(getSubject($topic['id_topic']));
+				}
+				catch (\ElkArte\Exceptions\Exception $e)
+				{
+					// Use the URL generator's default subject fallback.
+				}
+
 				// Save save save.
-				$cache->put('msg_topic-' . $_REQUEST['msg'], $topic);
+				$cache->put('msg_topic-' . $_REQUEST['msg'], $topic, 240);
 			}
+		}
+		elseif (!is_array($topic))
+		{
+			// Cached by a previous version as a plain topic id.
+			$topic = [
+				'id_topic' => (int) $topic,
+				'subject' => '',
+			];
 		}
 
 		// Remember redirection is the key to avoiding fallout from your bosses.
 		if (!empty($topic))
 		{
-			redirectexit('topic=' . $topic . '.msg' . $_REQUEST['msg'] . '#msg' . $_REQUEST['msg']);
+			$url = getUrl('topic', [
+				'topic' => $topic['id_topic'],
+				'start' => 'msg' . $_REQUEST['msg'],
+				'subject' => $topic['subject'] ?? '',
+			]);
+			redirectexit($url . '#msg' . $_REQUEST['msg']);
 		}
 		else
 		{
@@ -273,7 +302,6 @@ function loadBoard()
 
 	if ($cache->isEnabled() && (empty($topic) || $cache->levelHigherThan(2)))
 	{
-		// @todo SLOW?
 		$temp = empty($topic) ? $cache->get('board-' . $board) : $cache->get('topic_board-' . $topic);
 
 		if (!empty($temp))
@@ -663,7 +691,7 @@ function loadPermissions()
 	banPermissions();
 
 	// Load the mod cache, so we can know what additional boards they should see, but no sense in doing it for guests
-	if (User::$info->is_guest === false)
+	if (!User::$info->is_guest)
 	{
 		User::$info->is_moderator = User::$info->is_mod || allowedTo('moderate_board');
 		if (!isset($_SESSION['mc']) || $_SESSION['mc']['time'] <= $modSettings['settings_updated'])

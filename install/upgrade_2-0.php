@@ -185,6 +185,33 @@ class UpgradeInstructions_upgrade_2_0
 		);
 	}
 
+	public function widen_otp_secret_title()
+	{
+		return 'Widening two-factor authentication secret storage...';
+	}
+
+	public function widen_otp_secret()
+	{
+		return array(
+			array(
+				'debug_title' => 'Changing members.otp_secret to varchar(32)...',
+				'function' => function () {
+					if ($this->table->column_exists('{db_prefix}members', 'otp_secret') !== false)
+					{
+						$this->table->change_column('{db_prefix}members',
+							'otp_secret',
+							array(
+								'type' => 'varchar',
+								'size' => 32,
+								'default' => '',
+							)
+						);
+					}
+				}
+			)
+		);
+	}
+
 	public function tweak_modules_support_title()
 	{
 		return 'Update autoloaded modules...';
@@ -1088,7 +1115,7 @@ class UpgradeInstructions_upgrade_2_0
 			array(
 				'debug_title' => 'Removing / Changing misc modSetting data ...',
 				'function' => static function () {
-					global $modSettings;
+					global $modSettings, $boardurl;
 
 					// custom_avatar_enabled controlled storage, not whether uploads were
 					// allowed.  2.0 uses avatar_upload_enabled for that; keep 1.1's value.
@@ -1111,11 +1138,12 @@ class UpgradeInstructions_upgrade_2_0
 					));
 
 					updateSettings(array(
-						'pwa_small_icon' => '{BOARDDIR}/themes/default/images/logos/icon_pwa_small.png',
-						'pwa_large_icon' => '{BOARDDIR}/themes/default/images/logos/icon_pwa_large.png',
-						'apple_touch_icon' => '{BOARDDIR}/themes/default/images/logos/apple-touch-icon.png',
+						'pwa_small_icon' => $boardurl . '/themes/default/images/logos/icon_pwa_small.png',
+						'pwa_large_icon' => $boardurl . '/themes/default/images/logos/icon_pwa_large.png',
+						'apple_touch_icon' => $boardurl . '/themes/default/images/logos/apple-touch-icon.png',
 						'url_format' => 'standard',
 						'emoji_selection' => 'no-emoji',
+						'smtp_ssl_verify' => '0',
 					));
 				}
 			)
@@ -1133,7 +1161,7 @@ class UpgradeInstructions_upgrade_2_0
 			array(
 				'debug_title' => 'Seeding settings that did not exist in 1.1...',
 				'function' => static function () {
-					global $modSettings;
+					global $modSettings, $boardurl;
 
 					$new_settings = array(
 						'likeWaitTime' => '1',
@@ -1165,9 +1193,9 @@ class UpgradeInstructions_upgrade_2_0
 						'pm_posts_verification' => '1',
 						'max_pm_recipients' => '10',
 						'pm_posts_per_hour' => '6',
-						'pwa_desktop_screenshot' => '{BOARDDIR}/themes/default/images/logos/screenshot_desktop.png',
-						'pwa_mobile_screenshot' => '{BOARDDIR}/themes/default/images/logos/screenshot_mobile.png',
-						'favicon_icon' => '{BOARDDIR}/favicon.ico',
+						'pwa_desktop_screenshot' => $boardurl . '/themes/default/images/logos/screenshot_desktop.png',
+						'pwa_mobile_screenshot' => $boardurl . '/themes/default/images/logos/screenshot_mobile.png',
+						'favicon_icon' => $boardurl . '/favicon.ico',
 						'usernotif_favicon_enable' => '1',
 						'loginHistoryDays' => '30',
 						'maillist_key_active' => '21',
@@ -1347,6 +1375,113 @@ class UpgradeInstructions_upgrade_2_0
 							'default' => 1
 						)
 					);
+				}
+			)
+		);
+	}
+
+	public function repair_attachment_directories_title()
+	{
+		return 'Checking attachment directory settings...';
+	}
+
+	public function repair_attachment_directories()
+	{
+		return array(
+			array(
+				'debug_title' => 'Normalizing attachment directory settings...',
+				'function' => function () {
+					$request = $this->db->query('', '
+						SELECT 
+							variable, value
+						FROM {db_prefix}settings
+						WHERE variable IN ({array_string:variables})',
+						array(
+							'variables' => array('attachmentUploadDir', 'currentAttachmentUploadDir'),
+						)
+					);
+
+					$values = array();
+					while ($row = $this->db->fetch_assoc($request))
+					{
+						$values[$row['variable']] = $row['value'];
+					}
+
+					$this->db->free_result($request);
+
+					if (!isset($values['attachmentUploadDir']))
+					{
+						return;
+					}
+
+					$original = $values['attachmentUploadDir'];
+					$value = $original;
+					$depth = 0;
+					while ($depth++ < 64)
+					{
+						if (is_string($value))
+						{
+							if ($value === '')
+							{
+								$value = array();
+								break;
+							}
+
+							$unserialized = @unserialize($value);
+							if ($unserialized === false && $value !== 'b:0;')
+							{
+								$value = array(1 => $value);
+								break;
+							}
+
+							$value = $unserialized;
+							continue;
+						}
+
+						if (is_array($value) && count($value) === 1 && array_key_exists(1, $value)
+							&& (is_string($value[1]) || is_array($value[1])))
+						{
+							$value = $value[1];
+							continue;
+						}
+
+						break;
+					}
+
+					$dirs = array();
+					if (is_array($value))
+					{
+						foreach ($value as $id => $dir)
+						{
+							if (is_string($dir) && $dir !== '')
+							{
+								$dirs[(int) $id] = $dir;
+							}
+						}
+					}
+
+					if (empty($dirs))
+					{
+						return;
+					}
+
+					$update = array();
+					$serialized = serialize($dirs);
+					if ($serialized !== $original)
+					{
+						$update['attachmentUploadDir'] = $serialized;
+					}
+
+					$current = (int) ($values['currentAttachmentUploadDir'] ?? 0);
+					if ($current <= 0 || !isset($dirs[$current]))
+					{
+						$update['currentAttachmentUploadDir'] = max(array_keys($dirs));
+					}
+
+					if (!empty($update))
+					{
+						updateSettings($update);
+					}
 				}
 			)
 		);
@@ -1911,6 +2046,31 @@ class UpgradeInstructions_upgrade_2_0
 							$inserts,
 							array('id_spider')
 						);
+					}
+				}
+			)
+		);
+	}
+
+	public function drop_secret_question_columns_title()
+	{
+		return 'Removing obsolete secret question columns...';
+	}
+
+	public function drop_secret_question_columns()
+	{
+		return array(
+			array(
+				'debug_title' => 'Dropping members.secret_question and members.secret_answer...',
+				'function' => function () {
+					if ($this->table->column_exists('{db_prefix}members', 'secret_question') !== false)
+					{
+						$this->table->remove_column('{db_prefix}members', 'secret_question');
+					}
+
+					if ($this->table->column_exists('{db_prefix}members', 'secret_answer') !== false)
+					{
+						$this->table->remove_column('{db_prefix}members', 'secret_answer');
 					}
 				}
 			)

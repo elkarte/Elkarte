@@ -224,6 +224,11 @@ function insertLogActions($inserts)
 	return $db->insert_id('{db_prefix}log_actions');
 }
 
+/**
+ * Removes the current user's online log entry.
+ *
+ * @return void
+ */
 function deleteMemberLogOnline()
 {
 	$db = database();

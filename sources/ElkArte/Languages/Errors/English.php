@@ -131,12 +131,10 @@ $txt['theme_dir_wrong'] = 'The default theme\'s directory is wrong, please corre
 $txt['registration_disabled'] = 'Sorry, registration is currently disabled.';
 $txt['registration_agreement_missing'] = 'The registration agreement file is either missing or empty.  Registrations will be disabled until this is fixed';
 $txt['registration_privacy_policy_missing'] = 'The privacy policy file is either missing or empty.  Registrations will be disabled until this is fixed';
-$txt['registration_no_secret_question'] = 'Sorry, there is no secret question set for this member.';
 $txt['poll_range_error'] = 'Sorry, the poll must run for more than 0 days.';
 $txt['delFirstPost'] = 'You are not allowed to delete the first post in a topic.<p>If you want to delete this topic, click on the Remove link, or ask a moderator/administrator to do it for you.</p>';
 $txt['login_cookie_error'] = 'You were unable to login.  Please check your cookie settings.';
 $txt['generic_cookie_error'] = 'An error occurred, please check your cookie settings.';
-$txt['incorrect_answer'] = 'Sorry, but you did not answer your question correctly.  Please click back to try again, or click back twice to use the default method of obtaining your password.';
 $txt['no_mods'] = 'No moderators found!';
 $txt['parent_not_found'] = 'Board structure corrupt: unable to find parent board';
 $txt['modify_post_time_passed'] = 'You may not modify this post as the time limit for edits has passed.';
@@ -337,6 +335,8 @@ $txt['profile_error_already_requested_group'] = 'You already have an outstanding
 $txt['profile_error_signature_not_yet_saved'] = 'The signature has not been saved.';
 $txt['profile_error_personal_text_too_long'] = 'The personal text is too long.';
 $txt['profile_error_user_title_too_long'] = 'The custom title is too long.';
+$txt['profile_error_otp_secret_required'] = 'Generate a secret key before enabling two-factor authentication.';
+$txt['profile_error_otp_secret_invalid'] = 'The two-factor authentication secret key is invalid. Generate a new secret key and try again.';
 
 $txt['mysql_error_space'] = ' - check database storage space or contact the server administrator.';
 
