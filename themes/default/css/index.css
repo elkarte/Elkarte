@@ -2814,6 +2814,11 @@ button[type="submit"].quick_quote_button.hide {
 	max-width: 1.2rem;
 }
 
+/* Mobile-only inline indicator appended to the title. */
+.fred_inline {
+	display: none;
+}
+
 /* Container, holds topic name, starter, small page links and locked/sticky */
 .topic_info {
 	height: 100%;
@@ -7340,6 +7345,27 @@ div.labels {
 
 	.topic_icons {
 		display: none;
+	}
+
+	/* Show the participation indicator inline after the title when the topic icon column is dropped. */
+	.topic_listing > li:has(.fred_inline) .topic_name h4 a:not(.new_posts) {
+		display: inline;
+		min-height: 0;
+	}
+
+	.topic_listing > li .fred_inline {
+		display: inline-block;
+		position: static;
+		float: none;
+		margin-inline-start: .3rem;
+		line-height: 1;
+		vertical-align: super;
+	}
+
+	.topic_listing > li .fred_inline::before {
+		width: 1.4rem;
+		height: 1.4rem;
+		max-width: 1.4rem;
 	}
 
 	.topic_moderation {

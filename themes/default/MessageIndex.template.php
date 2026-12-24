@@ -240,7 +240,7 @@ function template_topic_listing()
 				<div class="topic_icons', $topic_icon_class, '">', $topic_icon_html;
 
 			echo '
-					', ($topic['is_posted_in'] && !$topic['new']) ? '<span class="fred topicicon i-profile"></span>' : '', '
+					', !empty($topic['is_posted_in']) ? '<span class="fred topicicon i-profile"></span>' : '', '
 				</div>';
 
 			// The topic_info area / subject/poster section
@@ -282,7 +282,7 @@ function template_topic_listing()
 
 			echo '
 								</span>			
-							</span>
+							</span>', !empty($topic['is_posted_in']) ? '<span class="fred topicicon i-profile fred_inline"></span>' : '', '
 						</h4>
 					</div>
 					<div class="topic_starter">

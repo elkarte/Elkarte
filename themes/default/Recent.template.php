@@ -177,7 +177,7 @@ function template_unread()
 								<div class="topic_icons', $topic_icon_class, '">', $topic_icon_html;
 
 			echo '
-					', ($topic['is_posted_in'] && !$topic['new']) ? '<span class="fred topicicon i-profile"></span>' : '', '
+					', !empty($topic['is_posted_in']) ? '<span class="fred topicicon i-profile"></span>' : '', '
 								</div>
 								
 								<div class="topic_info">
@@ -191,7 +191,7 @@ function template_unread()
 											<span class="preview" title="', $topic['default_preview'], '">
 												<span id="msg_' . $topic['first_post']['id'] . '"><a href="' . $topic['new_href'] . '">' . $topic['first_post']['subject'] . '</a>', '
 												</span>
-											</span>', $topic['is_sticky'] ? '</strong>' : '', '
+											</span>', !empty($topic['is_posted_in']) ? '<span class="fred topicicon i-profile fred_inline"></span>' : '', $topic['is_sticky'] ? '</strong>' : '', '
 										</h4>
 									</div>
 									<div class="topic_starter">
