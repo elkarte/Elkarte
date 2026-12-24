@@ -103,7 +103,7 @@ class Topic extends AbstractController
 		// Can you lock topics here, mister?
 		$user_lock = !allowedTo('lock_any', $topic_board);
 
-		if ($user_lock && $starter == $this->user->id)
+		if ($user_lock && $starter === permissionMemberId())
 		{
 			isAllowedTo('lock_own', $topic_board);
 		}
@@ -234,7 +234,7 @@ class Topic extends AbstractController
 
 		// Don't let users print topics they are not allowed to view.
 		if (empty($board_info['cur_topic_approved'])
-			&& ($this->user->id !== (int) $board_info['cur_topic_starter'] || $this->user->is_guest)
+			&& (permissionMemberId() !== (int) $board_info['cur_topic_starter'] || $this->user->is_guest)
 			&& !allowedTo('approve_posts'))
 		{
 			throw new Exception('not_a_topic', false);
@@ -255,7 +255,7 @@ class Topic extends AbstractController
 			redirectexit();
 		}
 
-		$context['user']['started'] = $this->user->id === $topicinfo['id_member'] && $this->user->is_guest === false;
+		$context['user']['started'] = permissionMemberId() === $topicinfo['id_member'] && $this->user->is_guest === false;
 
 		// Whatever happens, don't index this.
 		$context['robot_no_index'] = true;

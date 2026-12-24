@@ -314,7 +314,7 @@ class Calendar extends AbstractController
 		// If you're not allowed to edit any events, you have to be the poster.
 		if (!$event->isNew() && !allowedTo('calendar_edit_any'))
 		{
-			isAllowedTo('calendar_edit_' . ($event->isStarter($this->user->id) ? 'own' : 'any'));
+			isAllowedTo('calendar_edit_' . ($event->isStarter(permissionMemberId()) ? 'own' : 'any'));
 		}
 
 		// New - and directing?

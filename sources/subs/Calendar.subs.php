@@ -211,7 +211,7 @@ function getEventRange($low_date, $high_date, $use_permissions = true, $limit = 
 					'id_topic' => $row['id_topic'],
 					'href' => (int) $row['id_board'] === 0 ? '' : $href,
 					'link' => (int) $row['id_board'] === 0 ? $row['title'] : '<a href="' . $href . '">' . $row['title'] . '</a>',
-					'can_edit' => allowedTo('calendar_edit_any') || ((int) $row['id_member'] === User::$info->id && allowedTo('calendar_edit_own')),
+					'can_edit' => allowedTo('calendar_edit_any') || ((int) $row['id_member'] === permissionMemberId() && allowedTo('calendar_edit_own')),
 					'modify_href' => getUrl('action', $modify_href),
 					'can_export' => !empty($modSettings['cal_export']),
 					'export_href' => getUrl('action', ['action' => 'calendar', 'sa' => 'ical', 'eventid' => $row['id_event'], '{session_data}']),
@@ -351,7 +351,7 @@ function canLinkEvent()
 		if (!empty($row))
 		{
 			// Not the owner of the topic.
-			if ($row['id_member_started'] != User::$info->id)
+			if ($row['id_member_started'] != permissionMemberId())
 			{
 				throw new \ElkArte\Exceptions\Exception('not_your_topic', 'user');
 			}
@@ -893,7 +893,7 @@ function cache_getRecentEvents_post_retri(&$cache_block, $params)
 		else
 		{
 			// Whether the event can be edited depends on the permissions.
-			$cache_block['data']['calendar_events'][$k]['can_edit'] = allowedTo('calendar_edit_any') || ($event['poster'] == User::$info->id && allowedTo('calendar_edit_own'));
+			$cache_block['data']['calendar_events'][$k]['can_edit'] = allowedTo('calendar_edit_any') || ($event['poster'] == permissionMemberId() && allowedTo('calendar_edit_own'));
 
 			if ($event['topic'] == 0)
 			{

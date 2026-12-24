@@ -175,7 +175,7 @@ class Movetopic extends AbstractController
 			return;
 		}
 
-		if (!($this->_topic_info['id_member_started'] == $this->user->id && !allowedTo('move_own', $source_board)))
+		if (!($this->_topic_info['id_member_started'] === permissionMemberId() && !allowedTo('move_own', $source_board)))
 		{
 			return;
 		}
@@ -281,7 +281,7 @@ class Movetopic extends AbstractController
 		$source_board = !empty($this->_topic_info['id_board']) ? (int) $this->_topic_info['id_board'] : $board;
 
 		// Log that they moved this topic.
-		if (!allowedTo('move_own', $source_board) || $this->_topic_info['id_member_started'] !== $this->user->id)
+		if (!allowedTo('move_own', $source_board) || $this->_topic_info['id_member_started'] !== permissionMemberId())
 		{
 			logAction('move', ['topic' => $this->_topic, 'board_from' => $source_board, 'board_to' => $this->_toboard]);
 		}
@@ -365,7 +365,7 @@ class Movetopic extends AbstractController
 		// Can they move topics on this board?
 		if (!allowedTo('move_any', $source_board))
 		{
-			if ($this->_topic_info['id_member_started'] == $this->user->id)
+			if ($this->_topic_info['id_member_started'] === permissionMemberId())
 			{
 				isAllowedTo('move_own', $source_board);
 			}

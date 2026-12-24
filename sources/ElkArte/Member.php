@@ -196,7 +196,7 @@ class Member extends ValuesContainer
 				'karma' => [
 					'good' => $this->data['karma_good'],
 					'bad' => $this->data['karma_bad'],
-					'allow' => User::$info->is_guest === false && !empty($modSettings['karmaMode']) && User::$info->id != $this->data['id_member'] && allowedTo('karma_edit') &&
+					'allow' => User::$info->is_guest === false && !empty($modSettings['karmaMode']) && permissionMemberId() !== (int) $this->data['id_member'] && allowedTo('karma_edit') &&
 						(User::$info->posts >= $modSettings['karmaMinPosts'] || User::$info->is_admin),
 				],
 				'likes' => [

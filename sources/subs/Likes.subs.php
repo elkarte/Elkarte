@@ -129,14 +129,16 @@ function prepareLikes($likes)
 {
 	global $modSettings, $txt;
 
+	$member_id = permissionMemberId();
+
 	// Prepare this like page context for the user
 	foreach ($likes as $msg_id => $like)
 	{
 		// Did they like this message?
-		$you_liked = isset($like['member'][User::$info->id]);
+		$you_liked = isset($like['member'][$member_id]);
 		if ($you_liked)
 		{
-			unset($likes[$msg_id]['member'][User::$info->id]);
+			unset($likes[$msg_id]['member'][$member_id]);
 		}
 
 		// Any limits on how many to display
@@ -150,7 +152,7 @@ function prepareLikes($likes)
 			$likes[$msg_id]['member'] = array_slice($likes[$msg_id]['member'], 0, $you_liked ? $limit - 1 : $limit);
 
 			// Trick, member id's below $limit will cause a wrong +x other due to the slice above
-			if (User::$info->id <= $limit)
+			if ($member_id <= $limit)
 			{
 				$like['count'] += 1;
 			}
@@ -162,7 +164,7 @@ function prepareLikes($likes)
 		// Top billing just for you, the big lights, the grand stage, plus we need that key returned
 		if ($you_liked)
 		{
-			$likes[$msg_id]['member'] = [User::$info->id => $txt['liked_you']] + $likes[$msg_id]['member'];
+			$likes[$msg_id]['member'] = [$member_id => $txt['liked_you']] + $likes[$msg_id]['member'];
 		}
 	}
 

@@ -138,7 +138,7 @@ class Post extends AbstractModule
 				$event_poster = getEventPoster($eventid);
 
 				// Silly hacker, Trix are for kids. ...probably trademarked somewhere, this is FAIR USE! (parody...)
-				isAllowedTo('calendar_edit_' . ((int) $event_poster === $this->user->id ? 'own' : 'any'));
+				isAllowedTo('calendar_edit_' . ((int) $event_poster === permissionMemberId() ? 'own' : 'any'));
 			}
 
 			// Delete it?
@@ -172,7 +172,7 @@ class Post extends AbstractModule
 		// Editing an event?  (but NOT previewing!?)
 		// If the user doesn't have permission to edit the post in this topic, redirect them.
 		if ($event_id !== -1 && !isset($_REQUEST['subject'])
-			&& (empty($id_member_poster) || $id_member_poster !== $this->user->id || !allowedTo('modify_own')) && !allowedTo('modify_any'))
+			&& (empty($id_member_poster) || $id_member_poster !== permissionMemberId() || !allowedTo('modify_own')) && !allowedTo('modify_any'))
 		{
 			throw new ControllerRedirectException(Calendar::class, 'action_post');
 		}
@@ -213,7 +213,7 @@ class Post extends AbstractModule
 			$event_info = getEventProperties($context['event']['id']);
 
 			// Make sure the user is allowed to edit this event.
-			if ($event_info['member'] !== $this->user->id)
+			if ($event_info['member'] !== permissionMemberId())
 			{
 				isAllowedTo('calendar_edit_any');
 			}

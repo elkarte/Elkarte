@@ -401,7 +401,7 @@ function canAccessMessage($id_msg, $check_approval = true)
 	if ($check_approval)
 	{
 		// The user can access this message if it's approved, or they're owner
-		return (!empty($message_info['approved']) || $message_info['id_member'] == User::$info->id);
+		return (!empty($message_info['approved']) || $message_info['id_member'] == permissionMemberId());
 	}
 
 	// Otherwise, nope.

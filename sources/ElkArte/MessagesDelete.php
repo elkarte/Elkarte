@@ -1004,7 +1004,7 @@ class MessagesDelete
 			return false;
 		}
 
-		if (allowedTo('delete_own') && $row['id_member'] == $this->user->id)
+		if (allowedTo('delete_own') && (int) $row['id_member'] === permissionMemberId())
 		{
 			return false;
 		}

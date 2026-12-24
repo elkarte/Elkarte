@@ -427,7 +427,7 @@ function loadBoard()
 	if (!empty($board))
 	{
 		// Now check if the user is a moderator.
-		User::$info->is_mod = isset($board_info['moderators'][User::$info->id]);
+		User::$info->is_mod = isset($board_info['moderators'][permissionMemberId()]);
 
 		if (User::$info->is_admin === false && count(array_intersect(User::$info->groups, $board_info['groups'])) === 0)
 		{
@@ -453,7 +453,7 @@ function loadBoard()
 					AND approved = {int:unapproved}
 					AND id_board = {int:board}',
 				[
-					'id_member' => User::$info->id,
+					'id_member' => permissionMemberId(),
 					'unapproved' => 0,
 					'board' => $board,
 				]
@@ -1492,6 +1492,8 @@ function serverIs($server)
  * - Checks cache directory is writable.
  * - Calls secureDirectory to protect attachments and cache.
  * - Checks if the forum is in maintenance mode.
+ *
+ * @event integrate_security_checks allows adding warnings or notices to the security checks
  */
 function doSecurityChecks()
 {
@@ -1617,6 +1619,9 @@ function doSecurityChecks()
 			$context['security_controls_ban']['errors']['reason'] .= '<span class="smalltext">' . $txt['your_ban_expires_never'] . '</span>';
 		}
 	}
+
+	// Allow integrations to add their own warnings or notices.
+	call_integration_hook('integrate_security_checks', [&$show_warnings]);
 
 	// Finally, let's show the layer.
 	if ($show_warnings || !empty($context['warning_controls']))

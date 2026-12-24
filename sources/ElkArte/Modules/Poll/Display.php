@@ -67,7 +67,7 @@ class Display extends AbstractModule
 			'can_remove_poll' => 'poll_remove',
 		];
 
-		$userStarted = ((int) $this->user->id === (int) $topicinfo['id_member_started']) && !$this->user->is_guest;
+		$userStarted = ((int) permissionMemberId() === (int) $topicinfo['id_member_started']) && !$this->user->is_guest;
 
 		foreach ($anyown_permissions as $contextual => $perm)
 		{

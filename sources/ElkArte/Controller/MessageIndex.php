@@ -745,7 +745,7 @@ class MessageIndex extends AbstractController implements FrontpageInterface
 			];
 			foreach ($context['topics'] as $t => $topic)
 			{
-				$started = (int) $topic['first_post']['member']['id'] === $this->user->id;
+				$started = (int) $topic['first_post']['member']['id'] === permissionMemberId();
 				$context['topics'][$t]['quick_mod'] = [
 					'lock' => $can['lock_any'] || ($started && $can['lock_own']),
 					'sticky' => $can['sticky'],
@@ -1368,7 +1368,7 @@ class MessageIndex extends AbstractController implements FrontpageInterface
 	{
 		return in_array(0, $boards_can['move_any'])
 			|| in_array($row['id_board'], $boards_can['move_any'])
-			|| ($row['id_member_started'] == $this->user->id
+			|| ($row['id_member_started'] == permissionMemberId()
 				&& (in_array(0, $boards_can['move_own']) || in_array($row['id_board'], $boards_can['move_own'])));
 	}
 
@@ -1383,7 +1383,7 @@ class MessageIndex extends AbstractController implements FrontpageInterface
 	{
 		return in_array(0, $boards_can['remove_any'])
 			|| in_array($row['id_board'], $boards_can['remove_any'])
-			|| ($row['id_member_started'] == $this->user->id
+			|| ($row['id_member_started'] == permissionMemberId()
 				&& (in_array(0, $boards_can['remove_own']) || in_array($row['id_board'], $boards_can['remove_own'])));
 
 	}
@@ -1399,7 +1399,7 @@ class MessageIndex extends AbstractController implements FrontpageInterface
 	{
 		return in_array(0, $boards_can['lock_any'])
 			|| in_array($row['id_board'], $boards_can['lock_any'])
-			|| ($row['id_member_started'] == $this->user->id
+			|| ($row['id_member_started'] == permissionMemberId()
 				&& $row['locked'] != 1
 				&& (in_array(0, $boards_can['lock_own']) || in_array($row['id_board'], $boards_can['lock_own'])));
 	}

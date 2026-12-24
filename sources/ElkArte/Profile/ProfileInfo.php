@@ -588,7 +588,7 @@ class ProfileInfo extends AbstractController
 				]
 			];
 
-			if ($this->user->id == $row['id_member_started'])
+			if (permissionMemberId() === (int) $row['id_member_started'])
 			{
 				$board_ids['own'][$row['id_board']][] = $counter;
 			}

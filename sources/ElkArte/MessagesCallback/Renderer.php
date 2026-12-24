@@ -228,9 +228,9 @@ abstract class Renderer
 
 		$member_id = $this->_this_message[$this->_idx_mapper->id_member];
 
-		$member_context['can_view_profile'] = allowedTo('profile_view_any') || ($member_id == $this->user->id && allowedTo('profile_view_own'));
+		$member_context['can_view_profile'] = allowedTo('profile_view_any') || ($member_id == permissionMemberId() && allowedTo('profile_view_own'));
 		$member_context['is_topic_starter'] = $member_id == $context['topic_starter_id'];
-		$member_context['can_see_warning'] = !isset($context['disabled_fields']['warning_status']) && $member_context['warning_status'] && (!empty($context['user']['can_mod']) || ($this->user->is_guest === false && !empty($modSettings['warning_show']) && ($modSettings['warning_show'] > 1 || $member_id == $this->user->id)));
+		$member_context['can_see_warning'] = !isset($context['disabled_fields']['warning_status']) && $member_context['warning_status'] && (!empty($context['user']['can_mod']) || ($this->user->is_guest === false && !empty($modSettings['warning_show']) && ($modSettings['warning_show'] > 1 || $member_id == permissionMemberId())));
 
 		if ($this->_options->show_signatures === 1)
 		{
@@ -282,7 +282,7 @@ abstract class Renderer
 			'timestamp' => forum_time(true, $this->_this_message[$this->_idx_mapper->time]),
 			'counter' => $this->_counter,
 			'body' => $this->_this_message['body'],
-			'can_see_ip' => allowedTo('moderate_forum') || ($this->_this_message[$this->_idx_mapper->id_member] == $this->user->id && !empty($this->user->id)),
+			'can_see_ip' => allowedTo('moderate_forum') || ($this->_this_message[$this->_idx_mapper->id_member] == permissionMemberId() && !empty($this->user->id)),
 			'classes' => []
 		];
 	}

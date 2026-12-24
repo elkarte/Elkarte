@@ -327,7 +327,7 @@ class Attachment extends AbstractController
 			{
 				require_once(SUBSDIR . '/ManageAttachments.subs.php');
 				$attachId = $this->_req->getPost('attachid', 'intval');
-				if (canRemoveAttachment($attachId, User::$info->id))
+				if (canRemoveAttachment($attachId, permissionMemberId()))
 				{
 					$result_tmp = removeAttachments(['id_attach' => $attachId], '', true);
 					if (!empty($result_tmp))
@@ -494,7 +494,7 @@ class Attachment extends AbstractController
 		$id_member = $attachment['id_member'] ?? '';
 
 		// If it isn't yet approved, do they have permission to view it?
-		if (!$is_approved && ($id_member === 0 || $this->user->id !== $id_member) && ($attachment_type === 0 || $attachment_type === 3))
+		if (!$is_approved && ($id_member === 0 || permissionMemberId() !== $id_member) && ($attachment_type === 0 || $attachment_type === 3))
 		{
 			isAllowedTo('approve_posts', $id_board ?? $board);
 		}
@@ -812,7 +812,7 @@ class Attachment extends AbstractController
 				$id_member = (int) $attachment['id_member'];
 
 				// If it isn't yet approved, do they have permission to view it?
-				if (!$is_approved && ($id_member === 0 || $this->user->id !== $id_member)
+				if (!$is_approved && ($id_member === 0 || permissionMemberId() !== $id_member)
 					&& ($attachment_type === 0 || $attachment_type === 3))
 				{
 					isAllowedTo('approve_posts');

@@ -130,7 +130,7 @@ class SearchRenderer extends Renderer
 
 		if (!empty($options['display_quick_mod']))
 		{
-			$started = (int) $output['first_post']['member']['id'] === $this->user->id;
+			$started = (int) $output['first_post']['member']['id'] === permissionMemberId();
 
 			$output['quick_mod'] = [
 				'lock' => $this->_canLock($output, $started),

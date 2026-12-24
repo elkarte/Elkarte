@@ -434,7 +434,7 @@ function determineActions($urls, $preferred_prefix = false)
 		foreach ($result as $row)
 		{
 			// If they aren't allowed to view this person's profile, skip it.
-			if (!allowedTo('profile_view_any') && User::$info->id != $row['id_member'])
+			if (!allowedTo('profile_view_any') && permissionMemberId() !== (int) $row['id_member'])
 			{
 				continue;
 			}

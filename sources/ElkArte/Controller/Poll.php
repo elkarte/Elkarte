@@ -250,7 +250,7 @@ class Poll extends AbstractController
 		// If the user _can_ modify the poll...
 		if (!allowedTo('poll_lock_any', $poll_board))
 		{
-			isAllowedTo('poll_lock_' . ($this->user->id == $poll['id_member_started'] ? 'own' : 'any'), $poll_board);
+			isAllowedTo('poll_lock_' . (permissionMemberId() === (int) $poll['id_member_started'] ? 'own' : 'any'), $poll_board);
 		}
 
 		// It's been locked by a non-moderator.
@@ -350,11 +350,11 @@ class Poll extends AbstractController
 		// Check if they have the power to add or edit the poll.
 		if ($isEdit && !allowedTo('poll_edit_any', $poll_board))
 		{
-			isAllowedTo('poll_edit_' . ($this->user->id == $bcinfo['id_member_started'] || ($bcinfo['poll_starter'] != 0 && $this->user->id == $bcinfo['poll_starter']) ? 'own' : 'any'), $poll_board);
+			isAllowedTo('poll_edit_' . (permissionMemberId() === (int) $bcinfo['id_member_started'] || ($bcinfo['poll_starter'] != 0 && permissionMemberId() === (int) $bcinfo['poll_starter']) ? 'own' : 'any'), $poll_board);
 		}
 		elseif (!$isEdit && !allowedTo('poll_add_any', $poll_board))
 		{
-			isAllowedTo('poll_add_' . ($this->user->id == $bcinfo['id_member_started'] ? 'own' : 'any'), $poll_board);
+			isAllowedTo('poll_add_' . (permissionMemberId() === (int) $bcinfo['id_member_started'] ? 'own' : 'any'), $poll_board);
 		}
 
 		$optionCount = 0;
@@ -597,14 +597,14 @@ class Poll extends AbstractController
 		// Can you do this?
 		if ($context['is_edit'] && !allowedTo('poll_edit_any', $poll_board))
 		{
-			isAllowedTo('poll_edit_' . ($this->user->id == $pollinfo['id_member_started'] || ($pollinfo['poll_starter'] != 0 && $this->user->id == $pollinfo['poll_starter']) ? 'own' : 'any'), $poll_board);
+			isAllowedTo('poll_edit_' . (permissionMemberId() === (int) $pollinfo['id_member_started'] || ($pollinfo['poll_starter'] != 0 && permissionMemberId() === (int) $pollinfo['poll_starter']) ? 'own' : 'any'), $poll_board);
 		}
 		elseif (!$context['is_edit'] && !allowedTo('poll_add_any', $poll_board))
 		{
-			isAllowedTo('poll_add_' . ($this->user->id == $pollinfo['id_member_started'] ? 'own' : 'any'), $poll_board);
+			isAllowedTo('poll_add_' . (permissionMemberId() === (int) $pollinfo['id_member_started'] ? 'own' : 'any'), $poll_board);
 		}
 
-		$context['can_moderate_poll'] = isset($this->_req->post->add) || allowedTo('poll_edit_' . ($this->user->id == $pollinfo['id_member_started'] || ($pollinfo['poll_starter'] != 0 && $this->user->id == $pollinfo['poll_starter']) ? 'own' : 'any'), $poll_board);
+		$context['can_moderate_poll'] = isset($this->_req->post->add) || allowedTo('poll_edit_' . (permissionMemberId() === (int) $pollinfo['id_member_started'] || ((int) $pollinfo['poll_starter'] !== 0 && permissionMemberId() === (int) $pollinfo['poll_starter']) ? 'own' : 'any'), $poll_board);
 
 		// Do we enable guest voting?
 		require_once(SUBSDIR . '/Members.subs.php');
@@ -855,13 +855,13 @@ class Poll extends AbstractController
 			throw new Exception('no_access', false);
 		}
 
-		$topicStarter = $pollStarters[0];
-		$pollStarter = $pollStarters[1];
+		$topicStarter = (int) $pollStarters[0];
+		$pollStarter = (int) $pollStarters[1];
 		$pollBoard = isset($pollStarters[2]) ? (int) $pollStarters[2] : null;
 
 		if (!allowedTo('poll_remove_any', $pollBoard))
 		{
-			if ($topicStarter == $this->user->id || ($pollStarter != 0 && $pollStarter == $this->user->id))
+			if ($topicStarter === permissionMemberId() || ($pollStarter !== 0 && $pollStarter === permissionMemberId()))
 			{
 				isAllowedTo('poll_remove_own', $pollBoard);
 			}
