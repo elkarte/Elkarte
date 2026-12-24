@@ -136,6 +136,7 @@ class MaillistPost extends AbstractController
 		}
 
 		$result = false;
+		$new_topic = false;
 
 		// Load in the correct Re: for the language
 		$this->adjustForUserLanguage();
@@ -146,6 +147,7 @@ class MaillistPost extends AbstractController
 			$board_info = query_load_board_details($this->topicInfo['id_board'], $this->pbeUser);
 
 			$result = pbe_create_topic($this->pbeUser, $email_message, $board_info);
+			$new_topic = true;
 		}
 		// Time to make a Post or a PM, first up topic and message replies
 		elseif ($email_message->message_type === self::TOPIC_REPLY || $email_message->message_type === self::MESSAGE_REPLY)
@@ -164,7 +166,11 @@ class MaillistPost extends AbstractController
 			query_key_maintenance($email_message);
 
 			// Update this user so the log shows they were/are active, no lurking in the email ether
-			query_update_member_stats($this->pbeUser, $email_message, $email_message->message_type === self::PM_REPLY ? $this->pmInfo : $this->topicInfo);
+			// A new topic created by subject change already updated the stats in pbe_create_topic
+			if (!$new_topic)
+			{
+				query_update_member_stats($this->pbeUser, $email_message, $email_message->message_type === self::PM_REPLY ? $this->pmInfo : $this->topicInfo);
+			}
 
 			return true;
 		}

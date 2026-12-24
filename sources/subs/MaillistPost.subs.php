@@ -2740,7 +2740,13 @@ function pbe_create_topic($pbe, $email_message, $board_info)
 	}
 
 	// Update this users info so the log shows them as active
-	query_update_member_stats($pbe, $email_message, $topicOptions);
+	query_update_member_stats($pbe, $email_message, [
+		'id' => $topicOptions['id'],
+		'id_topic' => $topicOptions['id'],
+		'id_last_msg' => $msgOptions['id'],
+		'board' => $topicOptions['board'],
+		'id_board' => $topicOptions['board'],
+	]);
 
 	return true;
 }
